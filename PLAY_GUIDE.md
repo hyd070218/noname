@@ -1,0 +1,108 @@
+# 开玩指南：三国杀十周年定制版
+
+## 一、Windows 本地一键开玩
+
+1. 安装两样东西（装一次就行）：
+   - [Node.js](https://nodejs.org/) LTS 版（22 或更新），一路“下一步”。
+   - 打开 PowerShell，输入 `npm install -g pnpm` 安装 pnpm。
+   - 另外需要 [Git](https://git-scm.com/download/win)。
+2. 克隆并启动：
+
+   ```powershell
+   git clone https://github.com/hyd070218/noname.git
+   cd noname
+   pnpm install
+   pnpm dev
+   ```
+
+3. 浏览器会自动打开 `http://127.0.0.1:8081/`（没自动打开就手动访问）。请用 Chrome 或 Edge，暂不支持 Firefox。
+4. 第一次打开会弹出 GPL 协议提示，点“确定”。之后直接就是：
+   - 十周年UI 牌桌（新版布局、十周年风格手牌区、连杀播报特效）；
+   - 「十周年神仙精选」已开启：身份局（默认 8 人军争）、斗地主、欢乐成双(2v2) 的选将框里只有武庙/冥/十周年谋/威/乐系列与标杆神将；
+   - 冥赵云已在将池里。
+
+> `pnpm install` 卡在 Electron 下载时：先执行 `$env:ELECTRON_SKIP_BINARY_DOWNLOAD=1`，再重新 `pnpm install`。浏览器玩不需要 Electron。
+
+### 常用开关
+
+- 关闭/打开神仙将池：右上角菜单 → 选项 → 扩展 → 十周年神仙精选 → “十周年 T0 神仙将池”。下一局生效。
+- 只想在某个模式生效：同一页面里分别勾选“斗地主 / 欢乐成双 / 身份局生效”。
+- 改将池名单：编辑 `apps/core/extension/十周年神仙精选/main/pool.js`，保存后刷新网页。
+- 切到 2v2：菜单 → 开始 → 对决 → 游戏模式选“欢乐成双”。
+
+## 二、放入高清立绘与语音
+
+所有素材都放在扩展目录里，不用动本体。
+
+| 想替换的内容 | 放到哪里 | 文件名 |
+| --- | --- | --- |
+| 冥赵云立绘 | `apps/core/extension/十周年神仙精选/image/character/` | `ming_zhaoyun.jpg` |
+| 冥赵云技能语音 | `apps/core/extension/十周年神仙精选/audio/skill/` | `mzy_chengpo1.mp3`、`mzy_chengpo2.mp3`、`mzy_mingxi1.mp3`、`mzy_mingxi2.mp3`、`mzy_anji1.mp3`、`mzy_anji2.mp3` |
+| 冥赵云阵亡语音 | `apps/core/extension/十周年神仙精选/audio/die/` | `ming_zhaoyun.mp3` |
+| 本体任意武将原画 | `apps/core/image/character/` | `<武将ID>.jpg`（ID 见 `CLAUDE.md` 清单） |
+| 本体任意武将语音 | `apps/core/audio/skill/`、`apps/core/audio/die/` | `<技能ID>1.mp3`、`<武将ID>.mp3` |
+| 十周年UI 露头头像 / 大立绘 | `apps/core/extension/十周年UI/image/character/dcloutou/`、`.../lihui/` | 同武将 ID，详见该目录 `docs/outcrop-avatar-api.md` |
+| 十周年UI 动态皮肤（Spine） | `apps/core/extension/十周年UI/assets/dynamic/` | 见 `docs/dynamic-skin-api.md` |
+
+说明：
+
+- 冥赵云目前用神赵云的立绘和语音占位，直接覆盖同名文件即可。语音台词文字在 `character/ming_zhaoyun.js` 末尾，可一起改。
+- 立绘建议 jpg、竖版；语音用 mp3。覆盖后按 Ctrl+F5 强制刷新。
+- 十周年UI 的露头、立绘、动皮目录已设置为不入 Git，放大文件不会把仓库撑爆。
+
+## 三、部署到 Linux VPS（推荐纯静态 + Nginx）
+
+在 VPS 上（以 Ubuntu 为例）：
+
+```bash
+# 1. 安装 Node 22 与 pnpm
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs nginx git
+sudo npm install -g pnpm
+
+# 2. 拉代码并构建
+git clone https://github.com/hyd070218/noname.git
+cd noname
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install
+pnpm build                      # 产物在 noname/dist/（约 1.5 GB，含全部素材）
+
+# 3. 放到网站目录
+sudo mkdir -p /var/www/sgs
+sudo rsync -a --delete dist/ /var/www/sgs/
+```
+
+Nginx 站点配置 `/etc/nginx/sites-available/sgs`：
+
+```nginx
+server {
+    listen 80;
+    server_name 你的域名或IP;
+    root /var/www/sgs;
+    index index.html;
+
+    # 自己玩可以加个密码：sudo apt install apache2-utils && sudo htpasswd -c /etc/nginx/.sgs_passwd 用户名
+    # auth_basic "SGS";
+    # auth_basic_user_file /etc/nginx/.sgs_passwd;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # 素材多，开缓存
+    location ~* \.(jpg|png|webp|mp3|ogg|skel|atlas)$ {
+        expires 30d;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/sgs /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+# 需要 HTTPS：sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx
+```
+
+注意：
+
+- 不要把 `pnpm serve`（本地文件服务，端口 8089）直接暴露到公网。它带有写文件、删文件的接口，只适合本机使用。
+- 纯静态部署下，游戏内“导入扩展 / 在线更新”等需要写文件的功能不可用，换素材请在本地改好后重新 `pnpm build` 并 `rsync` 上去。
+- 更新版本：`git pull && pnpm install && pnpm build && sudo rsync -a --delete dist/ /var/www/sgs/`。
