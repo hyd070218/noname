@@ -1,0 +1,9 @@
+# 玩家自行放入的露头/立绘/动皮资源不入库
+image/character/dcloutou/*
+image/character/ssloutou/*
+image/character/lihui/*
+assets/dynamic/*
+!image/character/dcloutou/.gitkeep
+!image/character/ssloutou/.gitkeep
+!image/character/lihui/.gitkeep
+!assets/dynamic/.gitkeep
