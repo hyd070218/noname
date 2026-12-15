@@ -30,6 +30,15 @@
 - 改将池名单：编辑 `apps/core/extension/十周年神仙精选/main/pool.js`，保存后刷新网页。
 - 切到 2v2：菜单 → 开始 → 对决 → 游戏模式选“欢乐成双”。
 
+### 十周年体验增强（流畅度与界面）
+
+十周年UI 里加了一个「十周年体验增强」分组（菜单 → 选项 → 扩展 → 十周年UI，拉到最下面）：
+
+- **第一次打开会自动应用十周年官方体验预设**：关闭「幻影出牌」拖尾（实测最大的卡顿来源）、十周年暗金对话框、全屏暗金菜单、十周年牌桌背景。之后你自己改的设置不会被覆盖；想恢复就点「一键恢复十周年官方体验预设」。
+- **十周年界面润色**（默认开）：顶栏按钮、对话框标题、结算表格换成十周年暗金配色。
+- **显示帧率**（默认关）：牌桌顶部显示 FPS 和卡顿帧数，觉得卡的时候打开看看。
+- 仍然觉得卡：同一菜单里关掉「动态皮肤」「击杀特效」，或在 选项 → 通用 打开「流畅模式」。
+
 ## 二、放入高清立绘与语音
 
 所有素材都放在扩展目录里，不用动本体。
@@ -106,3 +115,23 @@ sudo nginx -t && sudo systemctl reload nginx
 - 不要把 `pnpm serve`（本地文件服务，端口 8089）直接暴露到公网。它带有写文件、删文件的接口，只适合本机使用。
 - 纯静态部署下，游戏内“导入扩展 / 在线更新”等需要写文件的功能不可用，换素材请在本地改好后重新 `pnpm build` 并 `rsync` 上去。
 - 更新版本：`git pull && pnpm install && pnpm build && sudo rsync -a --delete dist/ /var/www/sgs/`。
+
+## 四、以后怎么拉取原作者的更新
+
+定制内容都放在独立的扩展目录和新增文件里，拉原作者的更新基本不会冲突。最简单的做法：
+
+1. 在 GitHub 上分别打开你的 `noname` 和 `decadeUI` 仓库，点「Sync fork → Update branch」。
+2. 本地更新：
+
+   ```powershell
+   cd noname;   git pull
+   cd ..\decadeUI; git pull
+   cd ..\noname
+   node scripts/custom/sync-decadeui.mjs ..\decadeUI   # 把最新的十周年UI 同步进来
+   pnpm install
+   pnpm dev
+   ```
+
+   （`decadeUI` 要和 `noname` 放在同一个文件夹下；第一次用先 `git clone https://github.com/hyd070218/decadeUI.git`。）
+
+万一 GitHub 提示有冲突，或想了解原理，看 `CLAUDE.md` 第 6 节「上游同步与合并策略」。
