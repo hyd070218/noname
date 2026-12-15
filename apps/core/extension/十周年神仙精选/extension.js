@@ -91,9 +91,24 @@ function poolHelp() {
 		.join("");
 }
 
+/**
+ * 把将池名单登记到十周年UI「体验增强」的武将图鉴（武庙/冥/谋/威/乐/神将标签）。
+ * 十周年UI 在本扩展之前加载时直接登记；否则放进队列，由十周年UI 加载后读取。
+ */
+function registerCodexRoster() {
+	const entry = { series: SERIES, options: { source: EXT } };
+	if (typeof window.decadePlus?.registerRoster === "function") {
+		window.decadePlus.registerRoster(entry.series, entry.options);
+	} else {
+		(window.decadePlusQueue ??= []).push(entry);
+	}
+}
+
 export const type = "extension";
 
 export default async function () {
+	// 在导入阶段登记，保证启动页大厅里的武将图鉴也能用上完整名单
+	registerCodexRoster();
 	const info = await lib.init.promises.json(`${lib.assetURL}extension/${EXT}/info.json`);
 	const { name, ...otherInfo } = info;
 	return {
