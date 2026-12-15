@@ -3,6 +3,7 @@ import { config } from "./src/config.js";
 import { content } from "./src/content.js";
 import { precontent } from "./src/precontent.js";
 import { mainpackage } from "./src/package.js";
+import "./src/plus/index.js"; // 定制层「十周年体验增强」唯一挂载点，见 docs/plus-customization.md
 
 /** @type {import("noname").ExtensionType} */
 export const type = "extension";

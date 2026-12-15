@@ -1,0 +1,138 @@
+/**
+ * 十周年UI - 体验增强（定制层，独立文件）
+ *
+ * 由 src/plus/index.js 在牌桌创建后加载，排在十周年UI自身样式之后。
+ * - 「修复」部分无条件生效；
+ * - 「润色」部分只在 body.dui-plus（菜单开关「十周年界面润色」）且十周年样式（data-style="on"）下生效，
+ *   切到移动版、一将成名等其它样式时完全不影响。
+ * 全部只用颜色、边框和 transform/opacity，不引入持续动画，避免增加重绘负担。
+ */
+
+/* ===================== 修复 ===================== */
+
+/*
+ * 本体 layout.css 在“只显示对话框”时用
+ *   #arena.only_dialog > div:not(.dialog):not(#control) { opacity: 0 !important }
+ * 隐藏牌桌，但十周年UI 把控制栏 id 改成了 dui-controls，
+ * 结果首次启动的“是否进入新手向导？”只剩文字、没有“跳过向导/继续”按钮。
+ */
+#window #arena.only_dialog > div#dui-controls {
+	opacity: 1 !important;
+}
+
+/* ===================== 帧率显示 ===================== */
+
+.dui-plus-fps {
+	position: fixed;
+	left: 50%;
+	top: 6px;
+	transform: translateX(-50%);
+	padding: 2px 10px;
+	border-radius: 10px;
+	font:
+		13px/18px "STHeiti",
+		"SimHei",
+		sans-serif;
+	color: #f5deb0;
+	background: rgba(20, 12, 6, 0.72);
+	border: 1px solid rgba(200, 160, 90, 0.6);
+	pointer-events: none;
+	z-index: 100000;
+}
+
+.dui-plus-fps[data-level="good"] {
+	color: #b6f09c;
+}
+
+.dui-plus-fps[data-level="fair"] {
+	color: #ffd77a;
+}
+
+.dui-plus-fps[data-level="poor"] {
+	color: #ff8a73;
+}
+
+/* ===================== 润色：顶栏按钮 ===================== */
+
+/* 本体原生灰色方块按钮 → 十周年暗漆金边小签 */
+body.dui-plus[data-style="on"] #window #system > div > div {
+	margin: 3px;
+	padding: 3px 12px;
+	border-radius: 13px;
+	font-family: "xinwei", "STKaiti", serif;
+	font-size: 17px;
+	line-height: 20px;
+	color: #f2dcaa;
+	text-shadow: 0 1px 2px #000;
+	background-image: linear-gradient(180deg, rgba(92, 58, 32, 0.88), rgba(38, 22, 12, 0.92));
+	border: 1px solid rgba(201, 158, 82, 0.8);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 232, 178, 0.22),
+		0 1px 3px rgba(0, 0, 0, 0.55);
+	opacity: 0.78;
+	transition:
+		opacity 0.15s,
+		transform 0.15s;
+}
+
+body.dui-plus[data-style="on"] #window:not(.nopointer) #system > div > div:not(.hidden):hover {
+	opacity: 1;
+}
+
+body.dui-plus[data-style="on"] #window #system > div > div:active {
+	transform: scale(0.95);
+}
+
+/* 开启中的按钮（托管中、已显示身份等）：亮金描边 */
+body.dui-plus[data-style="on"] #window #system > div > .glow {
+	color: #fff1c2;
+	border-color: #ffd36e;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 232, 178, 0.35),
+		0 0 6px rgba(255, 196, 80, 0.75) !important;
+	opacity: 1;
+}
+
+/* ===================== 润色：对话框 ===================== */
+
+/* 选将、结算、选择卡牌等对话框标题：十周年金字 */
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog > .content-container > .content > .caption {
+	font-family: "xinwei", "STKaiti", serif;
+	font-size: 24px;
+	letter-spacing: 2px;
+	color: #f6d98f;
+	text-shadow:
+		0 0 2px #000,
+		0 1px 3px #000;
+}
+
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog > .content-container > .content > .caption.add-setting {
+	font-size: 20px;
+	color: #e9c983;
+}
+
+/* 结算/统计表格：表头金色、数据米白、隔行浅底 */
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog table {
+	border-collapse: collapse;
+}
+
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog table td {
+	padding: 0 6px;
+	color: #f3e6c8;
+	text-shadow: 0 1px 1px #000;
+}
+
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog table tr:first-child td {
+	font-family: "xinwei", "STKaiti", serif;
+	font-size: 18px;
+	color: #e2b76a;
+}
+
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog table tr:nth-child(even) {
+	background: rgba(255, 220, 150, 0.06);
+}
+
+body.dui-plus[data-style="on"] #arena.decadeUI > .dialog table tr:not(:first-child) td:first-child {
+	white-space: nowrap;
+	color: #f6d98f;
+}

@@ -27,7 +27,7 @@ pnpm serve            # 用本地文件服务托管 dist/（默认 http://127.0.
 
 | 扩展 | 位置 | 说明 |
 | --- | --- | --- |
-| 十周年UI | `apps/core/extension/十周年UI/` | 来自 hyd070218/decadeUI（v1.5.2）的源码，直接以未打包源码运行（只依赖 `noname` 模块，开发态走 Vite 别名、生产态走 importmap）。已删去其独立的 package.json / vite.config.ts。已在 noname 1.11.7 下实测可用。 |
+| 十周年UI | `apps/core/extension/十周年UI/` | 来自 hyd070218/decadeUI（v1.5.2）的源码副本，直接以未打包源码运行（只依赖 `noname` 模块，开发态走 Vite 别名、生产态走 importmap）。不含其独立打包用的 package.json / vite.config.ts / .github；`.gitignore` 由本仓库自己维护。**不要在这里直接改**，改 decadeUI 仓库后用同步脚本拉过来（见第 6 节）。其中 `src/plus/` 与 `src/styles/plus.css` 是我们自己的定制层「十周年体验增强」，说明见该目录 `docs/plus-customization.md`。已在 noname 1.11.7 下实测可用。 |
 | 十周年神仙精选 | `apps/core/extension/十周年神仙精选/` | T0 将池开关 + 冥势力 + 冥赵云。将池名单在 `main/pool.js`。 |
 
 ## 4. 五大系列武将 ID 清单（来自本仓库 `apps/core/character/` 的翻译表）
@@ -71,3 +71,67 @@ pnpm serve            # 用本地文件服务托管 dist/（默认 http://127.0.
 - 将池可用武将少于 24 人时自动不过滤，防止选将框卡死。
 - 谋卫瓘（`dc_sb_weiguan`）暂不入池：本体 1.11.7 `apps/core/character/xianding/skill.js` 中 `dcsbshedao_global` 的 `cardname/cardnature` mod 对虚拟牌调用 `card.hasGaintag` 会抛错。按红线不在本定制中改本体，等上游修复后把它加回 `main/pool.js`。
 - 开发态下 `/preload.js`、`/theme/style/card` 的 404 来自本体自身，与扩展无关。
+
+## 6. 上游同步与合并策略
+
+目标：随时能拉原作者的更新，并且几乎不冲突。原则是**只新增文件，不改上游文件**；实在要改的地方集中、可数，并在这里登记。
+
+### 6.1 三个仓库的关系
+
+```
+libnoname/noname（无名杀原作者）──fork──> hyd070218/noname（本仓库）
+zziyoo/decadeUI（十周年UI原作者）──fork──> hyd070218/decadeUI ──同步脚本──> 本仓库 apps/core/extension/十周年UI/
+```
+
+### 6.2 冲突面登记（改动了上游已有文件的地方，只有这些）
+
+| 仓库 | 文件 | 改动 | 冲突时怎么处理 |
+| --- | --- | --- | --- |
+| noname | `apps/core/game/config.json` | `layout` 改为 `nova`；`extensions` 填入两个扩展并加两个 `extension_*_enable` | 先全部接受上游，再把这 3 处改回来 |
+| noname | `apps/core/.gitignore` | 放行 `extension/十周年UI/`、`extension/十周年神仙精选/` 各两行 | 接受上游后补回这 4 行 |
+| decadeUI | `extension.js` | 最后一个 import 之后加 `import "./src/plus/index.js";` 一行 | 接受上游后补回这一行 |
+
+除此之外全是新增文件：`apps/core/extension/十周年神仙精选/`、`apps/core/extension/十周年UI/`（上游无此目录）、`scripts/custom/`、`CLAUDE.md`、`PLAY_GUIDE.md`；decadeUI 侧的 `src/plus/`、`src/styles/plus.css`、`docs/plus-customization.md`。新功能请继续往这些位置加。默认值类的需求优先写成扩展里的一次性预设（参考 `十周年UI/src/plus/presets.js`），不要再往 `config.json` 里加键。
+
+### 6.3 首次设置（每台电脑做一次）
+
+```bash
+# noname 仓库
+git remote add upstream https://github.com/libnoname/noname.git
+git config rerere.enabled true      # 记住冲突解决方式，同样的冲突下次自动解决
+
+# decadeUI 仓库（建议与 noname 放在同一个父目录下，同步脚本默认找 ../decadeUI）
+git clone https://github.com/hyd070218/decadeUI.git
+cd decadeUI
+git remote add upstream https://github.com/zziyoo/decadeUI.git
+git config rerere.enabled true
+```
+
+### 6.4 日常更新流程
+
+```bash
+# 1) 无名杀本体
+cd noname
+git checkout main && git pull
+git fetch upstream
+git merge upstream/main             # 用 merge，不用 rebase：main 已推送，rebase 会改写历史、需要强推
+pnpm install && pnpm build          # 构建通过再推
+git push origin main
+
+# 2) 十周年UI
+cd ../decadeUI
+git checkout main && git pull
+git fetch upstream && git merge upstream/main
+git push origin main
+
+# 3) 把十周年UI 同步进本仓库
+cd ../noname
+node scripts/custom/sync-decadeui.mjs ../decadeUI --dry-run   # 先看会改哪些文件
+node scripts/custom/sync-decadeui.mjs ../decadeUI
+git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年UI"
+```
+
+- 两个 fork 在 GitHub 网页上也可以直接点「Sync fork → Update branch」，没冲突时等价于上面的 fetch + merge。
+- 同步脚本以 decadeUI 为准镜像：新增、更新、删除；跳过 package.json、pnpm-lock.yaml、vite.config.ts、.github、.gitignore、dist；`image/character/dcloutou|ssloutou|lihui` 与 `assets/dynamic` 里玩家自己放的素材只增不删。
+- 合并后自检：`pnpm dev` 开一局，看扩展菜单里「十周年神仙精选」和十周年UI的「十周年体验增强」分组都在；首次启动的新手向导有「跳过向导 / 继续」按钮。
+- 本体升级后如果将池里的武将 ID 改名，`main/pool.js` 会静默跳过不存在的 ID，记得对照第 4 节清单检查。
