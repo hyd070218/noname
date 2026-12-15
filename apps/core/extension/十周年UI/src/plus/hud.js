@@ -13,7 +13,12 @@ import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
 
 /** 本体顶栏按钮的友好名称 */
-const LABELS = { "♫": "背景音乐" };
+/** 本体顶栏按钮在折叠菜单里的叫法（贴近官方用词） */
+const LABELS = { "♫": "背景音乐", 选项: "游戏设置", 暂停: "暂停对局", 牌堆: "查看牌堆" };
+/** 右上角已有独立小标的按钮，菜单里不再重复 */
+const SKIP = new Set(["托管", "记牌器"]);
+/** 偏调试的本体功能，收在菜单底部的「更多工具」小字区 */
+const TOOLS = new Set(["关闭其他扩展", "重来"]);
 
 let hud = null;
 let menu = null;
@@ -90,16 +95,22 @@ function openMenu(anchor) {
 		return;
 	}
 	playSound("swish");
-	const items = systemButtons().map(node => {
+	const items = [];
+	const tools = [];
+	for (const node of systemButtons()) {
 		const text = node.textContent.trim();
-		return h(`button.plus-hud-item${node.classList.contains("glow") ? ".on" : ""}`, {
-			text: LABELS[text] || text,
-			onclick: () => {
-				closeMenu();
-				pressSystemButton(node);
-			},
-		});
-	});
+		if (SKIP.has(text)) continue;
+		const isTool = TOOLS.has(text);
+		(isTool ? tools : items).push(
+			h(`button.plus-hud-item${isTool ? ".tool" : ""}${node.classList.contains("glow") ? ".on" : ""}`, {
+				text: LABELS[text] || text,
+				onclick: () => {
+					closeMenu();
+					pressSystemButton(node);
+				},
+			})
+		);
+	}
 	const extras = [];
 	if (nativeButton("help") && ["identity", "doudizhu", "versus", "guozhan"].includes(lib.config.mode)) {
 		extras.push(
@@ -113,8 +124,8 @@ function openMenu(anchor) {
 		);
 	}
 	if (nativeButton("menu")) {
-		extras.push(
-			h("button.plus-hud-item", {
+		tools.push(
+			h("button.plus-hud-item.tool", {
 				text: "十周年UI 菜单",
 				title: "原版圆形菜单：设置、离开、换背景、投降、托管",
 				onclick: () => {
@@ -127,6 +138,7 @@ function openMenu(anchor) {
 	menu = h("div.plus-hud-menu", null, [
 		...items,
 		...extras,
+		...(tools.length ? [h("div.plus-hud-sep"), h("div.plus-hud-label", { text: "更多工具" }), ...tools] : []),
 		h("div.plus-hud-sep"),
 		h("button.plus-hud-item.gold", {
 			text: "体验设置",

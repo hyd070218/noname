@@ -65,7 +65,7 @@
 	right: 0;
 	top: 42%;
 	text-align: center;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 54px;
 	letter-spacing: 12px;
 	color: #ffe08a;
@@ -77,7 +77,7 @@
 .plus-splash-text small {
 	display: block;
 	margin-top: 10px;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 16px;
 	letter-spacing: 4px;
 	color: #e9d6aa;
@@ -95,14 +95,14 @@
 	background: radial-gradient(ellipse at 70% 20%, rgba(255, 220, 150, 0.35), transparent 40%), linear-gradient(160deg, #2b1410, #0b0705);
 }
 .plus-lobby-preview-text {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 28px;
 	color: #f3d58c;
 	text-align: center;
 	text-shadow: 0 2px 6px #000;
 }
 .plus-lobby-preview-text small {
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 13px;
 	color: #d8c49a;
 }
@@ -113,7 +113,7 @@
 	inset: 0;
 	overflow: hidden;
 	color: #f3e6c8;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	opacity: 0;
 	transition: opacity 0.5s ease;
 	user-select: none;
@@ -470,7 +470,7 @@
 }
 .plus-hero-name {
 	writing-mode: vertical-rl;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 42px;
 	line-height: 1;
 	letter-spacing: 4px;
@@ -532,7 +532,7 @@
 	top: 8%;
 	max-width: 46%;
 	padding: 12px 16px;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 18px;
 	line-height: 1.5;
 	color: #2a1a0e;
@@ -675,7 +675,7 @@
 }
 .plus-mode-title {
 	position: relative;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: clamp(30px, 3.3vw, 46px);
 	letter-spacing: 2px;
 	color: #ffe08a;
@@ -851,7 +851,7 @@
 	line-height: 30px;
 	text-align: center;
 	border-radius: 50%;
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 	font-size: 18px;
 	color: #3a1f05;
 	background: radial-gradient(circle at 35% 30%, #fff1c2, #e8b84e 55%, #9a6418);
@@ -888,7 +888,7 @@
 		opacity 0.3s,
 		transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 	color: #f3e6c8;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	overflow: hidden;
 }
 .plus-panel.shown {
@@ -915,7 +915,7 @@
 	gap: 10px;
 }
 .plus-panel-title b {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 30px;
 	font-weight: normal;
 	letter-spacing: 6px;
@@ -1001,7 +1001,7 @@
 	border: 1px solid rgba(232, 194, 114, 0.7);
 	background: linear-gradient(180deg, #3c2416, #1a0d07);
 	color: #f3e2bb;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	font-size: 15px;
 	letter-spacing: 1px;
 	cursor: pointer;
@@ -1232,7 +1232,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	border-radius: 6px;
 	color: #e04a35;
 	font-size: 26px;
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 }
 .plus-codex-source {
 	font-size: 12px;
@@ -1338,7 +1338,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	transform: translateY(-50%);
 }
 .plus-detail-name {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 30px;
 	font-weight: normal;
 	color: #ffe7a8;
@@ -1453,12 +1453,12 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	font-size: 13.5px;
 	line-height: 1.65;
 	color: #eadcc0;
-	font-family: "STKaiti", "KaiTi", "xinwei", serif;
+	font-family: var(--plus-serif);
 }
 .plus-skill-quote {
 	display: none;
 	margin-top: 4px;
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 	font-size: 15px;
 	color: #f6d98e;
 }
@@ -1542,7 +1542,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 }
 .plus-rec-seal {
 	padding: 6px 18px;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 30px;
 	color: #ffe7a8;
 	background: linear-gradient(180deg, #8e1d12, #4a0c07);
@@ -1682,7 +1682,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	height: 46px;
 	line-height: 46px;
 	border-radius: 50%;
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 	font-size: 24px;
 	color: #555;
 	background: radial-gradient(circle at 35% 30%, #666, #2a2a2a 70%);
@@ -1813,7 +1813,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 .plus-toast {
 	padding: 8px 22px;
 	border-radius: 20px;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 15px;
 	color: #f3e6c8;
 	background: linear-gradient(180deg, rgba(40, 22, 12, 0.95), rgba(18, 10, 6, 0.95));
@@ -1855,7 +1855,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	border-radius: 12px;
 	text-align: center;
 	color: #f3e6c8;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	background: radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.4), transparent 70%), linear-gradient(180deg, #241209, #0f0805);
 	border: 2px solid rgba(232, 194, 114, 0.85);
 	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);

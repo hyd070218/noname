@@ -27,7 +27,7 @@ export const plusConfigs = {
 
 	plusApplyPreset: {
 		name: "<span style='text-decoration:underline'>一键恢复十周年官方体验预设</span>",
-		intro: "重新应用：关闭幻影出牌拖尾（最大卡顿来源）、十周年对话框样式、菜单美化、十周年牌桌背景（xinsha_bg）、启动页使用十周年大厅、各项体验增强全部开启。",
+		intro: "重新应用：关闭幻影出牌拖尾（最大卡顿来源）、十周年对话框样式、菜单美化、米黄云纹牌桌背景（本体自带 ol_bg）、启动页使用十周年大厅、各项体验增强全部开启。",
 		clear: true,
 		onclick() {
 			applyPresets({ force: true });

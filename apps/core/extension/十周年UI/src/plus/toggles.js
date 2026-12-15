@@ -6,6 +6,7 @@ import { PLUS_KEYS } from "./keys.js";
 import { setFpsMeterEnabled } from "./fpsMeter.js";
 import { adoptLobbySplash } from "./lobby/host.js";
 import { setHudEnabled } from "./hud.js";
+import { setThemeEnabled } from "./theme.js";
 
 export const FX_LEVELS = {
 	off: "关闭",
@@ -41,6 +42,13 @@ export const TOGGLES = [
 		intro: "选将时使用大竖卡、稀有度光带和技能卷轴（关键词彩色高亮）；斗地主叫分使用倍率牌匾。",
 		init: true,
 		apply: bool => document.body.classList.toggle("dui-plus-choose", bool),
+	},
+	{
+		key: "theme",
+		name: "官方牌桌风格",
+		intro: "对照官方十周年牌桌：深色出牌提示条 + 紧贴其下的倒计时细条、浅棕六角确定/取消按钮、技能名毛笔字墨色横幅、托管时「取消托管」牌子不再被手牌挡住。牌桌背景首次会换成本体自带的米黄云纹桌（可在系统设置-选项-外观里换）。",
+		init: true,
+		apply: bool => setThemeEnabled(bool),
 	},
 	{
 		key: "results",

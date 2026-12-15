@@ -345,7 +345,7 @@ export function runeRing(rect, { radius, text = "冥魄域镇", duration = 1500 
 		ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
 		ctx.stroke();
 		ctx.fillStyle = "rgba(235,215,255,1)";
-		ctx.font = `bold ${Math.round(r * 0.2)}px xingkai, "STKaiti", serif`;
+		ctx.font = `bold ${Math.round(r * 0.2)}px PlusBrush, xingkai, "STKaiti", serif`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
 		const n = 8;

@@ -287,7 +287,7 @@ export function mountLobby(root, host) {
 		navButton("功", "战绩与战功", () => openPanel("records")),
 		navButton("设", "体验设置", () => openPanel("settings")),
 		host.context === "overlay" && host.openMenu
-			? navButton("卷", "原版设置", () => {
+			? navButton("卷", "系统设置", () => {
 					host.close();
 					setTimeout(() => host.openMenu(), 400);
 				})

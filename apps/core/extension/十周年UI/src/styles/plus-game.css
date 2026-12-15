@@ -54,7 +54,7 @@ body.dui-plus-hud #arena[data-layout="nova"] > .player[data-position="0"] {
 	z-index: 6;
 	display: flex;
 	gap: 8px;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 }
 body:not(.dui-plus-hud) .plus-hud {
 	display: none;
@@ -96,7 +96,7 @@ body:not(.dui-plus-hud) .plus-hud {
 	text-align: center;
 	border-radius: 50%;
 	font-style: normal;
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 	font-size: 14px;
 	color: #3a1f05;
 	background: radial-gradient(circle at 35% 30%, #fff1c2, #e8b84e 55%, #9a6418);
@@ -133,7 +133,7 @@ body:not(.dui-plus-hud) .plus-hud {
 	transition:
 		opacity 0.18s,
 		transform 0.18s;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 }
 .plus-hud-menu.open {
 	opacity: 1;
@@ -168,6 +168,21 @@ body:not(.dui-plus-hud) .plus-hud {
 	height: 1px;
 	margin: 4px 6px;
 	background: rgba(232, 194, 114, 0.3);
+}
+.plus-hud-item:active {
+	background: rgba(232, 194, 114, 0.26);
+	transform: scale(0.98);
+}
+.plus-hud-label {
+	padding: 2px 14px 0;
+	font-size: 12px;
+	letter-spacing: 2px;
+	color: rgba(240, 220, 174, 0.5);
+}
+.plus-hud-item.tool {
+	height: 28px;
+	font-size: 13px;
+	color: rgba(240, 220, 174, 0.72);
 }
 body.dui-plus-hud .dui-plus-fps {
 	top: 8px;
@@ -320,7 +335,7 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	color: #f3e6c8;
 	background: radial-gradient(ellipse at 50% 30%, rgba(60, 14, 8, 0.94), rgba(5, 2, 1, 0.97) 70%);
 	opacity: 0;
@@ -375,7 +390,7 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 }
 .plus-result-seal span {
 	display: block;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: clamp(64px, 9vw, 108px);
 	line-height: 1.05;
 	letter-spacing: 10px;
@@ -545,7 +560,7 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 	border: 1px solid rgba(232, 194, 114, 0.5);
 }
 .plus-res-total {
-	font-family: "xingkai", serif;
+	font-family: var(--plus-brush);
 	font-size: 34px;
 	font-weight: normal;
 	color: #ff8a3d;
@@ -610,7 +625,7 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 	border-radius: 18px;
 	border: 1px solid #5a3a12;
 	color: #3a1f05;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 15px;
 	background: linear-gradient(180deg, #fff1c2, #f2c14e 50%, #b8822a 51%, #f0cc72);
 	cursor: pointer;
@@ -652,7 +667,7 @@ body.dui-plus-choose.plus-choosing #arena > .handcardNumber {
 	opacity: 0;
 }
 body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption {
-	font-family: "xingkai", "STKaiti", serif !important;
+	font-family: var(--plus-brush) !important;
 	font-size: 26px !important;
 	letter-spacing: 6px;
 	color: #ffe08a !important;
@@ -803,7 +818,7 @@ body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control
 	background: radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.35), transparent 60%), linear-gradient(180deg, rgba(28, 15, 9, 0.96), rgba(12, 7, 4, 0.96));
 	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
 	color: #f3e6c8;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	opacity: 0;
 	transform: translateX(20px);
 	transition:
@@ -836,7 +851,7 @@ body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control
 	top: 4px;
 }
 .plus-choose-head b {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 26px;
 	font-weight: normal;
 	color: #ffe08a;
@@ -870,7 +885,7 @@ body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control
 /* ============ 斗地主叫分倍率牌匾 ============ */
 body.dui-plus-choose #arena > #dui-controls > .control.plus-bid,
 body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 }
 body.dui-plus-choose #arena > #dui-controls > .control.plus-bid {
 	box-shadow:
@@ -898,7 +913,7 @@ body.dui-plus-choose #arena > .dialog.plus-group-dialog {
 }
 body.dui-plus-choose #arena > .dialog.plus-group-dialog .caption {
 	padding-top: 6px;
-	font-family: "xingkai", "STKaiti", serif !important;
+	font-family: var(--plus-brush) !important;
 	font-size: 24px !important;
 	letter-spacing: 6px;
 	white-space: nowrap;
@@ -947,7 +962,7 @@ body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button 
 	width: auto;
 	translate: -50% 0;
 	padding: 0 14px;
-	font-family: "xinwei", "STKaiti", serif !important;
+	font-family: var(--plus-serif) !important;
 	font-size: 15px;
 	line-height: 21px;
 	white-space: nowrap;
@@ -980,7 +995,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
 body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title {
 	height: 54px;
 	gap: 12px;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 26px;
 	letter-spacing: 2px;
 	white-space: nowrap;
@@ -993,7 +1008,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title span {
 	padding: 2px 12px;
 	border: 1px solid rgba(232, 194, 114, 0.7);
 	border-radius: 12px;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 14px;
 	letter-spacing: 0;
 	text-decoration: none;
@@ -1021,7 +1036,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer
 	height: 34px;
 	overflow: hidden;
 	white-space: nowrap;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 17px;
 	color: #ffe08a;
 	border-bottom: 1px solid rgba(201, 160, 82, 0.35);
