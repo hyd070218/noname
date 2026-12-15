@@ -25,8 +25,12 @@ const DDZ_STYLES = [
 	["online", "智斗", "智斗三国：不叫 / 一倍 / 两倍 / 三倍 叫分"],
 ];
 
+/** 身份局人数对应的身份配置（本体军争身份局） */
+const IDENTITY_SETUP = { 8: "1主 2忠 4反 1内", 5: "1主 1忠 2反 1内" };
+
+/** 模式卡底图：选画面锐利的十周年现代原画（本体自带图片） */
 const MODE_ART = {
-	doudizhu: ["shen_lvbu", "shen_caocao"],
+	doudizhu: ["xin_xusheng", "shen_ganning", "shen_lvbu"],
 	duo: ["yue_daqiao", "yue_xiaoqiao"],
 	identity: ["shen_liubei", "shen_guanyu"],
 };
@@ -218,7 +222,7 @@ export function mountLobby(root, host) {
 			null,
 			[8, 5].map(n =>
 				h(`button.plus-chip${n === identityPlayers ? ".on" : ""}`, {
-					html: `${n === 8 ? "八" : "五"}人<small>军争</small>`,
+					html: `${n === 8 ? "八人军争" : "五人军争"}<small>${IDENTITY_SETUP[n]}</small>`,
 					onclick: e => {
 						e.stopPropagation();
 						identityPlayers = n;

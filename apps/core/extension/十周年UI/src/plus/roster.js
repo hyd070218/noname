@@ -134,9 +134,9 @@ export function allRosterIds() {
 	return [...new Set(Object.values(getRoster()).flat())];
 }
 
-/** 大厅默认看板将：冥赵云 > 武诸葛亮 > 图鉴第一位 */
+/** 大厅默认看板将：画面最锐利的十周年现代原画强将（武诸葛亮 > 武陆逊 > 神荀彧 > 冥赵云），玩家可在图鉴里改 */
 export function defaultFeatured() {
-	for (const id of ["ming_zhaoyun", "wu_zhugeliang"]) {
+	for (const id of ["wu_zhugeliang", "wu_luxun", "shen_xunyu", "ming_zhaoyun"]) {
 		if (lib.character?.[id]) return id;
 	}
 	return allRosterIds()[0] || "shen_zhaoyun";

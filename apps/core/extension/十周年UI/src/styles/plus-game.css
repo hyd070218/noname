@@ -16,6 +16,36 @@ body.dui-plus-hud #window > #system {
 	opacity: 0 !important;
 	pointer-events: none !important;
 }
+/* 十周年UI 皮肤自带的圆形「菜单」「?」按钮：功能已并入右上角折叠菜单 */
+body.dui-plus-hud > .plus-native-hidden {
+	display: none !important;
+}
+
+/* ============ 座次自适应（窄屏时整体缩小，顶排不重叠）============ */
+/* 缩放用独立的 scale 属性，与十周年UI 自身的 transform 动画叠加互不干扰；缩放基点取各座位贴边的一侧 */
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player {
+	scale: var(--plus-seat-scale, 1);
+	transform-origin: 50% 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player[data-position="1"] {
+	transform-origin: 100% 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="8"] > .player[data-position="7"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="7"] > .player[data-position="6"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="6"] > .player[data-position="5"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="5"] > .player[data-position="4"] {
+	transform-origin: 0 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player[data-position="0"] {
+	transform-origin: 0 100%;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-right-layout="on"] > .player[data-position="0"] {
+	transform-origin: 100% 100%;
+}
+/* 自己的座位下方还有座次序号牌，十周年UI 只留 1% 底边会被窗口裁掉一截，这里抬高到至少 16px */
+body.dui-plus-hud #arena[data-layout="nova"] > .player[data-position="0"] {
+	bottom: max(1%, 16px) !important;
+}
 
 .plus-hud {
 	position: absolute;
@@ -598,10 +628,28 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog {
 		0 0 0 4px rgba(0, 0, 0, 0.55),
 		0 22px 50px rgba(0, 0, 0, 0.75),
 		inset 0 0 40px rgba(0, 0, 0, 0.6);
-	translate: var(--plus-choose-shift, 0px) 0;
 }
-body.dui-plus-choose.plus-choosing {
-	--plus-choose-shift: -150px;
+/* 选将阶段：选将窗在牌桌上水平、垂直居中（与右侧技能卷轴作为一组，偏移量由 choose.js 按实际尺寸算出），
+   并用一圈超大阴影当作半透明遮罩，把座次、装备栏、手牌数等牌桌元素压暗到弹窗之下 */
+body.dui-plus-choose.plus-choosing #arena > .dialog.plus-choose-dialog {
+	top: calc(50% - var(--plus-choose-lift, 24px)) !important;
+	translate: var(--plus-choose-shift, 0px) -50%;
+}
+/* 十周年UI 给 .dialog.scroll1/.scroll2 写了 box-shadow: none !important（1 个 id + 5 个类），这里叠类名压过它 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-choose-dialog,
+body.dui-plus-choose #arena.decadeUI > .dialog.plus-group-dialog.plus-group-dialog {
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.55),
+		0 22px 50px rgba(0, 0, 0, 0.75),
+		inset 0 0 40px rgba(0, 0, 0, 0.6),
+		0 0 0 200vmax rgba(6, 3, 1, 0.6) !important;
+}
+/* 遮罩之上只留底部一排选将按钮；手牌数牌子与按钮重叠，选将时先藏起来 */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls {
+	z-index: 9;
+}
+body.dui-plus-choose.plus-choosing #arena > .handcardNumber {
+	opacity: 0;
 }
 body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption {
 	font-family: "xingkai", "STKaiti", serif !important;
@@ -695,6 +743,49 @@ body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control
 body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary > span::after {
 	content: "确定出战";
 	font-size: 24px;
+	/* 还没选将时：羊皮底 + 深棕字，清楚但不抢眼 */
+	color: #4a2c0c;
+	-webkit-text-stroke: 0;
+	text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+}
+/* 选好武将后：换成朱漆底 + 金边，字是亮金芯深描边，并带呼吸金光，和羊皮底的「取消」一眼区分开 */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled) {
+	filter: none;
+	-webkit-filter: none;
+	opacity: 1;
+	border-radius: 8px;
+	background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.28), transparent 42%), linear-gradient(180deg, #a3321a, #641609 55%, #3d0a04);
+	box-shadow:
+		inset 0 0 0 1.5px #f2d48a,
+		inset 0 -6px 12px rgba(0, 0, 0, 0.35),
+		0 0 0 2px #ffe08a,
+		0 0 18px rgba(255, 196, 80, 0.75);
+	position: relative;
+}
+/* 呼吸金光单独放一层，只动 opacity（合成层动画，不逐帧重绘阴影） */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled)::before {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 10px;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px #fff1c2,
+		0 0 28px rgba(255, 214, 110, 0.95);
+	opacity: 0;
+	animation: plus-confirm-glow 1.6s ease-in-out infinite;
+}
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled) > span::after {
+	color: #ffe9a6;
+	-webkit-text-stroke: 0.6px #3a1204;
+	text-shadow:
+		0 1px 0 #2a0a02,
+		0 0 8px rgba(255, 205, 100, 0.75);
+}
+@keyframes plus-confirm-glow {
+	50% {
+		opacity: 1;
+	}
 }
 
 /* 技能卷轴侧栏 */
@@ -793,4 +884,180 @@ body.dui-plus-choose #arena > #dui-controls > .control.plus-bid {
 		opacity: 0;
 		transform: translateY(16px) scale(0.85);
 	}
+}
+
+/* ============ 二级弹窗暗金皮肤 ============ */
+/* 神将/双势力开局「请选择你的势力」：与龙纹选将同款居中暗金模态，势力牌一行排开，势力名改成牌底横排金字，不再压住书法大字 */
+body.dui-plus-choose #arena > .dialog.plus-group-dialog {
+	top: calc(50% - 24px) !important;
+	bottom: auto !important;
+	translate: 0 -50%;
+	background: radial-gradient(ellipse at 50% 0%, rgba(150, 70, 20, 0.35), transparent 60%), linear-gradient(180deg, rgba(34, 18, 10, 0.96), rgba(12, 7, 4, 0.97)) !important;
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	border-radius: 14px;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .caption {
+	padding-top: 6px;
+	font-family: "xingkai", "STKaiti", serif !important;
+	font-size: 24px !important;
+	letter-spacing: 6px;
+	white-space: nowrap;
+	color: #ffe08a !important;
+	text-shadow:
+		0 2px 0 #6b3a0a,
+		0 0 10px rgba(255, 180, 60, 0.5) !important;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons {
+	display: flex !important;
+	flex-wrap: nowrap;
+	justify-content: center;
+	gap: 14px;
+	width: 100%;
+	padding: 8px 10px 10px;
+	box-sizing: border-box;
+	overflow-x: auto;
+	white-space: nowrap;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button {
+	position: relative;
+	flex: none;
+	margin: 0 !important;
+	border-radius: 8px;
+	box-shadow:
+		0 0 0 1px rgba(232, 194, 114, 0.55),
+		0 6px 14px rgba(0, 0, 0, 0.6);
+	transition:
+		translate 0.18s ease-out,
+		box-shadow 0.18s;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button:hover {
+	translate: 0 -3px;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button.selected {
+	translate: 0 -6px;
+	box-shadow:
+		0 0 0 2px #ffd56a,
+		0 0 18px rgba(255, 200, 80, 0.85),
+		0 8px 16px rgba(0, 0, 0, 0.6) !important;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button > .top-name {
+	left: 50%;
+	top: auto;
+	bottom: 7px;
+	width: auto;
+	translate: -50% 0;
+	padding: 0 14px;
+	font-family: "xinwei", "STKaiti", serif !important;
+	font-size: 15px;
+	line-height: 21px;
+	white-space: nowrap;
+	color: #ffe8a8;
+	text-shadow: 0 1px 2px #000;
+	background: linear-gradient(90deg, transparent, rgba(70, 36, 12, 0.95) 22%, rgba(70, 36, 12, 0.95) 78%, transparent);
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button.selected > .top-name {
+	color: #fff4c8;
+}
+
+/* 记牌器：暗金面板，限高并在每一列内部平滑滚动（滚动条见 plus-lobby.css 的暗金滚动条），盖在技能横幅之上 */
+body.dui-plus-hud .popupContainer.deckMonitor {
+	z-index: 40;
+	background: rgba(6, 3, 1, 0.62);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
+	--bgColor: transparent;
+	width: min(1040px, 86%);
+	height: min(78%, 600px);
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	border-radius: 14px;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 50% 0%, rgba(150, 70, 20, 0.32), transparent 60%), linear-gradient(180deg, rgba(34, 18, 10, 0.97), rgba(12, 7, 4, 0.98));
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.55),
+		0 22px 50px rgba(0, 0, 0, 0.75),
+		inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title {
+	height: 54px;
+	gap: 12px;
+	font-family: "xingkai", "STKaiti", serif;
+	font-size: 26px;
+	letter-spacing: 2px;
+	white-space: nowrap;
+	color: #ffe08a;
+	text-shadow: 0 2px 0 #6b3a0a !important;
+	border-bottom: 1px solid rgba(201, 160, 82, 0.45);
+	cursor: pointer;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title span {
+	padding: 2px 12px;
+	border: 1px solid rgba(232, 194, 114, 0.7);
+	border-radius: 12px;
+	font-family: "xinwei", serif;
+	font-size: 14px;
+	letter-spacing: 0;
+	text-decoration: none;
+	color: #f2d48a;
+	background: rgba(60, 30, 10, 0.8);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .contentContainer {
+	height: calc(100% - 54px);
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 10px 12px 12px;
+	border: 0;
+	background: transparent;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer {
+	margin: 0;
+	padding: 4px 4px 6px;
+	border: 1px solid rgba(201, 160, 82, 0.45);
+	border-radius: 10px;
+	background: linear-gradient(180deg, rgba(255, 225, 160, 0.08), rgba(255, 225, 160, 0.03));
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .subtitle {
+	height: 34px;
+	overflow: hidden;
+	white-space: nowrap;
+	font-family: "xinwei", serif;
+	font-size: 17px;
+	color: #ffe08a;
+	border-bottom: 1px solid rgba(201, 160, 82, 0.35);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer {
+	min-height: 0;
+	padding: 0 3px 4px 0;
+	overflow-y: auto;
+	scroll-behavior: smooth;
+	overscroll-behavior: contain;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item {
+	flex: none;
+	background: rgba(20, 10, 5, 0.75);
+	border: 1px solid rgba(201, 160, 82, 0.3);
+	border-radius: 6px;
+	transition:
+		box-shadow 0.15s,
+		border-color 0.15s;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item:hover {
+	border-color: #f2d48a;
+	box-shadow: 0 0 8px rgba(255, 200, 90, 0.5);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemName {
+	white-space: nowrap;
+	color: #3a1f05;
+	border-radius: 4px;
+	background: linear-gradient(180deg, #f6e3b4, #d9b46a);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemCount {
+	color: #f2d48a;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .tip {
+	color: #f6e3b4;
+	background: #1d120a;
+	border: 1px solid #c9a052;
+	border-radius: 6px;
 }
