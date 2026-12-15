@@ -1,0 +1,481 @@
+/**
+ * 十周年UI - 体验增强：官方牌桌风格（定制层，独立文件）
+ *
+ * 对照官方《三国杀十周年》当前版本的牌桌版面做风格接近（不使用任何官方素材）：
+ * - 字体：思源宋体 SemiBold（正文/按钮）+ 马善政毛笔楷书（标题/技能名），均为 SIL OFL 1.1 可商用开源字体，
+ *   子集化后放在 src/styles/plus-fonts/（与样式同目录，十周年UI 自己打包时会随 src/styles 一起复制），说明见该目录 README.md；
+ * - 牌桌：本体自带的米黄云纹桌面 ol_bg 叠一层暖色；
+ * - 出牌提示：十周年UI 的手牌提示与本体提示框统一成一条深色半透明提示条，倒计时细条紧贴其下；
+ * - 确定/取消等按钮：浅棕六角牌 + 深棕宋体字；
+ * - 技能名弹字：毛笔字 + 墨色横幅；托管时的「取消托管」牌子挪到手牌上方。
+ * 除 @font-face 与字体变量外，全部只在 body.dui-plus-theme（菜单开关「官方牌桌风格」）且十周年样式下生效。
+ * 只用颜色、clip-path、transform/opacity，没有 filter 模糊，也没有常驻动画。
+ */
+
+/* ===================== 字体 ===================== */
+
+@font-face {
+	font-family: "PlusSerif";
+	src:
+		local("Noto Serif SC SemiBold"),
+		local("NotoSerifSC-SemiBold"),
+		local("Source Han Serif SC SemiBold"),
+		local("SourceHanSerifSC-SemiBold"),
+		url("plus-fonts/PlusSerif-SC.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "PlusBrush";
+	src:
+		local("Ma Shan Zheng"),
+		local("MaShanZheng-Regular"),
+		url("plus-fonts/PlusBrush-SC.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+:root {
+	--plus-serif: "PlusSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+	--plus-brush: "PlusBrush", "Ma Shan Zheng", "STXingkai", "STKaiti", "KaiTi", serif;
+	/* 提示条与倒计时的位置：紧贴在确定/取消按钮（bottom: 20% + 40px，高 42px）上方 */
+	--plus-bar-bottom: calc(20% + 96px);
+	--plus-countdown-bottom: calc(20% + 88px);
+	--plus-bar-fill: rgba(24, 16, 10, 0.82);
+	--plus-bar-line: rgba(218, 178, 112, 0.6);
+}
+
+/* ===================== 牌桌：米黄云纹桌面 ===================== */
+
+/* 只在背景是本体自带的 ol_bg 时叠暖色；玩家换成别的背景就不叠 */
+body.dui-plus-theme > .background[style*="ol_bg"]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(ellipse 60% 70% at 50% 42%, rgba(255, 238, 205, 0.2), rgba(255, 238, 205, 0) 70%), linear-gradient(180deg, rgba(226, 192, 140, 0.16), rgba(120, 84, 48, 0.22));
+}
+
+/* ===================== 出牌提示条 ===================== */
+
+/* 十周年UI 的手牌提示（斩绊：请弃置0/3张牌）→ 官方深色提示条，挪到按钮上方 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled {
+	left: 50% !important;
+	right: auto !important;
+	bottom: var(--plus-bar-bottom) !important;
+	width: max-content;
+	max-width: 68%;
+	height: 30px !important;
+	padding: 0 40px;
+	line-height: 30px !important;
+	font-family: var(--plus-serif) !important;
+	font-size: 18px !important;
+	letter-spacing: 1px;
+	color: #f3e9d6;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	background:
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 0, var(--plus-bar-fill) 36px, var(--plus-bar-fill) calc(100% - 36px), transparent 100%);
+	transform: translateX(-50%);
+	animation: plus-bar-in 0.2s ease-out;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled span {
+	font-family: var(--plus-serif) !important;
+	font-size: 18px !important;
+}
+
+/* 原本用来描边的叠字层，深色底上不需要 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled::before {
+	display: none;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="phase"],
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="card"] {
+	color: #f6c869;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="player"] {
+	color: #9fd3ff;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="number"] {
+	color: #ffd36b;
+}
+
+/* 提示信息栏（技能说明）放到提示条上面一行 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip-info {
+	bottom: calc(20% + 132px) !important;
+	font-family: var(--plus-serif) !important;
+}
+
+/* 没有手牌提示时，本体的提示框（只有标题的对话框）也画成同一条提示条 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) {
+	bottom: var(--plus-bar-bottom) !important;
+	transition: opacity 0.15s;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	column-gap: 12px;
+	width: max-content;
+	max-width: 100%;
+	min-height: 30px;
+	margin: 0 auto;
+	padding: 0 40px;
+	box-sizing: border-box;
+	background:
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 0, var(--plus-bar-fill) 36px, var(--plus-bar-fill) calc(100% - 36px), transparent 100%);
+	animation: plus-fade-in 0.2s ease-out;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption {
+	position: static;
+	display: block;
+	width: auto;
+	padding: 4px 0;
+	font-family: var(--plus-serif);
+	font-size: 18px;
+	line-height: 22px;
+	letter-spacing: 1px;
+	color: #f3e9d6;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	background: none;
+}
+
+/* 有手牌提示时它已经说清楚了，本体提示框让位，避免两行重复 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.plus-tip-on:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) {
+	opacity: 0 !important;
+	pointer-events: none;
+}
+
+/* ===================== 出牌倒计时 ===================== */
+
+/* 十周年UI 的倒计时（原本挂在 body 下、贴图样式）→ 挪进牌桌，变成提示条下方的细条 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > #jindutiaopl.plus-countdown {
+	position: absolute !important;
+	left: 50% !important;
+	right: auto !important;
+	top: auto !important;
+	bottom: var(--plus-countdown-bottom) !important;
+	width: var(--plus-cd-w, 400px) !important;
+	height: 5px !important;
+	margin: 0 !important;
+	border: none !important;
+	border-radius: 3px !important;
+	background: rgba(24, 16, 10, 0.86) !important;
+	box-shadow: 0 0 0 1px rgba(210, 170, 110, 0.55) !important;
+	overflow: hidden !important;
+	transform: translateX(-50%) scaleX(var(--plus-cd-k, 1));
+	pointer-events: none;
+	z-index: 6;
+	transition: none;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="1"] {
+	--plus-cd-w: 620px;
+	--plus-cd-k: 0.68;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="2"] {
+	--plus-cd-w: 300px;
+	--plus-cd-k: 1.4;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="3"] {
+	--plus-cd-w: 400px;
+	--plus-cd-k: 1.05;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="4"] {
+	--plus-cd-w: 449px;
+	--plus-cd-k: 0.94;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > img,
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div ~ div {
+	display: none !important;
+}
+
+/* 进度本身：宽度和变红仍由十周年UI 按原逻辑写行内样式，这里只加一层高光 */
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div:first-child {
+	position: absolute !important;
+	left: 0 !important;
+	top: 0 !important;
+	height: 100% !important;
+	margin: 0 !important;
+	border: none !important;
+	border-radius: 3px !important;
+	box-shadow: none !important;
+	background-image: linear-gradient(180deg, rgba(255, 240, 205, 0.6), rgba(255, 240, 205, 0) 70%) !important;
+}
+
+/* ===================== 确定 / 取消等按钮：六角牌 ===================== */
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls {
+	font-family: var(--plus-serif);
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div {
+	position: relative;
+	isolation: isolate;
+	min-width: 128px !important;
+	font-family: var(--plus-serif);
+	font-weight: 700;
+	font-size: 21px;
+	letter-spacing: 4px;
+	text-indent: 4px;
+	color: #4a210b;
+	-webkit-text-stroke: 0;
+	text-shadow: 0 1px 0 rgba(255, 240, 212, 0.6);
+	background-image: none;
+	background-color: #6a381a;
+	clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+	filter: none;
+	-webkit-filter: none;
+	transition: transform 0.08s;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div::before {
+	content: "";
+	position: absolute;
+	inset: 2px;
+	z-index: -1;
+	clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+	background-image: linear-gradient(180deg, rgba(255, 246, 226, 0.55) 0, rgba(255, 246, 226, 0) 45%), linear-gradient(180deg, #f1cc9d 0%, #e0a671 50%, #d39260 51%, #e6b07e 100%);
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid):not(.disabled) > div:not(.disabled):hover::before {
+	background-image: linear-gradient(180deg, rgba(255, 250, 236, 0.7) 0, rgba(255, 250, 236, 0) 50%), linear-gradient(180deg, #f6d6aa 0%, #e8b27d 50%, #dc9d6a 51%, #edbb8a 100%);
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid):not(.disabled) > div:not(.disabled):active {
+	transform: scale(0.94);
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.disabled,
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control.disabled:not(.plus-bid) > div {
+	color: rgba(74, 40, 20, 0.55);
+	text-shadow: none;
+	background-color: #5d4a3a;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.disabled::before,
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control.disabled:not(.plus-bid) > div::before {
+	background-image: linear-gradient(180deg, #d2c1aa 0%, #b9a48b 50%, #ad977d 51%, #bfab93 100%);
+}
+
+/* 出牌阶段本体左侧的「结束回合」与十周年UI 的「回合结束」重复；只在「回合结束」键在场时隐藏本体那个 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > #dui-controls:has(> .lbtn-confirm > .primary2) > .control.plus-end-dup {
+	display: none !important;
+}
+
+/* ===================== 技能名弹字：毛笔字 + 墨色横幅 ===================== */
+
+body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup,
+body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup {
+	font-family: var(--plus-brush);
+	font-weight: normal;
+	color: #ffe7a6;
+	text-shadow:
+		0 2px 0 #4a1a06,
+		0 0 3px #2a0d02,
+		0 0 8px rgba(0, 0, 0, 0.6);
+	isolation: isolate;
+}
+
+body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup {
+	font-size: 40px;
+	letter-spacing: 2px;
+}
+
+body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup {
+	font-size: 36px;
+	letter-spacing: 2px;
+}
+
+body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup::before,
+body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup::before {
+	content: "";
+	position: absolute;
+	left: -14%;
+	right: -14%;
+	top: 50%;
+	height: 46px;
+	margin-top: -23px;
+	z-index: -1;
+	background:
+		linear-gradient(90deg, transparent, rgba(232, 186, 102, 0.75) 22%, rgba(232, 186, 102, 0.75) 78%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(232, 186, 102, 0.75) 22%, rgba(232, 186, 102, 0.75) 78%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(46, 14, 6, 0.82) 20%, rgba(92, 22, 12, 0.88) 50%, rgba(46, 14, 6, 0.82) 80%, transparent);
+	transform-origin: 50% 50%;
+	animation: plus-band-in 0.28s ease-out;
+}
+
+/* ===================== 托管提示 ===================== */
+
+/*
+ * 十周年UI 皮肤的「取消托管」牌子（图片）本来压在手牌区里，被手牌挡住看不见；
+ * 挪到手牌上沿之上。点托管区任意处就取消托管（本体行为）。
+ */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > #autonode {
+	background: linear-gradient(rgba(20, 12, 6, 0), rgba(20, 12, 6, 0.55) 40%, rgba(20, 12, 6, 0.8));
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > #autonode > div:last-child {
+	align-self: flex-start;
+	margin-top: -28px !important;
+	margin-bottom: 0 !important;
+}
+
+/* ===================== 按压手感 ===================== */
+
+/* 官方按钮按下有明显的“压下去”反馈；定制层自己的按钮统一补上（只动 transform） */
+.plus-btn:active,
+.plus-icon-btn:active,
+.plus-nav-btn:active,
+.plus-hud-chip:active,
+.plus-panel-close:active,
+.plus-voice:active,
+.plus-relief:active,
+.plus-result-reopen:active {
+	transform: scale(0.95) !important;
+	transition-duration: 0.06s !important;
+}
+
+.plus-mode-card:active {
+	transform: translateY(-6px) scale(0.985) !important;
+	transition-duration: 0.08s !important;
+}
+
+/* ===================== 十周年UI 版本公告：暗金卷宗 ===================== */
+
+/* 十周年UI 每个新版本首次启动会弹一次作者的公告（粉色卡片）。内容不动，只换成与大厅一致的暗金配色，去掉常驻弹跳动画 */
+body.dui-plus-theme .decade-welcome-overlay {
+	background: rgba(8, 5, 3, 0.74);
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-dialog {
+	max-width: 860px;
+	border-radius: 10px;
+	border: 1px solid rgba(232, 194, 114, 0.75);
+	background:
+		linear-gradient(90deg, transparent, rgba(232, 194, 114, 0.55) 20%, rgba(232, 194, 114, 0.55) 80%, transparent) 0 96px / 100% 1px no-repeat,
+		linear-gradient(180deg, #3b2616 0%, #24170d 40%, #170e08 100%);
+	box-shadow:
+		inset 0 0 0 4px rgba(20, 12, 6, 0.9),
+		inset 0 0 0 5px rgba(232, 194, 114, 0.25),
+		0 18px 50px rgba(0, 0, 0, 0.75);
+	font-family: var(--plus-serif);
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-pattern {
+	display: none;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-dialog .author-avatar {
+	width: 60px;
+	height: 60px;
+	box-shadow:
+		0 0 0 2px #d9b064,
+		0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-bubble {
+	padding: 8px 18px;
+	border-radius: 16px;
+	border: 1px solid rgba(232, 194, 114, 0.8);
+	background: linear-gradient(180deg, rgba(92, 58, 32, 0.95), rgba(38, 22, 12, 0.95));
+	color: #f6d98f;
+	font-family: var(--plus-serif);
+	font-size: 15px;
+	text-shadow: 0 1px 2px #000;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+	animation: none;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-text {
+	padding-top: 112px;
+	color: #efe1c3;
+	font-family: var(--plus-serif);
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+	scrollbar-width: thin;
+	scrollbar-color: rgba(232, 194, 114, 0.6) transparent;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-history-head {
+	border-radius: 8px;
+	border-color: rgba(232, 194, 114, 0.35);
+	background: rgba(232, 194, 114, 0.08);
+}
+
+body.dui-plus-theme .decade-welcome-overlay .decade-welcome-history-head:hover {
+	background: rgba(232, 194, 114, 0.16);
+}
+
+body.dui-plus-theme .decade-welcome-overlay .era-badge {
+	background: #8e2a1c;
+	color: #ffe7c0;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .current-badge {
+	background: rgba(232, 194, 114, 0.85);
+	color: #3a2414;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .history-title,
+body.dui-plus-theme .decade-welcome-overlay .history-arrow {
+	color: #f6d98f;
+}
+
+body.dui-plus-theme .decade-welcome-overlay .history-date {
+	color: rgba(240, 220, 174, 0.7);
+}
+
+/* ===================== 动画 ===================== */
+
+@keyframes plus-bar-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, 6px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+}
+
+@keyframes plus-fade-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes plus-band-in {
+	from {
+		opacity: 0;
+		transform: scaleX(0.2);
+	}
+
+	to {
+		opacity: 1;
+		transform: scaleX(1);
+	}
+}

@@ -20,10 +20,12 @@ import { setupHud } from "./hud.js";
 import { setupChoose } from "./choose.js";
 import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
+import { setupTheme } from "./theme.js";
+import { setupNames } from "./names.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus", "plus-lobby", "plus-game", "plus-fx"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx"];
 let started = false;
 
 const loadStyles = () => {
@@ -44,8 +46,10 @@ const start = () => {
 	started = true;
 	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
+	step("去除新杀字样", setupNames);
 	step("预设应用", () => applyPresets());
 	step("帧率显示", () => setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true));
+	step("官方牌桌风格", setupTheme);
 	step("局内 HUD", setupHud);
 	step("龙纹选将", setupChoose);
 	step("结算大屏", setupResults);

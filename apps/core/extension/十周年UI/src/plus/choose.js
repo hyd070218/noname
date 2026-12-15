@@ -10,8 +10,7 @@ import { characterInfo, rarityOf } from "./roster.js";
 import { skillScroll, hpGems } from "./scroll.js";
 import { playSound } from "./audio.js";
 import { plusOn } from "./keys.js";
-
-const RARITY_TEXT = { legend: "传说", epic: "史诗", rare: "稀有", common: "普通", junk: "平凡" };
+import { factionEmblem, rarityBadge } from "./emblem.js";
 const BID_WORDS = ["不叫地主", "不叫", "一倍", "两倍", "二倍", "三倍", "叫地主", "抢地主", "不抢"];
 
 let active = null;
@@ -92,7 +91,7 @@ function attach(dialog) {
 		const info = characterInfo(id);
 		if (!info) return;
 		scroll.dataset.group = info.group;
-		scroll.replaceChildren(h("div.plus-choose-head", null, [h("span.plus-detail-group", { text: info.groupName.slice(0, 1) || "?" }), h("b", { text: info.name }), h("span.plus-choose-rarity", { dataset: { rarity: info.rarity }, text: RARITY_TEXT[info.rarity] || "" })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), skillScroll(info, { voice: true, compact: true }));
+		scroll.replaceChildren(h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), skillScroll(info, { voice: true, compact: true }));
 	};
 
 	const onOver = e => {

@@ -1,0 +1,1096 @@
+/**
+ * 十周年体验增强 - 武将图鉴（照官方十周年「武将」页）、势力徽记、品质徽章、技能卷轴、体力勾玉、牌匾按钮
+ * 素材只用十周年UI 自带图片：image/styles/decade/name_<势力>.png（书法势力字）、image/ui/rarity/rarity_<品质>.png（SSS/SS/S/A+/A）、
+ * image/ui/frame/long_gold1/2.png（金龙框）。其余全部 CSS 绘制；没有逐帧动画，也不用 filter。
+ */
+
+/* ============ 势力配色（盘面色 / 暗部 / 字光） ============ */
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll) {
+	--fc: 120, 120, 130;
+	--fd: 30, 30, 36;
+	--fg: 225, 225, 235;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="wei"] {
+	--fc: 52, 98, 196;
+	--fd: 10, 26, 68;
+	--fg: 130, 180, 255;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="shu"] {
+	--fc: 190, 46, 34;
+	--fd: 64, 8, 4;
+	--fg: 255, 120, 96;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="wu"] {
+	--fc: 44, 146, 80;
+	--fd: 6, 48, 22;
+	--fg: 120, 235, 150;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="qun"] {
+	--fc: 118, 118, 126;
+	--fd: 28, 28, 34;
+	--fg: 230, 230, 238;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="shen"] {
+	--fc: 200, 150, 44;
+	--fd: 72, 44, 4;
+	--fg: 255, 222, 120;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="jin"] {
+	--fc: 112, 66, 196;
+	--fd: 30, 12, 66;
+	--fg: 196, 156, 255;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="ming"] {
+	--fc: 140, 20, 36;
+	--fd: 22, 3, 7;
+	--fg: 255, 64, 86;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll):is([data-group="key"], [data-group="western"], [data-group="ye"]) {
+	--fc: 136, 76, 176;
+	--fd: 36, 12, 52;
+	--fg: 226, 170, 255;
+}
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="daqin"] {
+	--fc: 156, 132, 48;
+	--fd: 46, 36, 6;
+	--fg: 255, 236, 150;
+}
+
+/* ============ 势力徽记：金环 + 势力色底盘 + 书法字 ============ */
+.plus-emblem {
+	--es: 30px;
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: var(--es);
+	height: var(--es);
+	border-radius: 50%;
+	vertical-align: middle;
+	background: conic-gradient(from 200deg, #fff3c4, #d8a64a 12%, #7a5016 25%, #e6c06a 38%, #fff6d8 50%, #c08a32 62%, #6a4410 75%, #dcb460 88%, #fff3c4);
+	box-shadow:
+		0 0 0 1px rgba(34, 16, 4, 0.92),
+		0 2px 5px rgba(0, 0, 0, 0.65);
+}
+.plus-emblem::before {
+	content: "";
+	position: absolute;
+	inset: 10%;
+	border-radius: 50%;
+	background: radial-gradient(circle at 50% 34%, rgb(var(--fc)) 0%, rgba(var(--fc), 0.82) 34%, rgb(var(--fd)) 82%);
+	box-shadow:
+		inset 0 0 0 1px rgba(26, 10, 2, 0.9),
+		inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+.plus-emblem::after {
+	content: "";
+	position: absolute;
+	inset: 10%;
+	border-radius: 50%;
+	background: linear-gradient(168deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 46%);
+	z-index: 2;
+	pointer-events: none;
+}
+.plus-emblem-glyph {
+	position: absolute;
+	inset: 4%;
+	background: center / contain no-repeat;
+	z-index: 1;
+}
+.plus-emblem[data-group="wei"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_wei.png");
+}
+.plus-emblem[data-group="shu"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_shu.png");
+}
+.plus-emblem[data-group="wu"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_wu.png");
+}
+.plus-emblem[data-group="qun"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_qun.png");
+}
+.plus-emblem[data-group="shen"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_shen.png");
+}
+.plus-emblem[data-group="jin"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_jin.png");
+}
+.plus-emblem[data-group="key"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_key.png");
+}
+.plus-emblem[data-group="western"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_western.png");
+}
+.plus-emblem[data-group="daqin"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_daqin.png");
+}
+.plus-emblem[data-group="ye"] > .plus-emblem-glyph {
+	background-image: url("../../image/styles/decade/name_ye.png");
+}
+/* 没有书法字图片的势力（冥等）：开源毛笔字体 + 势力色字光 */
+.plus-emblem-text {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 1;
+	font-family: var(--plus-brush);
+	font-weight: normal;
+	font-style: normal;
+	font-size: calc(var(--es) * 0.6);
+	line-height: 1;
+	color: #fffaf2;
+	text-shadow:
+		0 0 calc(var(--es) * 0.08) rgb(var(--fg)),
+		0 0 calc(var(--es) * 0.2) rgba(var(--fg), 0.85),
+		0 1px 1px rgba(0, 0, 0, 0.9);
+}
+.plus-emblem.all {
+	--fc: 150, 104, 44;
+	--fd: 46, 26, 8;
+	--fg: 255, 214, 128;
+}
+
+/* ============ 品质徽章（SSS / SS / S / A+ / A） ============ */
+.plus-rarity-badge {
+	--rs: 52px;
+	display: inline-block;
+	flex: none;
+	width: var(--rs);
+	height: calc(var(--rs) * 76 / 88);
+	vertical-align: middle;
+	background: center / contain no-repeat;
+}
+.plus-rarity-badge[data-rarity="legend"] {
+	background-image: url("../../image/ui/rarity/rarity_legend.png");
+}
+.plus-rarity-badge[data-rarity="epic"] {
+	background-image: url("../../image/ui/rarity/rarity_epic.png");
+}
+.plus-rarity-badge[data-rarity="rare"] {
+	background-image: url("../../image/ui/rarity/rarity_rare.png");
+}
+.plus-rarity-badge[data-rarity="common"] {
+	background-image: url("../../image/ui/rarity/rarity_common.png");
+}
+.plus-rarity-badge[data-rarity="junk"] {
+	background-image: url("../../image/ui/rarity/rarity_junk.png");
+}
+
+/* ============ 官方牌匾按钮（米黄底、深棕字、双层木框） ============ */
+.plus-plaque {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	min-width: 116px;
+	padding: 0 22px;
+	border: 0;
+	border-radius: 3px;
+	background: linear-gradient(180deg, #fcf0d2 0%, #ecd39e 38%, #d3ab6b 62%, #e6c88e 100%);
+	box-shadow:
+		0 0 0 1px #5c3a1a,
+		0 0 0 3px #2c180b,
+		0 0 0 4px #9c7644,
+		0 5px 12px rgba(0, 0, 0, 0.55),
+		inset 0 1px 0 rgba(255, 255, 255, 0.75),
+		inset 0 -2px 0 rgba(120, 78, 30, 0.45);
+	color: #4a2a10;
+	font-family: var(--plus-serif);
+	font-size: 18px;
+	font-weight: 600;
+	letter-spacing: 5px;
+	text-indent: 5px;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: transform 0.12s;
+}
+.plus-plaque::before {
+	content: "";
+	position: absolute;
+	inset: 3px;
+	border: 1px solid rgba(116, 72, 28, 0.5);
+	border-radius: 2px;
+	pointer-events: none;
+}
+.plus-plaque > span {
+	position: relative;
+}
+.plus-plaque:hover {
+	background: linear-gradient(180deg, #fff6e0 0%, #f3dcaa 38%, #dcb577 62%, #edd29a 100%);
+}
+.plus-plaque:active {
+	transform: scale(0.95);
+}
+.plus-plaque.disabled {
+	cursor: default;
+	color: rgba(74, 42, 16, 0.55);
+	background: linear-gradient(180deg, #e8dcc0, #c9b18a);
+}
+.plus-plaque.red {
+	color: #fff1dc;
+	background: linear-gradient(180deg, #e88a72 0%, #b8402c 45%, #8e2416 62%, #b0402c 100%);
+	text-shadow: 0 1px 1px rgba(60, 6, 0, 0.8);
+}
+.plus-plaque.red::before {
+	border-color: rgba(255, 210, 170, 0.45);
+}
+
+/* ============ 图鉴：两级页面 ============ */
+.plus-panel-codex .plus-panel-body {
+	position: relative;
+	padding: 0;
+	overflow: hidden;
+}
+.plus-codex-list,
+.plus-codex-page {
+	position: absolute;
+	inset: 0;
+	transition:
+		opacity 0.22s ease,
+		visibility 0s linear 0.22s;
+}
+.plus-panel-codex[data-view="detail"] .plus-codex-list,
+.plus-panel-codex[data-view="list"] .plus-codex-page {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+.plus-panel-codex[data-view="list"] .plus-codex-list,
+.plus-panel-codex[data-view="detail"] .plus-codex-page {
+	transition:
+		opacity 0.22s ease,
+		visibility 0s;
+}
+.plus-panel-codex[data-view="detail"] .plus-panel-extras {
+	visibility: hidden;
+}
+
+/* ---------- 列表页 ---------- */
+.plus-codex-list {
+	display: flex;
+	gap: 0;
+}
+.plus-faction-rail {
+	flex: none;
+	width: 78px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 12px 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.025) 0 1px, transparent 1px 5px), linear-gradient(90deg, #2e1c10, #1c1009);
+	box-shadow:
+		inset -1px 0 0 #c9a063,
+		inset -3px 0 0 #140a05,
+		inset -4px 0 0 rgba(201, 160, 99, 0.4);
+}
+.plus-rail-btn {
+	position: relative;
+	flex: none;
+	width: 66px;
+	height: 70px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #d8c196;
+	transition: background 0.15s;
+}
+.plus-rail-btn .plus-emblem {
+	--es: 38px;
+}
+.plus-rail-btn .plus-rail-label {
+	font-size: 13px;
+	letter-spacing: 1px;
+	line-height: 1;
+}
+.plus-rail-btn small {
+	position: absolute;
+	right: 4px;
+	top: 3px;
+	min-width: 16px;
+	padding: 0 3px;
+	border-radius: 7px;
+	font-size: 10px;
+	line-height: 14px;
+	color: #f5e2b8;
+	background: rgba(0, 0, 0, 0.6);
+}
+.plus-rail-btn:hover {
+	background: rgba(201, 160, 99, 0.12);
+}
+.plus-rail-btn.on {
+	color: #4a2a10;
+	background: linear-gradient(180deg, #f7e6bd, #dcb77a 60%, #c39a5c);
+	box-shadow:
+		0 0 0 1px #5c3a1a,
+		0 0 10px rgba(255, 206, 110, 0.4),
+		inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.plus-rail-btn.on small {
+	color: #fff2d2;
+	background: #7a4a1c;
+}
+.plus-codex-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 14px 10px 14px;
+}
+.plus-tabs {
+	flex: none;
+	display: flex;
+	gap: 0;
+	height: 36px;
+	padding: 0 4px;
+	flex-wrap: nowrap;
+	white-space: nowrap;
+	background: linear-gradient(180deg, rgba(56, 34, 18, 0.9), rgba(30, 18, 10, 0.9));
+	box-shadow:
+		inset 0 0 0 1px rgba(201, 160, 99, 0.45),
+		0 2px 6px rgba(0, 0, 0, 0.4);
+	border-radius: 3px;
+	align-items: center;
+}
+.plus-tab {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 28px;
+	padding: 0 10px;
+	white-space: nowrap;
+	border: 0;
+	border-radius: 2px;
+	background: transparent;
+	color: #d9c094;
+	font-size: 16px;
+	letter-spacing: 2px;
+}
+.plus-tab + .plus-tab::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	width: 1px;
+	background: rgba(201, 160, 99, 0.35);
+}
+.plus-tab small {
+	margin-left: 4px;
+	font-size: 11px;
+	letter-spacing: 0;
+	opacity: 0.7;
+}
+.plus-tab:hover {
+	color: #fff0cc;
+}
+.plus-tab.on {
+	color: #4a2a10;
+	font-weight: 600;
+	background: linear-gradient(180deg, #fbefcf, #e4c68b 55%, #c9a062);
+	box-shadow:
+		0 0 0 1px #5c3a1a,
+		inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.plus-tab.on::before,
+.plus-tab.on + .plus-tab::before {
+	display: none;
+}
+.plus-codex-grid {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+	grid-auto-rows: 148px;
+	gap: 12px 10px;
+	padding: 4px 8px 6px 2px;
+	align-content: start;
+}
+.plus-codex-source {
+	flex: none;
+	font-size: 12px;
+	color: rgba(243, 230, 200, 0.5);
+}
+
+/* ---------- 官方收藏卡 ---------- */
+.plus-card {
+	position: relative;
+	border-radius: 6px;
+	overflow: hidden;
+	cursor: pointer;
+	background: #1a0d07;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+	transition: transform 0.18s;
+}
+.plus-card:hover {
+	transform: translateY(-3px);
+}
+.plus-card-img {
+	position: absolute;
+	inset: 0;
+	background-size: cover;
+	background-position: 60% 10% !important;
+}
+/* 左侧势力色竖条：实色起笔，往右渐隐进立绘 */
+.plus-card-strip {
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 52%;
+	background: linear-gradient(90deg, rgba(var(--fd), 0.97) 0%, rgba(var(--fc), 0.9) 24%, rgba(var(--fc), 0.42) 46%, rgba(var(--fc), 0) 100%);
+}
+.plus-card::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 34%;
+	background: linear-gradient(to bottom, transparent, rgba(10, 4, 2, 0.75));
+	pointer-events: none;
+}
+.plus-card > .plus-emblem {
+	position: absolute;
+	left: 3px;
+	top: 3px;
+	--es: 27px;
+	z-index: 2;
+}
+.plus-card-name {
+	position: absolute;
+	left: 6px;
+	top: 34px;
+	width: 22px;
+	max-height: 104px;
+	overflow: hidden;
+	writing-mode: vertical-rl;
+	font-family: var(--plus-serif);
+	font-size: 14.5px;
+	font-weight: 600;
+	line-height: 22px;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #fffaf0;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.95),
+		0 0 5px rgb(var(--fd));
+	z-index: 2;
+}
+.plus-card-hp {
+	position: absolute;
+	right: 5px;
+	bottom: 6px;
+	display: flex;
+	flex-direction: column-reverse;
+	align-items: center;
+	gap: 2px;
+	z-index: 2;
+}
+.plus-card-hp .plus-gem {
+	--gs: 13px;
+}
+.plus-card-hp span {
+	font-size: 10px;
+	line-height: 1;
+	color: #b6f7b0;
+	text-shadow: 0 1px 1px #000;
+}
+.plus-card-rarity {
+	position: absolute;
+	left: 26px;
+	right: 18px;
+	bottom: 5px;
+	text-align: center;
+	font-family: var(--plus-brush);
+	font-size: 23px;
+	line-height: 1;
+	letter-spacing: 1px;
+	z-index: 2;
+	color: #ffdb5c;
+	-webkit-text-stroke: 0.6px #7a1606;
+	text-shadow:
+		0 1px 0 #b0300c,
+		0 2px 0 #5a0e02,
+		0 3px 5px rgba(0, 0, 0, 0.85);
+}
+.plus-card-rarity[data-rarity="epic"] {
+	color: #f2c6ff;
+	-webkit-text-stroke-color: #4a1272;
+	text-shadow:
+		0 1px 0 #7a2ab0,
+		0 2px 0 #2c0848,
+		0 3px 5px rgba(0, 0, 0, 0.85);
+}
+.plus-card-rarity[data-rarity="rare"] {
+	font-size: 20px;
+	color: #c6e6ff;
+	-webkit-text-stroke-color: #0e3a72;
+	text-shadow:
+		0 1px 0 #1e5aa8,
+		0 2px 0 #0a2446,
+		0 3px 5px rgba(0, 0, 0, 0.85);
+}
+.plus-card-frame {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+	pointer-events: none;
+	z-index: 3;
+	box-shadow:
+		inset 0 0 0 1px rgba(30, 14, 4, 0.95),
+		inset 0 0 0 2px #c9a063,
+		inset 0 0 0 3px rgba(30, 14, 4, 0.55);
+}
+.plus-card[data-rarity="legend"] .plus-card-frame {
+	box-shadow:
+		inset 0 0 0 1px rgba(30, 14, 4, 0.95),
+		inset 0 0 0 2px #ffd779,
+		inset 0 0 0 3px rgba(120, 70, 10, 0.7),
+		inset 0 0 14px rgba(255, 196, 70, 0.4);
+}
+.plus-card.on {
+	box-shadow:
+		0 0 0 2px #ffd779,
+		0 0 16px rgba(255, 210, 110, 0.75);
+}
+.plus-card.banned .plus-card-img {
+	opacity: 0.3;
+}
+.plus-card.banned::before {
+	content: "禁";
+	position: absolute;
+	left: 50%;
+	top: 46%;
+	transform: translate(-50%, -50%) rotate(-12deg);
+	width: 40px;
+	height: 40px;
+	line-height: 36px;
+	text-align: center;
+	border: 2px solid #e04a35;
+	border-radius: 6px;
+	color: #e04a35;
+	font-size: 26px;
+	font-family: var(--plus-brush);
+	z-index: 4;
+}
+
+/* ---------- 详情页 ---------- */
+.plus-codex-page {
+	display: grid;
+	grid-template-columns: 43% 1fr;
+	gap: 14px;
+	padding: 12px 18px 14px 10px;
+}
+.plus-dp-stage {
+	position: relative;
+	min-height: 0;
+	container-type: size;
+}
+/* 圆形木框（月洞门）：多层同心环，全部 box-shadow，不需要图片 */
+.plus-dp-moon {
+	position: absolute;
+	left: 50%;
+	top: 45%;
+	width: 86%; /* 不支持容器单位的旧内核回退 */
+	width: min(94cqw, 86cqh);
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(var(--fc), 0.16) 0%, rgba(var(--fc), 0.05) 45%, transparent 66%), radial-gradient(circle, rgba(20, 11, 6, 0.55) 0 64%, rgba(10, 5, 2, 0.75) 70%);
+	box-shadow:
+		0 0 0 2px #0e0703,
+		inset 0 0 0 9px #3d2515,
+		inset 0 0 0 10px #a77b45,
+		inset 0 0 0 13px #24140b,
+		inset 0 0 30px 13px rgba(0, 0, 0, 0.55),
+		0 0 0 9px #4b2e19,
+		0 0 0 10px #a77b45,
+		0 0 0 13px #1a0d06,
+		0 16px 40px rgba(0, 0, 0, 0.6);
+}
+.plus-dp-frame {
+	position: absolute;
+	left: 50%;
+	top: 43%;
+	height: 70%;
+	height: min(70cqh, 84cqw);
+	aspect-ratio: 350 / 464;
+	translate: -50% -50%;
+	padding: 4px;
+	cursor: pointer;
+	background: linear-gradient(135deg, #fff1c0, #c8902e 28%, #7a4f16 52%, #e9c66e 76%, #9a6a20);
+	box-shadow:
+		0 0 0 1px #2a1606,
+		0 12px 30px rgba(0, 0, 0, 0.7);
+}
+.plus-dp-img {
+	position: absolute;
+	inset: 4px;
+	background-size: cover;
+	background-position: center 12% !important;
+	box-shadow: inset 0 0 0 1px rgba(40, 20, 4, 0.9);
+}
+.plus-dp-dragon {
+	position: absolute;
+	background: center / 100% 100% no-repeat;
+	pointer-events: none;
+}
+.plus-dp-dragon.head {
+	left: -26px;
+	top: -34px;
+	width: 74px;
+	height: 146px;
+	background-image: url("../../image/ui/frame/long_gold1.png");
+}
+.plus-dp-dragon.tail {
+	right: -18px;
+	bottom: -14px;
+	width: 118px;
+	height: 47px;
+	background-image: url("../../image/ui/frame/long_gold2.png");
+}
+.plus-dp-quote {
+	position: absolute;
+	left: 50%;
+	top: 8%;
+	max-width: 84%;
+	padding: 10px 16px;
+	font-family: var(--plus-brush);
+	font-size: 18px;
+	line-height: 1.5;
+	color: #2a1a0e;
+	background: radial-gradient(ellipse at 30% 20%, #fffaf0, #efe2c4 70%, #d9c59c);
+	border-radius: 14px;
+	box-shadow:
+		0 0 0 2px rgba(40, 24, 10, 0.85),
+		0 10px 24px rgba(0, 0, 0, 0.55);
+	opacity: 0;
+	transform: translate(-50%, 8px) scale(0.94);
+	transition:
+		opacity 0.25s,
+		transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+	pointer-events: none;
+	z-index: 3;
+}
+.plus-dp-quote.show {
+	opacity: 1;
+	transform: translate(-50%, 0);
+}
+/* 底座：雕花木托 + 牌匾 */
+.plus-dp-stand {
+	position: absolute;
+	left: 50%;
+	bottom: 3%;
+	bottom: 3cqh;
+	translate: -50% 0;
+	display: flex;
+	justify-content: center;
+	padding: 0 26px 14px;
+	z-index: 2;
+}
+.plus-dp-stand::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 22px;
+	background: linear-gradient(180deg, #5a3a20, #2a170b);
+	clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+	box-shadow: inset 0 1px 0 #a77b45;
+}
+.plus-dp-stand::after {
+	content: "";
+	position: absolute;
+	left: 14%;
+	right: 14%;
+	bottom: 5px;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, #c9a063, transparent);
+}
+
+/* 右侧木纹信息板 */
+.plus-dp-sheet {
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	border-radius: 3px;
+	background: repeating-linear-gradient(90deg, rgba(255, 232, 196, 0.02) 0 2px, transparent 2px 6px), linear-gradient(180deg, #2a1a10, #1a0f09);
+	box-shadow:
+		0 0 0 1px #c9a063,
+		0 0 0 4px #2c1a0d,
+		0 0 0 5px #8a6538,
+		0 10px 30px rgba(0, 0, 0, 0.6);
+	overflow: hidden;
+}
+.plus-dp-head {
+	flex: none;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 68px;
+	padding: 0 80px 0 16px;
+	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.035) 0 1px, transparent 1px 4px), linear-gradient(180deg, #3e2716, #26170c);
+	box-shadow: inset 0 -1px 0 rgba(201, 160, 99, 0.6);
+}
+.plus-dp-name {
+	font-family: var(--plus-serif);
+	font-size: 30px;
+	font-weight: 600;
+	letter-spacing: 3px;
+	color: #fff8ea;
+	text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9);
+	white-space: nowrap;
+}
+.plus-dp-head .plus-hp {
+	margin-left: 8px;
+	gap: 2px;
+}
+.plus-dp-head .plus-gem {
+	--gs: 21px;
+}
+/* 右上角盾形小头像（官方详情页同款） */
+.plus-dp-shield {
+	position: absolute;
+	right: 14px;
+	top: 0;
+	width: 56px;
+	height: 70px;
+	background: linear-gradient(180deg, #e0b766, #8a1c10 30%, #5a0c06);
+	clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
+}
+.plus-dp-shield-img {
+	position: absolute;
+	inset: 3px 3px 4px;
+	background-size: 210% auto;
+	background-position: 50% 8% !important;
+	clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
+}
+.plus-dp-rate {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	height: 64px;
+	padding: 0 16px 0 12px;
+	background: radial-gradient(ellipse at 70% 50%, rgba(120, 150, 190, 0.12), transparent 70%), linear-gradient(180deg, #27303c, #1a212b);
+	box-shadow:
+		inset 0 1px 0 rgba(0, 0, 0, 0.6),
+		inset 0 -1px 0 rgba(201, 160, 99, 0.35);
+}
+.plus-dp-diamond {
+	position: relative;
+	flex: none;
+	width: 50px;
+	height: 50px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.plus-dp-diamond::before {
+	content: "";
+	position: absolute;
+	inset: 8px;
+	transform: rotate(45deg);
+	background: linear-gradient(135deg, #6a4628, #2c180b);
+	box-shadow:
+		0 0 0 1px #c9a063,
+		0 0 0 3px #24140a,
+		0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.plus-dp-diamond span {
+	position: relative;
+	font-size: 15px;
+	color: #f6e4bc;
+	letter-spacing: 1px;
+}
+.plus-dp-rate .plus-rarity-badge {
+	--rs: 58px;
+}
+.plus-dp-grade {
+	padding: 4px 12px;
+	border-radius: 2px;
+	font-size: 15px;
+	color: #e5d2a8;
+	background: rgba(0, 0, 0, 0.35);
+	box-shadow: inset 0 0 0 1px rgba(201, 160, 99, 0.25);
+}
+.plus-dp-grade b {
+	margin-left: 4px;
+	font-weight: 600;
+	color: #ffd779;
+}
+.plus-dp-title {
+	margin-left: auto;
+	font-family: var(--plus-brush);
+	font-size: 21px;
+	color: #f2d79a;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-shadow: 0 1px 2px #000;
+}
+.plus-dp-modes {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 40px;
+	padding: 0 10px;
+	background: linear-gradient(180deg, #2c1b10, #22140b);
+	box-shadow: inset 0 -1px 0 rgba(201, 160, 99, 0.35);
+}
+.plus-dp-label {
+	position: relative;
+	flex: none;
+	height: 28px;
+	line-height: 28px;
+	padding: 0 22px 0 12px;
+	margin-right: 10px;
+	font-size: 16px;
+	letter-spacing: 2px;
+	color: #f6e4bc;
+	background: linear-gradient(90deg, rgba(110, 70, 36, 0.6), rgba(60, 36, 18, 0.6));
+	box-shadow: inset 0 0 0 1px rgba(201, 160, 99, 0.55);
+	clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+.plus-dp-label::after {
+	content: "";
+	position: absolute;
+	right: 9px;
+	top: 50%;
+	width: 6px;
+	height: 6px;
+	transform: translateY(-50%) rotate(45deg);
+	background: #e0b766;
+}
+.plus-dp-mode {
+	position: relative;
+	flex: 1;
+	text-align: center;
+	font-size: 15px;
+	letter-spacing: 1px;
+	color: rgba(200, 180, 140, 0.45);
+}
+.plus-dp-mode + .plus-dp-mode::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 2px;
+	bottom: 2px;
+	width: 1px;
+	background: rgba(201, 160, 99, 0.35);
+}
+.plus-dp-mode.on {
+	color: #f3d58c;
+}
+.plus-dp-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 36px;
+	margin: 8px 10px 0;
+	padding: 0 6px 0 22px;
+	background: linear-gradient(90deg, #a07a4a, #74522f 55%, #4f361e);
+	clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+	box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.4);
+}
+.plus-dp-bar b {
+	font-size: 18px;
+	font-weight: 600;
+	letter-spacing: 3px;
+	color: #fff4da;
+	text-shadow: 0 1px 2px rgba(40, 20, 4, 0.9);
+}
+.plus-dp-series {
+	margin-left: auto;
+	height: 26px;
+	line-height: 26px;
+	padding: 0 14px;
+	border-radius: 2px;
+	font-size: 14px;
+	letter-spacing: 1px;
+	color: #4a2a10;
+	background: linear-gradient(180deg, #f6e6c0, #d6b57c);
+	box-shadow:
+		0 0 0 1px #5c3a1a,
+		inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.plus-dp-skills {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 8px 10px 8px;
+}
+.plus-dp-actions {
+	flex: none;
+	display: flex;
+	justify-content: center;
+	gap: 22px;
+	padding: 12px 10px 14px;
+	background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.35));
+	box-shadow: inset 0 1px 0 rgba(201, 160, 99, 0.3);
+}
+
+/* ============ 技能卷轴（图鉴详情与龙纹选将共用）：官方技能框 ============ */
+.plus-scroll {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.plus-skill {
+	padding: 7px 10px 9px;
+	border-radius: 3px;
+	background: linear-gradient(180deg, rgba(42, 26, 15, 0.92), rgba(26, 16, 9, 0.92));
+	box-shadow:
+		inset 0 0 0 1px rgba(150, 112, 64, 0.75),
+		inset 0 0 0 2px rgba(20, 10, 4, 0.8),
+		0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.plus-skill.die .plus-skill-name {
+	color: #fff0e6;
+	background: linear-gradient(180deg, #c86a58, #8e2416);
+}
+.plus-skill-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-bottom: 6px;
+}
+/* 米黄尖头名牌 */
+.plus-skill-name {
+	display: inline-flex;
+	align-items: center;
+	height: 24px;
+	padding: 0 16px;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 2px;
+	color: #3e230e;
+	background: linear-gradient(180deg, #f6e4b8, #d6b37a 55%, #b08850);
+	clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+}
+.plus-skill-tag {
+	font-size: 11px;
+	line-height: 16px;
+	padding: 0 6px;
+	border-radius: 2px;
+	border: 1px solid currentColor;
+}
+.plus-voices {
+	margin-left: auto;
+	display: flex;
+	gap: 6px;
+}
+/* 小喇叭：内联 SVG，无外部素材 */
+.plus-voice {
+	position: relative;
+	width: 26px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background: center / 18px 18px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e9cf98' d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath fill='none' stroke='%23e9cf98' stroke-width='1.8' stroke-linecap='round' d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'/%3E%3C/svg%3E");
+	cursor: pointer;
+	opacity: 0.85;
+}
+.plus-voice:hover {
+	opacity: 1;
+	background-color: rgba(233, 207, 152, 0.16);
+}
+.plus-voice[data-n]::after {
+	content: attr(data-n);
+	position: absolute;
+	right: 0;
+	bottom: -2px;
+	font-size: 9px;
+	line-height: 1;
+	color: #f3d58c;
+	font-family: var(--plus-serif);
+}
+.plus-skill-desc {
+	font-size: 14px;
+	line-height: 1.7;
+	color: #f0e4cc;
+	font-family: var(--plus-serif);
+}
+.plus-skill-quote {
+	display: none;
+	margin-top: 4px;
+	font-family: var(--plus-brush);
+	font-size: 15px;
+	color: #f6d98e;
+}
+.plus-skill-quote.show {
+	display: block;
+}
+.plus-scroll.compact .plus-skill-desc {
+	font-size: 13px;
+	line-height: 1.55;
+}
+.plus-scroll.compact .plus-skill-name {
+	height: 22px;
+	font-size: 14px;
+	padding: 0 14px;
+}
+
+/* ============ 体力勾玉 / 护甲 ============ */
+.plus-hp {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+}
+/* 勾玉：直接用十周年UI 自带的「9」字勾玉图（image/styles/online/blood_*.png） */
+.plus-gem {
+	--gs: 14px;
+	display: inline-block;
+	flex: none;
+	width: var(--gs);
+	height: calc(var(--gs) * 24 / 22);
+	background: url("../../image/styles/online/blood_green.png") center / contain no-repeat;
+}
+.plus-gem.empty {
+	background-image: url("../../image/styles/online/blood_empty.png");
+}
+.plus-hp-more {
+	font-size: 12px;
+	color: #9cf29c;
+	margin-left: 2px;
+}
+.plus-armor {
+	margin-left: 6px;
+	width: 18px;
+	height: 20px;
+	line-height: 20px;
+	text-align: center;
+	font-size: 12px;
+	color: #1b2533;
+	background: linear-gradient(#f4f8fc, #9aa8b8);
+	clip-path: polygon(50% 0, 100% 18%, 92% 70%, 50% 100%, 8% 70%, 0 18%);
+}
+
+/* ============ 龙纹选将右侧卷轴的抬头 ============ */
+.plus-choose-head .plus-emblem {
+	position: absolute;
+	left: -4px;
+	top: 50%;
+	translate: 0 -50%;
+}
+.plus-choose-head .plus-rarity-badge {
+	margin-left: auto;
+}

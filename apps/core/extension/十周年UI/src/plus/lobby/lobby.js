@@ -10,6 +10,7 @@ import { h, setCharacterImage, fmt, toast, fxRandom } from "../dom.js";
 import { getProfile, saveProfile, getOfficialRank, getDuoRank, canClaimRelief, claimRelief, BEAN_ROOMS, getRoom, RELIEF_LINE, RELIEF_BEANS } from "../store.js";
 import { characterInfo, defaultFeatured } from "../roster.js";
 import { characterLines, playLine } from "../skilltext.js";
+import { factionEmblem, rarityBadge } from "../emblem.js";
 import { playSound, unlockAudioOnGesture } from "../audio.js";
 import { PLUS_KEYS } from "../keys.js";
 import { createParticles } from "./particles.js";
@@ -124,7 +125,7 @@ export function mountLobby(root, host) {
 		const figure = setCharacterImage(h("div.plus-hero-img"), info.id);
 		const bubble = h("div.plus-hero-bubble");
 		const seal = h("div.plus-hero-seal", null, [h("div.plus-hero-name", { text: info.name }), info.title ? h("div.plus-hero-title", { text: info.title }) : null]);
-		const tags = h("div.plus-hero-tags", null, [h("span", { text: info.groupName || "" }), info.series ? h("span", { text: `${info.series}系列` }) : null]);
+		const tags = h("div.plus-hero-tags", null, [factionEmblem(info.group, info.groupName, { size: 46 }), h("div.plus-hero-plates", null, [info.series ? h("span.plus-hero-series", { text: `${info.series}系列` }) : null, rarityBadge(info.rarity, { size: 46 })])]);
 		const speak = () => {
 			const lines = characterLines(info.id, info.skills);
 			playSound("tick");
@@ -165,7 +166,7 @@ export function mountLobby(root, host) {
 					setTimeout(onEnter, 260);
 				},
 			});
-			node.append(artNode, h("div.plus-mode-veil"), h("div.plus-mode-frame"), h("div.plus-mode-title", { text: title }), h("div.plus-mode-sub", { text: sub }), body || "", h("div.plus-mode-go", { text: "进入" }), h("div.plus-mode-shine"));
+			node.append(artNode, h("div.plus-mode-veil"), h("div.plus-mode-frame"), h("div.plus-mode-title", { text: title }), h("div.plus-mode-sub", { text: sub }), body || "", h("div.plus-mode-go.plus-plaque", null, [h("span", { text: "进入" })]), h("div.plus-mode-shine"));
 			node.addEventListener("pointerenter", () => playSound("swish"));
 			return node;
 		};
@@ -257,13 +258,22 @@ export function mountLobby(root, host) {
 		panel = null;
 		current.close();
 	};
+	/** 面板盖住大厅时暂停背后的呼吸、漂移与微粒，只留面板自己的绘制 */
+	const setBackdropPaused = paused => {
+		lobby.classList.toggle("plus-panel-open", paused);
+		if (paused) particles.stop();
+		else particles.start();
+	};
 	const openPanel = name => {
 		closePanel();
 		playSound("swish");
 		const ctx = {
 			layer: panelLayer,
 			host,
-			onClose: () => (panel = null),
+			onClose: () => {
+				panel = null;
+				setBackdropPaused(false);
+			},
 			featuredId,
 			onFeatured: id => {
 				profile.featured = id;
@@ -279,15 +289,16 @@ export function mountLobby(root, host) {
 		if (name === "codex") panel = openCodex(ctx);
 		else if (name === "records") panel = openRecords(ctx);
 		else if (name === "settings") panel = openSettings(ctx);
+		if (panel) setBackdropPaused(true);
 	};
 
-	const navButton = (icon, text, onclick) => h("button.plus-nav-btn", { onclick }, [h("span.plus-nav-icon", { text: icon }), h("span", { text })]);
+	const navButton = (icon, text, onclick) => h("button.plus-nav-btn", { onclick }, [h("span.plus-nav-icon", null, [h("b", { text: icon })]), h("span.plus-nav-text", { text })]);
 	nav.append(
 		navButton("將", "武将图鉴", () => openPanel("codex")),
 		navButton("功", "战绩与战功", () => openPanel("records")),
 		navButton("设", "体验设置", () => openPanel("settings")),
 		host.context === "overlay" && host.openMenu
-			? navButton("卷", "原版设置", () => {
+			? navButton("卷", "系统设置", () => {
 					host.close();
 					setTimeout(() => host.openMenu(), 400);
 				})
@@ -297,7 +308,7 @@ export function mountLobby(root, host) {
 	const onKey = e => {
 		if (e.key === "Escape" && panel) {
 			e.stopPropagation();
-			closePanel();
+			if (!panel.back?.()) closePanel();
 		}
 	};
 	window.addEventListener("keydown", onKey, true);

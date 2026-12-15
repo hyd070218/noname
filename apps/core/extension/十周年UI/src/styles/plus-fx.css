@@ -26,7 +26,7 @@
 	position: fixed;
 	z-index: 31;
 	pointer-events: none;
-	font-family: "xinwei", "STKaiti", serif;
+	font-family: var(--plus-serif);
 	font-size: 40px;
 	font-weight: bold;
 	line-height: 1;
@@ -156,7 +156,7 @@
 	text-align: right;
 }
 .plus-banner-skill {
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 46px;
 	line-height: 1.05;
 	letter-spacing: 6px;
@@ -169,7 +169,7 @@
 }
 .plus-banner-who {
 	margin-top: 2px;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 15px;
 	color: #f3e6c8;
 	text-shadow: 0 1px 2px #000;
@@ -179,7 +179,7 @@
 	left: 156px;
 	right: 20px;
 	bottom: 14px;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 17px;
 	color: #fff4d6;
 	white-space: nowrap;
@@ -297,14 +297,14 @@
 .plus-streak-who {
 	position: relative;
 	margin-top: 24px;
-	font-family: "xinwei", serif;
+	font-family: var(--plus-serif);
 	font-size: 18px;
 	color: #f3e6c8;
 	text-shadow: 0 1px 3px #000;
 }
 .plus-streak-head {
 	position: relative;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 84px;
 	line-height: 1;
 	color: #ffe08a;
@@ -317,7 +317,7 @@
 .plus-streak-tail {
 	position: relative;
 	margin-top: 4px;
-	font-family: "xingkai", "STKaiti", serif;
+	font-family: var(--plus-brush);
 	font-size: 34px;
 	letter-spacing: 10px;
 	color: #fff2cf;

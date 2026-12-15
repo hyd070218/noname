@@ -11,7 +11,7 @@ export const WUMIAO = ["wu_zhugeliang", "wu_luxun", "wu_guanyu", "wu_huangfusong
 /** 冥系列（本扩展提供） */
 export const MING = ["ming_zhaoyun"];
 
-/** 十周年谋系列（新杀谋，xianding 的 dc_sb_* 等 + newjiang 的谋郭嘉） */
+/** 十周年谋系列（xianding 的 dc_sb_* 等 + newjiang 的谋郭嘉） */
 export const DC_MOU = [
 	// 谋定天下
 	"dc_sb_luxun",

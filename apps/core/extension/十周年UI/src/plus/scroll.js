@@ -18,6 +18,29 @@ export function hpGems(info) {
 }
 
 /**
+ * 台词试听按钮（官方式小喇叭；同一技能有多句台词时右下角标序号）
+ * @param {{ text?: string }} line
+ * @param {number} index - 0 表示不标序号
+ * @param {() => HTMLElement} [getItem] - 所在技能条，用于显示台词文字
+ */
+function voiceButton(line, index, getItem) {
+	return h("button.plus-voice", {
+		title: line.text || (index ? `台词${index}` : "台词"),
+		dataset: index ? { n: index } : undefined,
+		onclick: e => {
+			e.stopPropagation();
+			playLine(line);
+			playSound("tick");
+			const quote = getItem?.()?.querySelector(".plus-skill-quote");
+			if (quote && line.text) {
+				quote.textContent = `“${line.text}”`;
+				quote.classList.add("show");
+			}
+		},
+	});
+}
+
+/**
  * 技能卷轴
  * @param {ReturnType<import("./roster.js").characterInfo>} info
  * @param {{ voice?: boolean, compact?: boolean }} [options]
@@ -33,22 +56,13 @@ export function skillScroll(info, { voice = true, compact = false } = {}) {
 		const head = h("div.plus-skill-head", null, [
 			h("span.plus-skill-name", { text: skillName(skill) }),
 			...skillTags(skill).map(([text, cls]) => h(`span.plus-skill-tag.plus-kw-${cls}`, { text })),
-			...lines.map((line, i) =>
-				h("button.plus-voice", {
-					title: line.text || `台词${i + 1}`,
-					text: `♪${i + 1}`,
-					onclick: e => {
-						e.stopPropagation();
-						playLine(line);
-						playSound("tick");
-						const quote = item.querySelector(".plus-skill-quote");
-						if (quote && line.text) {
-							quote.textContent = `“${line.text}”`;
-							quote.classList.add("show");
-						}
-					},
-				})
-			),
+			lines.length
+				? h(
+						"span.plus-voices",
+						null,
+						lines.map((line, i) => voiceButton(line, lines.length > 1 ? i + 1 : 0, () => item))
+					)
+				: null,
 		]);
 		const item = h("div.plus-skill", null, [head, h("div.plus-skill-desc", { html: skillDescriptionHTML(skill, info.id) }), voice ? h("div.plus-skill-quote") : null]);
 		list.append(item);
@@ -57,21 +71,7 @@ export function skillScroll(info, { voice = true, compact = false } = {}) {
 		const die = dieLines(info.id).filter(line => line.text);
 		if (die.length) {
 			const line = die[0];
-			list.append(
-				h("div.plus-skill.die", null, [
-					h("div.plus-skill-head", null, [
-						h("span.plus-skill-name", { text: "阵亡" }),
-						h("button.plus-voice", {
-							text: "♪",
-							onclick: e => {
-								e.stopPropagation();
-								playLine(line);
-							},
-						}),
-					]),
-					h("div.plus-skill-desc", { text: `“${line.text}”` }),
-				])
-			);
+			list.append(h("div.plus-skill.die", null, [h("div.plus-skill-head", null, [h("span.plus-skill-name", { text: "阵亡" }), h("span.plus-voices", null, [voiceButton(line, 0)])]), h("div.plus-skill-desc", { text: `“${line.text}”` })]));
 		}
 	}
 	return list;

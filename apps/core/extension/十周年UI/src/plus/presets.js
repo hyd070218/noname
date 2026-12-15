@@ -13,12 +13,16 @@ import { onLoadingStyleUpdate } from "../config/handlers/component-handlers.js";
 import { PLUS_KEYS } from "./keys.js";
 import { adoptLobbySplash } from "./lobby/host.js";
 import { setHudEnabled } from "./hud.js";
+import { setThemeEnabled } from "./theme.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 2;
+const PRESET_VERSION = 3;
 
-/** 十周年风格牌桌背景，本体自带素材（image/background/xinsha_bg.jpg） */
-const DECADE_BACKGROUND = "xinsha_bg";
+/** 官方十周年牌桌是米黄色云纹石桌，本体自带的 ol_bg 最接近（image/background/ol_bg.jpg） */
+const DECADE_BACKGROUND = "ol_bg";
+
+/** 预设 v1/v2 用过的宫殿夜景背景；v3 换成米黄桌面时，只替换它和本体默认背景 */
+const OLD_PRESET_BACKGROUND = "xinsha_bg";
 
 const cfg = key => lib.config[`extension_十周年UI_${key}`];
 
@@ -45,14 +49,18 @@ const presetMenuStyle = force => {
 	if (force || !cfg("meanPrettify")) onMeanPrettifyClick(true);
 };
 
-/** 牌桌背景：只替换本体灰色默认背景，不覆盖玩家自己选的背景 */
-const presetBackground = force => {
+/**
+ * 牌桌背景：只替换本体灰色默认背景（以及我们早先预设的背景），不覆盖玩家自己选的背景
+ * @param {boolean} force
+ * @param {string[]} [replaceable] - 当前背景属于这些时才替换
+ */
+const presetBackground = (force, replaceable = ["default"]) => {
 	const items = lib.configMenu?.appearence?.config?.image_background?.item;
 	if (!items || !(DECADE_BACKGROUND in items)) return;
 	if (lib.config.hiddenBackgroundPack?.includes(DECADE_BACKGROUND)) return;
 
 	const current = lib.config.image_background || "default";
-	if (!force && current !== "default") return;
+	if (!force && !replaceable.includes(current)) return;
 	if (current === DECADE_BACKGROUND && !lib.config.image_background_random) return;
 
 	game.saveConfig("image_background", DECADE_BACKGROUND);
@@ -67,11 +75,12 @@ const presetBackground = force => {
  */
 const presetLobby = force => {
 	if (force) {
-		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish"]) game.saveConfig(PLUS_KEYS[key], true);
+		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish", "theme"]) game.saveConfig(PLUS_KEYS[key], true);
 		game.saveConfig(PLUS_KEYS.fx, "mid");
 		document.body.classList.add("dui-plus", "dui-plus-choose");
 		document.documentElement.dataset.plusFx = "mid";
 		setHudEnabled(true);
+		setThemeEnabled(true);
 	}
 	if (lib.config[PLUS_KEYS.lobby] !== false) adoptLobbySplash(true);
 };
@@ -92,6 +101,9 @@ export function applyPresets({ force = false } = {}) {
 	}
 	if (force || applied < 2) {
 		presetLobby(force);
+	}
+	if (!force && applied < 3) {
+		presetBackground(false, ["default", OLD_PRESET_BACKGROUND]);
 	}
 
 	game.saveConfig(PLUS_KEYS.presetVersion, PRESET_VERSION);

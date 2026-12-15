@@ -16,6 +16,8 @@ export const PLUS_KEYS = {
 	results: "extension_十周年UI_plusResults",
 	/** 打击特效强度：off / low / mid / high */
 	fx: "extension_十周年UI_plusFx",
+	/** 官方牌桌风格：米黄桌面、提示条、六角按钮、技能名弹字、开源字体 */
+	theme: "extension_十周年UI_plusTheme",
 	/** 大厅与特效的合成音效 */
 	sound: "extension_十周年UI_plusSound",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */
