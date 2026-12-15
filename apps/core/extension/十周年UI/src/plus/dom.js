@@ -19,8 +19,13 @@ export function h(tag, props, children) {
 		for (const [key, value] of Object.entries(props)) {
 			if (value === undefined || value === null || value === false) continue;
 			if (key === "dataset") Object.assign(el.dataset, value);
-			else if (key === "style" && typeof value === "object") Object.assign(el.style, value);
-			else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2).toLowerCase(), value);
+			else if (key === "style" && typeof value === "object") {
+				// CSS 变量（--xxx）只能用 setProperty 写入，Object.assign 会静默丢掉
+				for (const [prop, val] of Object.entries(value)) {
+					if (prop.startsWith("--")) el.style.setProperty(prop, val);
+					else el.style[prop] = val;
+				}
+			} else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2).toLowerCase(), value);
 			else if (key === "html") el.innerHTML = value;
 			else if (key === "text") el.textContent = value;
 			else if (key in el && key !== "list") el[key] = value;

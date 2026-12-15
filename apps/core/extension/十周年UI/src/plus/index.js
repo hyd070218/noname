@@ -24,7 +24,7 @@ import { setupTheme } from "./theme.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-game", "plus-fx"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx"];
 let started = false;
 
 const loadStyles = () => {
