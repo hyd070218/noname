@@ -11,9 +11,11 @@ import { onCardGhostEffectClick } from "../config/handlers/card-handlers.js";
 import { onMeanPrettifyClick } from "../config/handlers/appearance-handlers.js";
 import { onLoadingStyleUpdate } from "../config/handlers/component-handlers.js";
 import { PLUS_KEYS } from "./keys.js";
+import { adoptLobbySplash } from "./lobby/host.js";
+import { setHudEnabled } from "./hud.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 1;
+const PRESET_VERSION = 2;
 
 /** 十周年风格牌桌背景，本体自带素材（image/background/xinsha_bg.jpg） */
 const DECADE_BACKGROUND = "xinsha_bg";
@@ -60,6 +62,21 @@ const presetBackground = force => {
 };
 
 /**
+ * 第二期（v2）：启动页使用十周年大厅；强制恢复时把体验增强各开关恢复为默认开启
+ * @param {boolean} force
+ */
+const presetLobby = force => {
+	if (force) {
+		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish"]) game.saveConfig(PLUS_KEYS[key], true);
+		game.saveConfig(PLUS_KEYS.fx, "mid");
+		document.body.classList.add("dui-plus", "dui-plus-choose");
+		document.documentElement.dataset.plusFx = "mid";
+		setHudEnabled(true);
+	}
+	if (lib.config[PLUS_KEYS.lobby] !== false) adoptLobbySplash(true);
+};
+
+/**
  * 应用十周年官方体验预设
  * @param {{ force?: boolean }} [options] - force 为 true 时无视版本记录，强制恢复全部预设
  */
@@ -72,6 +89,9 @@ export function applyPresets({ force = false } = {}) {
 		presetDialogStyle(force);
 		presetMenuStyle(force);
 		presetBackground(force);
+	}
+	if (force || applied < 2) {
+		presetLobby(force);
 	}
 
 	game.saveConfig(PLUS_KEYS.presetVersion, PRESET_VERSION);
