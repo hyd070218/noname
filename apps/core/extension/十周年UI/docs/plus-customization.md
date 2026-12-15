@@ -18,6 +18,7 @@
 | `src/plus/fx/*` | 新增 | 打击特效：`stage.js`（唯一一块 Canvas 舞台）、`effects.js`（刀光/火焰/闪电/八卦/锁链/符文环…）、`hooks.js`（挂到受伤、阵亡、技能、出牌事件上） |
 | `src/plus/audio.js` | 新增 | WebAudio 合成音效（战鼓、金戈、雷鸣…），不带任何音频文件 |
 | `src/plus/skilltext.js`、`scroll.js` | 新增 | 技能卷轴：锁定技/限定技/转换技/使命技/领域等关键词彩色高亮，台词试听 |
+| `src/plus/names.js` | 新增 | 全局去掉本体的“新杀”字样：武将名与前缀（“新杀谋程普”→“谋程普”）、称号、同名武将标记、背景名、十周年UI 更新说明 |
 | `src/plus/emblem.js` | 新增 | 官方式势力徽记（金环 + 势力色底盘 + 书法势力字）与品质徽章（SSS/SS/S/A+/A），图鉴、大厅看板将、龙纹选将共用 |
 | `src/plus/dom.js`、`fpsMeter.js` | 新增 | 小工具（建节点、提示条、确认框、装饰用随机数）与帧率显示 |
 | `src/plus/theme.js` | 新增 | 官方牌桌风格的脚本部分：手牌提示打标记、倒计时挪进牌桌、标记重复的「结束回合」 |
@@ -25,7 +26,7 @@
 | `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
-上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`）。
+上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
 
 没有复制任何官方素材：立绘、势力书法字、品质徽章、勾玉、背景、龙纹都来自本体和十周年UI 自带的图片，其余全部是 CSS 与 Canvas 自绘，音效是代码实时合成的，字体是可商用的开源字体。对照官方版面时只把官方宣传截图（App Store、Steam、TapTap 商店页）当作本地参考，没有放进仓库。
 
@@ -49,6 +50,8 @@
   - 列表页：左侧势力栏（全部/魏/蜀/吴/群/晋/神/冥，按当前系列计数），顶部系列页签（全部/武庙/冥/谋/威/乐/神将）固定一行，右上角中文搜索；武将卡是官方收藏卡样式——左侧势力色竖条、左上势力徽记、竖排名字、右下竖排勾玉、底部“传说/史诗/稀有”毛笔字，传说卡金边更亮，被禁用的盖“禁”字印。
   - 详情页：左边圆形木框（月洞门）里放金龙框立绘，底座牌匾「聆听台词」（点立绘也可以）；右边木纹信息板依次是势力徽记 + 名字 + 勾玉 + 盾形小头像、「评价」菱形签 + 品质徽章 + 称号、「推荐使用」（神仙精选将池生效的斗地主 / 欢乐成双 / 八人军争，禁用后变灰）、「武将技能」横条 + 系列牌、官方技能框（米黄尖头名牌 + 小喇叭台词试听），底部「返回图鉴 / 设为看板 / 禁用此将」三块牌匾。按 Esc 先退回列表，再按一次关闭图鉴。
   - 武将列表和技能区都显示暗金细滚动条（本体把所有滚动条都藏了，定制层只在自己的容器上恢复）。
+
+- 全局去掉“新杀”字样（不设开关）：本体给十周年服武将加的“新杀”前缀在名字、缩写、前缀、称号里一律删掉（“新杀谋程普”→“谋程普”，“新杀袁术”→“袁术”，“新杀SP关羽”→“SP关羽”，也就不再有“新”字角标）；同名武将标记和外观设置里的背景名改叫“十周年”；十周年UI 更新说明里的同样替换。名字和前缀一起改，本体按前缀拆名字的逻辑不受影响；`lib.arenaReady` 改一次，`lib.onfree` 时再清一次，开局后才登记的武将也能清到。
 
 ### 2. 局内 HUD（开关「局内十周年 HUD」）
 

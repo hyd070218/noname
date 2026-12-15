@@ -21,6 +21,7 @@ import { setupChoose } from "./choose.js";
 import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
 import { setupTheme } from "./theme.js";
+import { setupNames } from "./names.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
@@ -45,6 +46,7 @@ const start = () => {
 	started = true;
 	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
+	step("去除新杀字样", setupNames);
 	step("预设应用", () => applyPresets());
 	step("帧率显示", () => setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true));
 	step("官方牌桌风格", setupTheme);

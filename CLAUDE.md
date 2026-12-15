@@ -27,7 +27,7 @@ pnpm serve            # 用本地文件服务托管 dist/（默认 http://127.0.
 
 | 扩展 | 位置 | 说明 |
 | --- | --- | --- |
-| 十周年UI | `apps/core/extension/十周年UI/` | 来自 hyd070218/decadeUI（v1.5.2）的源码副本，直接以未打包源码运行（只依赖 `noname` 模块，开发态走 Vite 别名、生产态走 importmap）。不含其独立打包用的 package.json / vite.config.ts / .github；`.gitignore` 由本仓库自己维护。**不要在这里直接改**，改 decadeUI 仓库后用同步脚本拉过来（见第 6 节）。其中 `src/plus/`、`src/styles/plus*.css` 与 `src/styles/plus-fonts/` 是我们自己的定制层「十周年体验增强」（主大厅、官方式武将图鉴与势力徽记、局内 HUD、官方牌桌风格、龙纹选将、打击特效、结算大屏；字体为 SIL OFL 开源字体子集），说明见该目录 `docs/plus-customization.md`。已在 noname 1.11.7 下实测可用。 |
+| 十周年UI | `apps/core/extension/十周年UI/` | 来自 hyd070218/decadeUI（v1.5.2）的源码副本，直接以未打包源码运行（只依赖 `noname` 模块，开发态走 Vite 别名、生产态走 importmap）。不含其独立打包用的 package.json / vite.config.ts / .github；`.gitignore` 由本仓库自己维护。**不要在这里直接改**，改 decadeUI 仓库后用同步脚本拉过来（见第 6 节）。其中 `src/plus/`、`src/styles/plus*.css` 与 `src/styles/plus-fonts/` 是我们自己的定制层「十周年体验增强」（主大厅、官方式武将图鉴与势力徽记、全局去掉本体的“新杀”字样、局内 HUD、官方牌桌风格、龙纹选将、打击特效、结算大屏；字体为 SIL OFL 开源字体子集），说明见该目录 `docs/plus-customization.md`。已在 noname 1.11.7 下实测可用。 |
 | 十周年神仙精选 | `apps/core/extension/十周年神仙精选/` | T0 将池开关 + 冥势力 + 冥赵云。将池名单在 `main/pool.js`。导入时通过 `window.decadePlus.registerRoster`（或 `window.decadePlusQueue` 队列，不依赖加载顺序）把名单登记给十周年UI 的武将图鉴。 |
 
 ## 4. 五大系列武将 ID 清单（来自本仓库 `apps/core/character/` 的翻译表）
@@ -38,7 +38,7 @@ pnpm serve            # 用本地文件服务托管 dist/（默认 http://127.0.
 **冥系列**
 `ming_zhaoyun` 冥赵云（本体未收录，由「十周年神仙精选」扩展提供）
 
-**十周年谋系列**（新杀谋，前缀“新杀谋”。注意：`sb_*` 是手杀谋攻篇、`ol_sb_*` 是 OL 谋，均不收录）
+**十周年谋系列**（`dc_sb_*` 等。本体翻译表给这些武将加了服务器前缀，游戏里由十周年UI 定制层 `src/plus/names.js` 统一去掉，只显示“谋××”。注意：`sb_*` 是手杀谋攻篇、`ol_sb_*` 是 OL 谋，均不收录）
 谋定天下：`dc_sb_luxun` `dc_sb_jiangwei` `dc_sb_jiaxu` `dc_sb_lusu` `dc_sb_zhouyu` `dc_sb_simayi` `dc_sb_xunyu` `dc_sb_pangtong` `dc_sb_zhugeliang`
 冢虎：`dc_jiangji` `dc_wangling` `dc_simashi` `dc_caoshuang`
 子敬：`dc_sb_zhugejin` `dc_sb_guanping` `dc_sb_lvmeng` `dc_sb_guanyu`
@@ -50,7 +50,7 @@ pnpm serve            # 用本地文件服务托管 dist/（默认 http://127.0.
 伯言：`dc_sb_huangquan` `dc_sb_luotong` `dc_sb_xusheng` `dc_sb_zhuran`
 凤雏：`dc_sb_zhangren` `dc_sb_liuzhang` `dc_sb_wuyi` `dc_sb_fazheng`
 武侯：`dc_sb_masu` `dc_sb_wangping`
-新将包：`yj_sb_guojia` 新杀谋郭嘉
+新将包：`yj_sb_guojia` 谋郭嘉
 
 **威系列**
 `v_caocao` 威曹操、`v_sunquan` 威孙权、`v_liubei` 威刘备、`v_caopi` 威曹丕、`v_zhangliao` 威张辽、`v_lvbu` 威吕布、`v_machao` 威马超、`v_mateng` 威马腾、`v_dongzhuo` 威董卓、`v_gongsunzan` 威公孙瓒、`v_sunshangxiang` 威孙尚香、`v_zhangxingcai` 威张星彩、`v_guanyinping` 威关银屏、`v_sunce` 威孙策（newjiang）
@@ -134,5 +134,5 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 两个 fork 在 GitHub 网页上也可以直接点「Sync fork → Update branch」，没冲突时等价于上面的 fetch + merge。
 - 同步脚本以 decadeUI 为准镜像：新增、更新、删除；跳过 package.json、pnpm-lock.yaml、vite.config.ts、.github、.gitignore、dist；`image/character/dcloutou|ssloutou|lihui` 与 `assets/dynamic` 里玩家自己放的素材只增不删。
 - 合并后自检：`pnpm dev` 打开先出现十周年主大厅（不闪原版模式选择页，停留 10 秒以上也不弹“游戏似乎未正常载入”），武将图鉴底部显示“名单来源：十周年神仙精选”，左侧是金环书法势力徽记栏，点武将卡进入详情页（圆形木框立绘 + 木纹信息板 + 三块牌匾），按 Esc 先回列表；点模式卡能进牌桌、右上角「返回大厅」能回来；扩展菜单里「十周年神仙精选」和十周年UI的「十周年体验增强」分组都在；首次启动的新手向导有「跳过向导 / 继续」按钮；进牌局后出牌提示是按钮上方的一条深色提示条，下面紧贴倒计时细条，字体状态在控制台 `[...document.fonts].filter(f => /Plus/.test(f.family))` 里是 loaded。
-- 定制层对本体的接入点只有：`lib.onloadSplashes`（大厅启动页）、`lib.arenaReady`、`lib.onover`、`ui.create.control`（叫分牌匾）、`game.playAudio`（只记录路径，用来给技能横幅配台词）、`lib.element.Player.prototype.inits`（座次装饰）、`lib.config.splash_style`（开大厅时固定为大厅启动页）、`game.pause2`/`game.resume2` 与 `window.resetGameTimeout`（大厅盖着时暂停牌局并撤掉本体 10 秒载入自检）、`ui.deckMonitor` 与 `.popupContainer.deckMonitor`（记牌器浮标与弹窗皮肤）、body 下的 `CD/button3.png`/`CD/wenhao.png`（隐藏十周年UI 圆形按钮），以及 `$damage`/`$damagepop`/`$die`/`addLink`/`logSkill`/`useCard` 的“先调原方法再追加”包装；第四期「官方牌桌风格」另外接了：`body > .background`（只在背景是 `ol_bg` 时叠暖色）、十周年UI 的 `decadeUI.showHandTip`（包装返回的 `.hand-tip` 元素的 show/hide/close/clear）、`game.Jindutiaoplayer`（倒计时 `#jindutiaopl` 挪进 `#arena`）、`lib.hooks.checkEnd`（给出牌阶段本体的「结束回合」`event.endButton` 打标记）、样式覆盖 `.dialog.prompt`、`#dui-controls .control`、`.damage.skill-popup`、`#autonode`、`.decade-welcome-*`。本体若改了这些名字，特效会静默失效但不会报错，按这个清单排查即可。武将图鉴、势力徽记、勾玉还直接引用十周年UI 自带图片 `image/styles/decade/name_<势力>.png`、`image/ui/rarity/rarity_<品质>.png`、`image/styles/online/blood_green.png` / `blood_empty.png`、`image/ui/frame/long_gold1.png` / `long_gold2.png`，decadeUI 上游若改了这些文件名，对应装饰会变空白。
+- 定制层对本体的接入点只有：`lib.onloadSplashes`（大厅启动页）、`lib.arenaReady`、`lib.onover`、`ui.create.control`（叫分牌匾）、`game.playAudio`（只记录路径，用来给技能横幅配台词）、`lib.element.Player.prototype.inits`（座次装饰）、`lib.config.splash_style`（开大厅时固定为大厅启动页）、`game.pause2`/`game.resume2` 与 `window.resetGameTimeout`（大厅盖着时暂停牌局并撤掉本体 10 秒载入自检）、`ui.deckMonitor` 与 `.popupContainer.deckMonitor`（记牌器浮标与弹窗皮肤）、body 下的 `CD/button3.png`/`CD/wenhao.png`（隐藏十周年UI 圆形按钮），以及 `$damage`/`$damagepop`/`$die`/`addLink`/`logSkill`/`useCard` 的“先调原方法再追加”包装；第四期「官方牌桌风格」另外接了：`body > .background`（只在背景是 `ol_bg` 时叠暖色）、十周年UI 的 `decadeUI.showHandTip`（包装返回的 `.hand-tip` 元素的 show/hide/close/clear）、`game.Jindutiaoplayer`（倒计时 `#jindutiaopl` 挪进 `#arena`）、`lib.hooks.checkEnd`（给出牌阶段本体的「结束回合」`event.endButton` 打标记）、样式覆盖 `.dialog.prompt`、`#dui-controls .control`、`.damage.skill-popup`、`#autonode`、`.decade-welcome-*`。本体若改了这些名字，特效会静默失效但不会报错，按这个清单排查即可。去“新杀”字样（`src/plus/names.js`）在 `lib.arenaReady` 与 `lib.onfree` 时改写运行时数据：`lib.translate` 的武将名/`_ab`/`_prefix`、`lib.characterTitle`、`lib.duplicatePrefix`、`lib.configMenu.appearence.config.image_background.item`，以及十周年UI `src/features/welcomeUpdateHistory.js` 导出的 `UPDATE_HISTORY`；上游新增了别的“新杀”文字时，在这个文件里补一类即可。武将图鉴、势力徽记、勾玉还直接引用十周年UI 自带图片 `image/styles/decade/name_<势力>.png`、`image/ui/rarity/rarity_<品质>.png`、`image/styles/online/blood_green.png` / `blood_empty.png`、`image/ui/frame/long_gold1.png` / `long_gold2.png`，decadeUI 上游若改了这些文件名，对应装饰会变空白。
 - 本体升级后如果将池里的武将 ID 改名，`main/pool.js` 会静默跳过不存在的 ID，记得对照第 4 节清单检查。

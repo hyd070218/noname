@@ -38,7 +38,7 @@ function nativeButton(key) {
 	return [...document.querySelectorAll("body > img")].find(img => rule.match.test(img.src));
 }
 
-/** 给原版圆形按钮打标记；新杀皮肤的「菜单」是图片 + 紧随其后的透明点击层，一并标记 */
+/** 给原版圆形按钮打标记；十周年皮肤的「菜单」是图片 + 紧随其后的透明点击层，一并标记 */
 function markNativeButtons() {
 	for (const img of document.querySelectorAll("body > img:not(.plus-native-hidden)")) {
 		const rule = NATIVE_BUTTONS.find(item => item.match.test(img.src));
@@ -56,7 +56,7 @@ function watchNativeButtons() {
 	nativeObserver.observe(document.body, { childList: true });
 }
 
-/** 触发原版圆形按钮（它们用 onclick 绑定；新杀皮肤绑在后面的透明层上） */
+/** 触发原版圆形按钮（它们用 onclick 绑定；十周年皮肤绑在后面的透明层上） */
 function pressNative(key) {
 	const img = nativeButton(key);
 	if (!img) return false;
