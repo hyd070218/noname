@@ -133,6 +133,6 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 
 - 两个 fork 在 GitHub 网页上也可以直接点「Sync fork → Update branch」，没冲突时等价于上面的 fetch + merge。
 - 同步脚本以 decadeUI 为准镜像：新增、更新、删除；跳过 package.json、pnpm-lock.yaml、vite.config.ts、.github、.gitignore、dist；`image/character/dcloutou|ssloutou|lihui` 与 `assets/dynamic` 里玩家自己放的素材只增不删。
-- 合并后自检：`pnpm dev` 打开先出现十周年主大厅，武将图鉴底部显示“名单来源：十周年神仙精选”；点模式卡能进牌桌、右上角「返回大厅」能回来；扩展菜单里「十周年神仙精选」和十周年UI的「十周年体验增强」分组都在；首次启动的新手向导有「跳过向导 / 继续」按钮。
-- 定制层对本体的接入点只有：`lib.onloadSplashes`（大厅启动页）、`lib.arenaReady`、`lib.onover`、`ui.create.control`（叫分牌匾）、`game.playAudio`（只记录路径，用来给技能横幅配台词）、`lib.element.Player.prototype.inits`（座次装饰），以及 `$damage`/`$damagepop`/`$die`/`addLink`/`logSkill`/`useCard` 的“先调原方法再追加”包装。本体若改了这些名字，特效会静默失效但不会报错，按这个清单排查即可。
+- 合并后自检：`pnpm dev` 打开先出现十周年主大厅（不闪原版模式选择页，停留 10 秒以上也不弹“游戏似乎未正常载入”），武将图鉴底部显示“名单来源：十周年神仙精选”；点模式卡能进牌桌、右上角「返回大厅」能回来；扩展菜单里「十周年神仙精选」和十周年UI的「十周年体验增强」分组都在；首次启动的新手向导有「跳过向导 / 继续」按钮。
+- 定制层对本体的接入点只有：`lib.onloadSplashes`（大厅启动页）、`lib.arenaReady`、`lib.onover`、`ui.create.control`（叫分牌匾）、`game.playAudio`（只记录路径，用来给技能横幅配台词）、`lib.element.Player.prototype.inits`（座次装饰）、`lib.config.splash_style`（开大厅时固定为大厅启动页）、`game.pause2`/`game.resume2` 与 `window.resetGameTimeout`（大厅盖着时暂停牌局并撤掉本体 10 秒载入自检）、`ui.deckMonitor` 与 `.popupContainer.deckMonitor`（记牌器浮标与弹窗皮肤）、body 下的 `CD/button3.png`/`CD/wenhao.png`（隐藏十周年UI 圆形按钮），以及 `$damage`/`$damagepop`/`$die`/`addLink`/`logSkill`/`useCard` 的“先调原方法再追加”包装。本体若改了这些名字，特效会静默失效但不会报错，按这个清单排查即可。
 - 本体升级后如果将池里的武将 ID 改名，`main/pool.js` 会静默跳过不存在的 ID，记得对照第 4 节清单检查。

@@ -44,6 +44,34 @@ function tagButtons(dialog) {
 	}
 }
 
+const PAIR_GAP = 16;
+
+/**
+ * 把选将窗和右侧技能卷轴当成一个整体，在牌桌区域内水平、垂直居中。
+ * 选将窗仍由本体定位（水平居中），这里只给它一个 translate 偏移；卷轴紧贴选将窗右侧、与其顶端对齐、最高不超过选将窗。
+ * 只在尺寸变化时读一次尺寸，不逐帧读取布局。
+ */
+function placePair(dialog, scroll) {
+	if (!dialog.isConnected || !ui.arena) return;
+	const zoom = game.documentZoom || 1;
+	const arena = ui.arena.getBoundingClientRect();
+	const dialogW = dialog.offsetWidth;
+	const dialogH = dialog.offsetHeight;
+	const scrollW = scroll.offsetWidth || 328;
+	const shift = -Math.round((scrollW + PAIR_GAP) / 2);
+	document.body.style.setProperty("--plus-choose-shift", `${shift}px`);
+	// 屏幕坐标 → body 坐标（本体缩放界面时 body 带 transform: scale）
+	const centerX = (arena.left + arena.width / 2) / zoom + shift;
+	const centerY = (arena.top + arena.height / 2) / zoom - CHOOSE_LIFT;
+	scroll.style.left = `${Math.round(centerX + dialogW / 2 + PAIR_GAP)}px`;
+	scroll.style.right = "auto";
+	scroll.style.top = `${Math.max(8, Math.round(centerY - dialogH / 2))}px`;
+	scroll.style.maxHeight = `${Math.max(180, Math.round(dialogH))}px`;
+}
+
+/** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（与 CSS 里的 --plus-choose-lift 一致） */
+const CHOOSE_LIFT = 24;
+
 function attach(dialog) {
 	if (!plusOn(lib, "choose")) return;
 	detach();
@@ -84,10 +112,20 @@ function attach(dialog) {
 	const observer = new MutationObserver(() => tagButtons(dialog));
 	observer.observe(dialog, { childList: true, subtree: true });
 
+	// 选将窗与技能卷轴作为一组在牌桌上居中：尺寸变化时（ResizeObserver，非逐帧）重新排一次
+	const place = () => placePair(dialog, scroll);
+	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+	resizer?.observe(dialog);
+	window.addEventListener("resize", place);
+	requestAnimationFrame(place);
+
 	active = {
 		dialog,
 		destroy() {
 			observer.disconnect();
+			resizer?.disconnect();
+			window.removeEventListener("resize", place);
+			document.body.style.removeProperty("--plus-choose-shift");
 			dialog.removeEventListener("pointerover", onOver);
 			dialog.removeEventListener("click", onClick, true);
 			dialog.classList.remove("plus-choose-dialog");
@@ -125,13 +163,21 @@ function wrapControl() {
 	ui.create.control = wrapped;
 }
 
+/** 「请选择你的势力」（神将/双势力开局选势力）：按钮全是 group_* 虚拟牌，套暗金居中样式 */
+function isGroupDialog(dialog) {
+	const cards = dialog.querySelectorAll(".buttons > .card.button");
+	return cards.length > 1 && [...cards].every(card => card.dataset.cardName?.startsWith("group_"));
+}
+
 export function setupChoose() {
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
 	wrapControl();
 	const observer = new MutationObserver(mutations => {
 		for (const mutation of mutations) {
 			for (const node of mutation.addedNodes) {
-				if (node.nodeType === 1 && node.classList.contains("dialog") && isChooseDialog(node)) attach(node);
+				if (node.nodeType !== 1 || !node.classList.contains("dialog")) continue;
+				if (isChooseDialog(node)) attach(node);
+				else if (isGroupDialog(node)) node.classList.add("plus-group-dialog");
 			}
 			if (active) {
 				for (const node of mutation.removedNodes) {

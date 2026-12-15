@@ -19,8 +19,8 @@ export function createPanel(ctx, title, kind, headerExtras = []) {
 		close() {
 			if (closed) return;
 			closed = true;
-			root.classList.remove("shown");
-			setTimeout(() => root.remove(), 320);
+			// 关闭时立即移除，不做淡出：淡出过程中半透明的面板看起来像残影
+			root.remove();
 			ctx.onClose?.();
 		},
 	};
