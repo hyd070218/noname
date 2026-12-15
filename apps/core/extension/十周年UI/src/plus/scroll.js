@@ -1,0 +1,81 @@
+/**
+ * @fileoverview 技能卷轴（武将图鉴与龙纹选将共用）
+ */
+import { lib } from "noname";
+import { h } from "./dom.js";
+import { skillDescriptionHTML, skillName, skillTags, skillLines, dieLines, playLine } from "./skilltext.js";
+import { playSound } from "./audio.js";
+
+/** 体力勾玉 */
+export function hpGems(info) {
+	const gems = [];
+	const total = Math.min(info.maxHp, 8);
+	for (let i = 0; i < total; i++) gems.push(h(`i.plus-gem${i < info.hp ? "" : ".empty"}`));
+	const node = h("div.plus-hp", { title: `体力 ${info.hp}/${info.maxHp}` }, gems);
+	if (info.maxHp > 8) node.append(h("span.plus-hp-more", { text: `${info.hp}/${info.maxHp}` }));
+	if (info.hujia) node.append(h("span.plus-armor", { text: info.hujia, title: `护甲 ${info.hujia}` }));
+	return node;
+}
+
+/**
+ * 技能卷轴
+ * @param {ReturnType<import("./roster.js").characterInfo>} info
+ * @param {{ voice?: boolean, compact?: boolean }} [options]
+ */
+export function skillScroll(info, { voice = true, compact = false } = {}) {
+	const list = h(`div.plus-scroll${compact ? ".compact" : ""}`);
+	if (!info.skills.length) {
+		list.append(h("div.plus-scroll-empty", { text: "该武将没有技能" }));
+		return list;
+	}
+	for (const skill of info.skills) {
+		const lines = voice ? skillLines(skill, info.id) : [];
+		const head = h("div.plus-skill-head", null, [
+			h("span.plus-skill-name", { text: skillName(skill) }),
+			...skillTags(skill).map(([text, cls]) => h(`span.plus-skill-tag.plus-kw-${cls}`, { text })),
+			...lines.map((line, i) =>
+				h("button.plus-voice", {
+					title: line.text || `台词${i + 1}`,
+					text: `♪${i + 1}`,
+					onclick: e => {
+						e.stopPropagation();
+						playLine(line);
+						playSound("tick");
+						const quote = item.querySelector(".plus-skill-quote");
+						if (quote && line.text) {
+							quote.textContent = `“${line.text}”`;
+							quote.classList.add("show");
+						}
+					},
+				})
+			),
+		]);
+		const item = h("div.plus-skill", null, [head, h("div.plus-skill-desc", { html: skillDescriptionHTML(skill, info.id) }), voice ? h("div.plus-skill-quote") : null]);
+		list.append(item);
+	}
+	if (voice) {
+		const die = dieLines(info.id).filter(line => line.text);
+		if (die.length) {
+			const line = die[0];
+			list.append(
+				h("div.plus-skill.die", null, [
+					h("div.plus-skill-head", null, [
+						h("span.plus-skill-name", { text: "阵亡" }),
+						h("button.plus-voice", {
+							text: "♪",
+							onclick: e => {
+								e.stopPropagation();
+								playLine(line);
+							},
+						}),
+					]),
+					h("div.plus-skill-desc", { text: `“${line.text}”` }),
+				])
+			);
+		}
+	}
+	return list;
+}
+
+/** 当前武将是否被单将禁用（本体禁将表） */
+export const isBanned = id => (lib.config.banned || []).includes(id);

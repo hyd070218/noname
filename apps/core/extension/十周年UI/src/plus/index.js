@@ -1,61 +1,77 @@
 /**
- * @fileoverview 十周年体验增强（定制层）入口
+ * @fileoverview 十周年体验增强 - 入口
  * @description
- * 这是独立于上游的定制模块，全部代码都在 src/plus/ 和 src/styles/plus.css 两处新增文件里，
- * 只靠 extension.js 中的一行 `import "./src/plus/index.js";` 挂载。
- * 这样从原作者仓库拉取更新时，冲突面只有那一行 import。
- *
- * 挂载方式不改上游任何导出：
- * - 菜单配置：往 config 对象里追加本模块的配置项（同一个对象引用会被扩展入口返回给本体）。
- * - 启动时机：推入 lib.arenaReady，本体会在所有扩展 content 执行完、牌桌创建后调用，
- *   此时 window.decadeUI 已就绪。
+ * 定制层唯一入口，由 extension.js 末尾的一行 import 挂载（这是与上游唯一的接触点）。
+ * - 模块加载时：注册菜单配置、加载样式、把「十周年大厅」注册为本体启动页样式、开放 window.decadePlus 接口；
+ * - 牌桌建好时（lib.arenaReady）：应用预设、挂载局内 HUD / 龙纹选将 / 结算大屏 / 打击特效，必要时以浮层显示大厅。
+ * 详见 docs/plus-customization.md。
  */
 import { lib, ui } from "noname";
 import { config } from "../config/index.js";
 import { plusConfigs } from "./config.js";
-import { PLUS_KEYS } from "./keys.js";
+import { PLUS_KEYS, plusOn } from "./keys.js";
 import { applyPresets } from "./presets.js";
 import { setFpsMeterEnabled } from "./fpsMeter.js";
+import { registerRoster, getRoster } from "./roster.js";
+import { getProfile } from "./store.js";
+import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby } from "./lobby/host.js";
+import { mountLobby } from "./lobby/lobby.js";
+import { setupHud } from "./hud.js";
+import { setupChoose } from "./choose.js";
+import { setupResults } from "./results.js";
+import { setupFx } from "./fx/hooks.js";
+import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-
+const STYLES = ["plus", "plus-lobby", "plus-game", "plus-fx"];
 let started = false;
 
-/**
- * 加载定制层样式表（追加在十周年UI自身样式之后，保证覆盖顺序）
- */
 const loadStyles = () => {
-	const basePath = window.decadeUIPath || `${lib.assetURL}extension/${EXTENSION_NAME}/`;
-	lib.init.css(`${basePath}src/styles`, "plus");
+	const basePath = `${lib.assetURL}extension/${EXTENSION_NAME}/`;
+	for (const file of STYLES) lib.init.css(`${basePath}src/styles`, file);
 };
 
-/**
- * 牌桌创建完成后启动定制层
- */
+const step = (name, fn) => {
+	try {
+		fn();
+	} catch (e) {
+		console.error(`[十周年UI·体验增强] ${name}失败：`, e);
+	}
+};
+
 const start = () => {
-	// 十周年UI 在战棋、塔防等模式不生效，此时定制层也不启用
 	if (started || !window.decadeUI || !ui.arena) return;
 	started = true;
-
-	loadStyles();
-	document.body.classList.toggle("dui-plus", lib.config[PLUS_KEYS.polish] !== false);
-
-	try {
-		applyPresets();
-	} catch (e) {
-		console.error("[十周年UI·体验增强] 预设应用失败：", e);
-	}
-
-	setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true);
+	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
+	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
+	step("预设应用", () => applyPresets());
+	step("帧率显示", () => setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true));
+	step("局内 HUD", setupHud);
+	step("龙纹选将", setupChoose);
+	step("结算大屏", setupResults);
+	step("打击特效", setupFx);
+	step("大厅浮层", () => maybeShowLobbyOverlay(mountLobby));
 };
 
-Object.assign(config, plusConfigs);
-
-if (Array.isArray(lib.arenaReady)) {
-	lib.arenaReady.push(start);
-} else if (ui.arena) {
-	// 牌桌已经建好（例如游戏内重新导入扩展），直接启动
-	setTimeout(start, 0);
+/** 对外接口：其他扩展可登记图鉴名单、读取档案、播放音效 */
+const api = {
+	version: 2,
+	registerRoster,
+	getRoster,
+	getProfile,
+	playSound,
+	backToLobby,
+};
+window.decadePlus = api;
+const queue = Array.isArray(window.decadePlusQueue) ? window.decadePlusQueue : [];
+for (const item of queue.splice(0)) {
+	if (item?.series) registerRoster(item.series, item.options);
 }
+
+Object.assign(config, plusConfigs);
+step("样式加载", loadStyles);
+step("大厅启动页注册", registerLobbySplash);
+if (Array.isArray(lib.arenaReady)) lib.arenaReady.push(start);
+else if (ui.arena) setTimeout(start, 0);
 
 export { start as startPlus };

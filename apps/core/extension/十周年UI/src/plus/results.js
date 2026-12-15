@@ -1,0 +1,211 @@
+/**
+ * @fileoverview 战绩结算大屏 + 本地战绩记录
+ * @description
+ * 通过本体 lib.onover 在对局结束时：
+ * 1. 记录战绩、MVP、击杀、欢乐豆（斗地主）与段位星（欢乐成双），检查战功；
+ * 2. 在本体结算框之上展示「大获全胜 / 败走麦城」战印、全场数据与 MVP、奖励动画。
+ * 本体结算框保持原样，点「查看原始战报」即可看到。
+ */
+import { lib, game, ui, get, _status } from "noname";
+import { h, setCharacterImage, fmt, nextFrame } from "./dom.js";
+import { recordGame, getRoom, getDuoRank, STARS_PER_TIER } from "./store.js";
+import { playSound } from "./audio.js";
+import { backToLobby, playAgain } from "./lobby/host.js";
+import { plusOn } from "./keys.js";
+import { getKillCount } from "./fx/hooks.js";
+
+const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", guozhan: "国战", single: "单挑", brawl: "乱斗", boss: "挑战" };
+
+const BID_TEXT = { 一倍: 1, 两倍: 2, 二倍: 2, 三倍: 3 };
+
+function sumStat(player, key) {
+	return (player.stat || []).reduce((total, stat) => {
+		if (key === "card") return total + Object.values(stat.card || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+		return total + (Number(stat[key]) || 0);
+	}, 0);
+}
+
+function playerRows() {
+	const players = [...game.players, ...game.dead].filter(p => p?.name);
+	const rows = players.map(player => {
+		const damage = sumStat(player, "damage");
+		const damaged = sumStat(player, "damaged");
+		const kill = Math.max(sumStat(player, "kill"), getKillCount(player));
+		const cards = sumStat(player, "card");
+		const score = damage * 3 + kill * 5 + cards * 0.5 + (player.isAlive?.() ? 2 : 0) - damaged;
+		return { player, damage, damaged, kill, cards, score, name: player.name1 || player.name };
+	});
+	const best = rows.reduce((a, b) => (b.score > (a?.score ?? -Infinity) ? b : a), null);
+	if (best) best.mvp = true;
+	return rows.sort((a, b) => b.score - a.score);
+}
+
+const identityName = player => {
+	const id = player.identity;
+	if (id && id !== "unknown") {
+		const text = get.translation(`${id}2`) || get.translation(id);
+		if (text && text !== id && text !== `${id}2`) return text;
+	}
+	// 对抗模式（欢乐成双等）没有身份，按阵营显示
+	if (typeof player.side === "boolean" && game.me && typeof game.me.side === "boolean") {
+		if (player === game.me) return "本方";
+		return player.side === game.me.side ? "队友" : "对手";
+	}
+	return "";
+};
+
+/** 斗地主倍率：叫分 × 地主翻倍 */
+function doudizhuMultiplier() {
+	const zhu = game.zhu;
+	const bid = Number(game.bonusNum) || BID_TEXT[zhu?._control] || 1;
+	return { bid, landlord: game.me === zhu };
+}
+
+function record(resultbool, rows) {
+	const mode = get.mode();
+	const me = game.me;
+	const mine = rows.find(row => row.player === me);
+	const base = {
+		mode,
+		win: resultbool,
+		character: me?.name1 || me?.name,
+		identity: me?.identity,
+		kills: mine?.kill || 0,
+		mvp: !!mine?.mvp,
+	};
+	const extra = {};
+	if (mode === "doudizhu") {
+		const room = getRoom();
+		const { bid, landlord } = doudizhuMultiplier();
+		const total = bid * (landlord ? 2 : 1);
+		const amount = room.base * total;
+		extra.beans = { room, bid, landlord, total, amount };
+		if (resultbool === true) base.beanDelta = amount;
+		else if (resultbool === false) base.beanDelta = -amount;
+	} else if (mode === "versus" && (_status.mode || get.config("versus_mode")) === "two") {
+		base.starDelta = resultbool === true ? 1 : resultbool === false ? -1 : 0;
+		extra.duo = true;
+	}
+	return { ...recordGame(base), ...extra, base };
+}
+
+function countUp(node, from, to, duration = 1200) {
+	const start = performance.now();
+	const step = now => {
+		const t = Math.min(1, (now - start) / duration);
+		const eased = 1 - (1 - t) ** 3;
+		node.textContent = fmt(from + (to - from) * eased);
+		if (t < 1) requestAnimationFrame(step);
+	};
+	requestAnimationFrame(step);
+}
+
+function rewardBlock(result) {
+	if (result.beans) {
+		const { room, bid, landlord, total } = result.beans;
+		const delta = result.after.beans - result.before.beans;
+		const num = h("b.plus-res-beans-num", { text: fmt(result.before.beans) });
+		const block = h(`div.plus-res-reward.beans${delta >= 0 ? ".up" : ".down"}`, null, [h("div.plus-res-reward-title", { text: `${room.name} · 底分 ${fmt(room.base)}` }), h("div.plus-res-mult", null, [h("span", { text: `叫分 ×${bid}` }), landlord ? h("span", { text: "地主 ×2" }) : null, h("b.plus-res-total", { text: `×${total}` })]), h("div.plus-res-beans", null, [h("span.plus-bean-icon", { text: "豆" }), num, h("span.plus-res-delta", { text: `${delta >= 0 ? "+" : ""}${fmt(delta)}` })])]);
+		setTimeout(() => countUp(num, result.before.beans, result.after.beans), 900);
+		return block;
+	}
+	if (result.duo) {
+		const before = getDuoRank(result.before.stars);
+		const after = getDuoRank(result.after.stars);
+		const delta = result.after.stars - result.before.stars;
+		const stars = h(
+			"div.plus-duo-stars.big",
+			null,
+			Array.from({ length: STARS_PER_TIER }, (_, i) => h(`i${i < before.stars ? ".on" : ""}`, { text: "★" }))
+		);
+		setTimeout(() => {
+			stars.replaceChildren(...Array.from({ length: STARS_PER_TIER }, (_, i) => h(`i${i < after.stars ? ".on" : ""}${(delta > 0 && i === after.stars - 1) || (delta < 0 && i === after.stars) ? ".flip" : ""}`, { text: "★" })));
+		}, 1000);
+		return h(`div.plus-res-reward.duo${delta >= 0 ? ".up" : ".down"}`, { style: { "--tier-color": after.color } }, [h("div.plus-res-reward-title", { text: "欢乐成双 · 排位" }), h("div.plus-duo-big", null, [h("span.plus-duo-gem"), h("b", { text: after.name })]), stars, h("div.plus-res-delta", { text: delta > 0 ? "升星 +1" : delta < 0 ? "掉星 −1" : before.tierIndex !== after.tierIndex ? "段位变化" : "星数不变" })]);
+	}
+	const promoted = result.after.rank.index > result.before.rank.index;
+	return h("div.plus-res-reward.rank", { style: { "--rank-color": result.after.rank.color } }, [h("div.plus-res-reward-title", { text: "官阶" }), h("div.plus-rec-seal", { text: result.after.rank.name }), h("div.plus-res-delta", { text: promoted ? `晋升「${result.after.rank.name}」！` : result.after.rank.next ? `距「${result.after.rank.next.name}」还差 ${result.after.rank.next.wins - result.after.wins} 胜` : "已至最高官阶" })]);
+}
+
+function showScreen(resultbool, rows, result) {
+	const state = resultbool === true ? "win" : resultbool === false ? "lose" : "tie";
+	const seal = { win: "大获全胜", lose: "败走麦城", tie: "握手言和" }[state];
+	const mode = get.mode();
+	const me = game.me;
+
+	const table = h("div.plus-res-table", null, [
+		h(
+			"div.plus-res-row.head",
+			null,
+			["武将", "身份", "伤害", "承伤", "击杀", "出牌", ""].map(text => h("span", { text }))
+		),
+		...rows.map(row => h(`div.plus-res-row${row.player === me ? ".me" : ""}${row.mvp ? ".mvp" : ""}`, null, [h("span.plus-res-who", null, [setCharacterImage(h("i.plus-res-avatar"), row.name), h("b", { text: get.translation(row.name) })]), h("span", { text: identityName(row.player) }), h("span", { text: row.damage }), h("span", { text: row.damaged }), h("span", { text: row.kill }), h("span", { text: row.cards }), h("span", null, row.mvp ? h("em.plus-mvp", { text: "MVP" }) : null)])),
+	]);
+
+	const achievements = result.unlocked.length
+		? h(
+				"div.plus-res-achv",
+				null,
+				result.unlocked.map((a, i) => h("div.plus-badge.on.pop", { style: { animationDelay: `${1.4 + i * 0.25}s` } }, [h("div.plus-badge-medal", { text: a.name.slice(0, 1) }), h("b", { text: a.name }), h("small", { text: a.desc })]))
+			)
+		: null;
+
+	const screen = h(`div.plus-result.${state}`, null, [
+		h("div.plus-result-rays"),
+		h("div.plus-result-main", null, [
+			h("div.plus-result-seal", null, [h("span", { text: seal })]),
+			h("div.plus-result-sub", { text: `${MODE_NAMES[mode] || get.translation(mode) || ""}${me ? ` · ${get.translation(me.name1 || me.name)}${identityName(me) ? `（${identityName(me)}）` : ""}` : ""}` }),
+			h("div.plus-result-body", null, [table, h("div.plus-result-side", null, [rewardBlock(result), achievements])]),
+			h("div.plus-result-btns", null, [
+				h("button.plus-btn.gold.big", { text: "再来一局", onclick: () => playAgain() }),
+				plusOn(lib, "lobby") ? h("button.plus-btn.big", { text: "返回大厅", onclick: () => backToLobby() }) : null,
+				h("button.plus-btn.ghost", {
+					text: "查看原始战报",
+					onclick: () => {
+						screen.classList.add("hidden-away");
+						reopen.hidden = false;
+					},
+				}),
+			]),
+		]),
+	]);
+	const reopen = h("button.plus-result-reopen", {
+		hidden: true,
+		text: "结算大屏",
+		onclick: () => {
+			screen.classList.remove("hidden-away");
+			reopen.hidden = true;
+		},
+	});
+	document.body.append(screen, reopen);
+	nextFrame(() => screen.classList.add("shown"));
+	playSound(state === "win" ? "victory" : state === "lose" ? "defeat" : "chime");
+}
+
+function onOver(resultbool) {
+	if (_status.connectMode || _status.video || !game.me) return;
+	let rows;
+	let result;
+	try {
+		rows = playerRows();
+		result = record(resultbool, rows);
+	} catch (e) {
+		console.error("[十周年UI·体验增强] 战绩记录失败：", e);
+		return;
+	}
+	if (!plusOn(lib, "results")) return;
+	setTimeout(() => {
+		try {
+			showScreen(resultbool, rows, result);
+		} catch (e) {
+			console.error("[十周年UI·体验增强] 结算大屏显示失败：", e);
+		}
+	}, 700);
+}
+
+export function setupResults() {
+	if (!Array.isArray(lib.onover) || lib.onover.includes(onOver)) return;
+	lib.onover.push(onOver);
+}
+
+export { MODE_NAMES };
