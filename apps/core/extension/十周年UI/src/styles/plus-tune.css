@@ -1,0 +1,491 @@
+/**
+ * 十周年体验增强 - 第六期实机整改（最后加载，只做覆盖）
+ * 1. 取消键：不能取消时隐藏，已选中时可点（取消当前选择）；确定未满足条件时画成暗石置灰态
+ * 2. 操作按钮组绝对水平居中、「请选择你的势力」等弹窗居中并与底部按钮留距
+ * 4. 阵亡端正置灰，不倒立/镜像
+ * 5. 技能横幅精简（无台词字幕）
+ * 7. 分支选项：弹窗内选项行可点，隐藏下方重复大按钮
+ * 8. 技能详情 / 悬停武将框更通透
+ * 9. 手牌悬停提起与落下：干脆、无回弹
+ * 10. 悬停武将框不接收鼠标
+ * 11. 五谷丰登等亮牌选牌：已被选走 / 不可选的牌压暗
+ * 12. 头像区不被遮挡：摸牌卡背落位即淡去、队友明置手牌小列表改成暗金木签
+ * 动画只动 transform / translate / opacity，不用模糊滤镜。
+ */
+
+/* ===================== 1. 取消键与禁用态 ===================== */
+
+/* 不能取消的强制事件（强制选将、选势力……）里的「取消」直接隐藏，不摆点不动的假按钮 */
+#window #arena.decadeUI > #dui-controls .lbtn-confirm > .primary2.plus-cancel-void {
+	display: none !important;
+}
+
+/* 已选中武将/牌/目标时「取消」可点：取消当前选择，画成正常亮态 */
+#window #arena.decadeUI > #dui-controls .lbtn-confirm > .primary2.plus-cancel-deselect {
+	pointer-events: auto !important;
+	cursor: pointer !important;
+	opacity: 1 !important;
+	filter: none !important;
+	-webkit-filter: none !important;
+	color: #4a210b !important;
+	text-shadow: 0 1px 0 rgba(255, 240, 212, 0.6) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #window #arena.decadeUI:not(.dui-mobile) > #dui-controls .lbtn-confirm > .primary2.plus-cancel-deselect::before {
+	background-image: linear-gradient(180deg, rgba(255, 246, 226, 0.55) 0, rgba(255, 246, 226, 0) 45%), linear-gradient(180deg, #f1cc9d 0%, #e0a671 50%, #d39260 51%, #e6b07e 100%) !important;
+}
+
+/* 暗石置灰禁用态：降对比、去高光、禁止光标，一眼能和亮态区分（选将「确定出战」有自己的未选样式，不在这里改） */
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #window #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.disabled:not(.plus-cancel-deselect):not([data-type="endButton"]) {
+	cursor: not-allowed !important;
+	color: rgba(214, 204, 188, 0.62) !important;
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55) !important;
+	background-color: #2e2924 !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #window #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.disabled:not(.plus-cancel-deselect):not([data-type="endButton"])::before {
+	background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0, rgba(255, 255, 255, 0) 40%), linear-gradient(180deg, #6b625a 0%, #57504a 50%, #4c4640 51%, #5a534c 100%) !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #window #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.disabled:not(.plus-cancel-deselect)::after {
+	opacity: 0.25 !important;
+}
+
+/* 非官方牌桌风格时（十周年UI 原皮）同样给出禁止光标 */
+#window #arena.decadeUI > #dui-controls .control > div.disabled:not(.plus-cancel-deselect):not([data-type="endButton"]) {
+	cursor: not-allowed !important;
+}
+
+/* 选将：「取消」可点时与「更换 / 自由选将」同一套六角牌匾亮态 */
+body.dui-plus-choose.plus-choosing #window #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary2.plus-cancel-deselect {
+	filter: none !important;
+	-webkit-filter: none !important;
+	opacity: 1 !important;
+}
+
+/* ===================== 2. 操作按钮组绝对水平居中 ===================== */
+
+/* 十周年UI 原样式 left:143px / right:150px 不对称，按钮组整体偏左；改成整条铺满、内容居中，容器本身不拦鼠标 */
+#window #arena.decadeUI > #dui-controls {
+	left: 0 !important;
+	right: 0 !important;
+	width: 100% !important;
+	justify-content: center !important;
+	pointer-events: none !important;
+}
+
+#window #arena.decadeUI > #dui-controls > * {
+	pointer-events: auto;
+}
+
+/* 无懈等「靠左」控件保持自己的定位 */
+#window #arena.decadeUI > #dui-controls > .control.stayleft {
+	pointer-events: auto;
+}
+
+/* 十周年皮肤给「确定」写了 margin-right:45px、给「取消」写了 margin-left:55px，选将时其它按钮又是 4px；
+   所有按钮面统一成左右对称的 8px，整组按钮的可见边缘才真正关于中线对称 */
+#window #arena.decadeUI > #dui-controls > .control > div,
+#window #arena.decadeUI > #dui-controls .control > div.primary,
+#window #arena.decadeUI > #dui-controls .control > div.primary2,
+#window #arena.decadeUI > #dui-controls .lbtn-confirm > .control.primary,
+#window #arena.decadeUI > #dui-controls .lbtn-confirm > .control.primary2 {
+	margin: 0 8px !important;
+}
+
+/* 确认条容器只去掉左右外边距（间距统一交给按钮自身的 0 8px），上下外边距保留十周年UI 原值，
+   否则会比同排的「更换 / 自由选将」高出半个按钮 */
+#window #arena.decadeUI > #dui-controls > .control.lbtn-confirm {
+	margin-left: 0 !important;
+	margin-right: 0 !important;
+	padding-left: 0 !important;
+	padding-right: 0 !important;
+}
+
+/* 「请选择你的势力」：本体按旧宽度算 left，定制层把宽度改成 max-content 后整体偏右 → 用左右 0 + 自动外边距居中；
+   高度按内容收紧，不再留一大块空白把底边压到按钮上 */
+body.dui-plus-choose #window #arena.decadeUI > .dialog.plus-group-dialog {
+	left: 0 !important;
+	right: 0 !important;
+	margin-left: auto !important;
+	margin-right: auto !important;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: calc(100% - 150px) !important;
+	padding-bottom: 14px !important;
+	box-sizing: border-box !important;
+}
+
+body.dui-plus-choose #window #arena.decadeUI > .dialog.plus-group-dialog > .content-container {
+	position: relative !important;
+	height: auto !important;
+}
+
+body.dui-plus-choose #window #arena.decadeUI > .dialog.plus-group-dialog > .content-container > .content {
+	position: relative !important;
+	height: auto !important;
+	padding-bottom: 6px !important;
+}
+
+/* 弹窗与底部按钮条 / 提示条 / 倒计时至少留 18px：controls.js 只在需要时写入上提距离 */
+#window #arena.decadeUI > .dialog.plus-lifted {
+	translate: 0 calc(-1 * var(--plus-dialog-lift, 0px)) !important;
+}
+
+/* ===================== 4. 阵亡：端正置灰 ===================== */
+
+/* 本体 $dieflip 的倒立/镜像已在脚本里拦掉；这里兜底清掉阵亡座次与立绘层上的任何旋转 */
+#window #arena > .player.dead {
+	rotate: none !important;
+}
+
+#window #arena > .player.dead[style*="rotate"] {
+	transform: none !important;
+}
+
+#window #arena > .player.dead > .primary-avatar,
+#window #arena > .player.dead > .deputy-avatar,
+#window #arena > .player.dead > .avatar,
+#window #arena > .player.dead > .avatar2,
+#window #arena > .player.dead > .died-identity {
+	rotate: none !important;
+	transform: none !important;
+}
+
+/* 平滑置灰：只在变灰那一刻过渡一次 */
+#window #arena > .player > .primary-avatar,
+#window #arena > .player > .deputy-avatar {
+	transition-property: filter, opacity;
+	transition-duration: 0.6s;
+}
+
+/* 阵亡印章端正居中，略带落印动效（只动 scale / opacity） */
+#window #arena > .player.dead > .died-identity {
+	animation: plus-dead-stamp 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) 0.4s both !important;
+}
+
+@keyframes plus-dead-stamp {
+	from {
+		opacity: 0;
+		scale: 1.35;
+	}
+	to {
+		opacity: 1;
+		scale: 1;
+	}
+}
+
+/* ===================== 5. 技能横幅：精炼轻巧 ===================== */
+
+.plus-banner {
+	top: 22% !important;
+	width: min(400px, 38vw) !important;
+	height: 84px !important;
+}
+
+.plus-banner-ink {
+	inset: 8px 0 !important;
+	background: linear-gradient(90deg, rgba(14, 8, 4, 0.82), rgba(20, 10, 5, 0.6) 55%, transparent) !important;
+	border-top-width: 1px !important;
+	border-bottom-width: 1px !important;
+}
+
+.plus-banner-img {
+	left: 14px !important;
+	bottom: 8px !important;
+	width: 78px !important;
+	height: 92px !important;
+	box-shadow: 0 0 0 1.5px var(--gc) !important;
+}
+
+.plus-banner.right .plus-banner-img {
+	left: auto !important;
+	right: 14px !important;
+}
+
+.plus-banner-text {
+	left: 106px !important;
+	top: 14px !important;
+}
+
+.plus-banner.right .plus-banner-text {
+	left: auto !important;
+	right: 106px !important;
+}
+
+.plus-banner-skill {
+	font-size: 34px !important;
+	letter-spacing: 4px !important;
+	text-shadow:
+		0 2px 0 #6b3c0c,
+		0 0 10px rgba(255, 190, 70, 0.55) !important;
+}
+
+.plus-banner-who {
+	font-size: 13px !important;
+}
+
+/* 台词字幕不再出现（旧版本残留节点也不显示） */
+.plus-banner-quote {
+	display: none !important;
+}
+
+/* ===================== 7. 分支选项：弹窗内直接点选 ===================== */
+
+/* 下方与弹窗选项重复的大按钮藏起来，只留「取消」 */
+#window #arena.decadeUI > #dui-controls .control > .plus-choice-dup,
+#window #arena.decadeUI > #dui-controls > .control.plus-choice-dup,
+#window #arena.decadeUI > #dui-controls > .control.plus-choice-bar > .plus-choice-dup {
+	display: none !important;
+}
+
+/* 每个选项外面还包着本体的 .caption（自带上下留白），收紧后选项行之间只隔 8px */
+#window #arena > .dialog.plus-choice-dialog .caption:has(> .plus-choice-row) {
+	margin: 0 !important;
+	padding: 0 !important;
+	line-height: normal !important;
+}
+
+#window #arena > .dialog.plus-choice-dialog .popup.text.plus-choice-row {
+	position: relative !important;
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+	width: calc(100% - 16px) !important;
+	margin: 4px 8px !important;
+	padding: 7px 14px 7px 8px !important;
+	box-sizing: border-box !important;
+	min-height: 40px;
+	border-radius: 4px !important;
+	border: 1px solid rgba(214, 172, 96, 0.55) !important;
+	background: linear-gradient(180deg, rgba(255, 232, 186, 0.08), rgba(255, 232, 186, 0) 55%), linear-gradient(90deg, rgba(72, 44, 22, 0.92), rgba(46, 28, 15, 0.9)) !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(20, 10, 4, 0.6),
+		0 2px 6px rgba(0, 0, 0, 0.35) !important;
+	color: #f6e7c6 !important;
+	font-family: var(--plus-main) !important;
+	font-size: 17px !important;
+	line-height: 1.45 !important;
+	text-align: left !important;
+	white-space: normal !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+	cursor: pointer;
+	transition:
+		transform 0.08s,
+		border-color 0.12s,
+		box-shadow 0.12s !important;
+}
+
+/* 鎏金描边：悬停时亮起 */
+#window #arena > .dialog.plus-choice-dialog .popup.text.plus-choice-row:not(.plus-choice-off):hover {
+	border-color: #f2cf7c !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 226, 150, 0.35),
+		0 0 0 1px rgba(242, 207, 124, 0.5),
+		0 0 14px rgba(255, 196, 90, 0.35) !important;
+	background: linear-gradient(180deg, rgba(255, 232, 186, 0.16), rgba(255, 232, 186, 0) 55%), linear-gradient(90deg, rgba(104, 64, 28, 0.95), rgba(62, 37, 18, 0.92)) !important;
+}
+
+#window #arena > .dialog.plus-choice-dialog .popup.text.plus-choice-row:not(.plus-choice-off):active {
+	transform: scale(0.985);
+}
+
+#window #arena > .dialog.plus-choice-dialog .popup.text.plus-choice-row > .plus-choice-no {
+	position: relative;
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #fff1c4, #e2b55c 45%, #9a6420 100%);
+	box-shadow:
+		0 0 0 1px #5a3410,
+		inset 0 -1px 2px rgba(80, 40, 6, 0.6);
+	color: #4a2306;
+	font-family: var(--plus-main);
+	font-size: 15px;
+	font-weight: 700;
+	text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6);
+}
+
+/* 当前不能选的分支：压暗、不可点 */
+#window #arena > .dialog.plus-choice-dialog .popup.text.plus-choice-row.plus-choice-off {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+/* ===================== 8. 技能详情 / 悬停武将框：更通透 ===================== */
+
+body.dui-plus-theme #arena > .skill-button-tooltip,
+body.dui-plus-theme .skill-button-tooltip {
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 26%), linear-gradient(180deg, rgba(40, 27, 17, 0.54) 0%, rgba(20, 12, 7, 0.5) 100%) !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.95),
+		0 0 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+body.dui-plus-theme #nodeintro,
+body.dui-plus-theme #window > .dialog.popped:not(.menu),
+#window > .dialog.popped.plus-hover-intro-fallback {
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.04) 0%, transparent 20%), linear-gradient(180deg, rgba(42, 28, 18, 0.54) 0%, rgba(20, 12, 7, 0.5) 100%) !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.95),
+		0 0 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
+	opacity: 0.5 !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
+	opacity: 0.5 !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill > div,
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .underlinenode,
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name {
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 1),
+		0 0 5px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* ===================== 9. 手牌悬停：干脆提起、稳重落下 ===================== */
+
+/* 不用任何超调回弹曲线：提起 -6px / 95ms，落下 105ms；transform 仍交给十周年UI 的手牌布局 */
+body.dui-plus-hud #arena .handcards > .card {
+	transition-property: transform, opacity, translate !important;
+	transition-duration: 0.3s, 0.3s, 105ms !important;
+	transition-timing-function: ease, ease, cubic-bezier(0.25, 0.8, 0.3, 1) !important;
+}
+
+@media (hover: hover) {
+	body.dui-plus-hud #arena .handcards > .card:hover {
+		translate: 0 -6px;
+		transition-duration: 0.3s, 0.3s, 95ms !important;
+		transition-timing-function: ease, ease, cubic-bezier(0.2, 0.85, 0.3, 1) !important;
+	}
+
+	/* 已选中的牌由十周年UI 抬起，悬停不再叠加，避免两段位移打架 */
+	body.dui-plus-hud #arena .handcards > .card.selected:hover {
+		translate: none;
+	}
+}
+
+/* ===================== 10. 悬停武将框不接收鼠标 ===================== */
+
+/* 悬停只是“看一眼”：鼠标离开卡面立即收起，框本身不挡鼠标，需要滚动长技能请右键固定查看 */
+#window > .popup-container.plus-hover-intro > [class*="-character-dialog"],
+#window > .popup-container.plus-hover-intro > .character-dialog,
+#window > .popup-container.plus-hover-intro *,
+#window > .dialog.popped.plus-hover-intro-fallback,
+#window > .dialog.popped.plus-hover-intro-fallback * {
+	pointer-events: none !important;
+}
+
+/* ===================== 11. 五谷丰登等：已被选走 / 不可选的牌压暗 ===================== */
+
+/* 十周年UI 的 layout.css 把不可选的牌强制 opacity:1，选走的牌依旧鲜亮。这里按状态压暗；
+   “不可选”只在这个弹窗正被自己挑牌时才压（别人挑、问无懈时牌面保持原样） */
+#window #arena.decadeUI:not(.video) > .dialog .buttons > .card.button:has(> .cardsetion) {
+	filter: grayscale(1) brightness(0.45) !important;
+	opacity: 0.68 !important;
+	cursor: not-allowed;
+}
+
+#window #arena.decadeUI.selecting:not(.video) > .dialog:not(.noselect):has(.buttons > .button.selectable) .buttons > .card.button:not(.selectable):not(.selected):not(.noclick):not(.replaceButton):not(:has(> .cardsetion)) {
+	filter: grayscale(0.85) brightness(0.6) !important;
+	opacity: 0.78 !important;
+	cursor: not-allowed;
+}
+
+/* 「××选择了」角标：贴在牌底的墨色横签。
+   牌面本身被整体压灰压暗（filter 作用在整张牌上，子元素也会跟着变灰），所以角标用墨底白字，
+   灰化后依旧是“深底亮字”的高对比，一眼能看清谁拿走了这张牌 */
+#window #arena.decadeUI > .dialog .buttons > .card.button > .cardsetion {
+	left: 0 !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: 10px !important;
+	width: auto !important;
+	height: 24px !important;
+	line-height: 24px !important;
+	padding: 0 4px !important;
+	border-top: 1px solid rgba(255, 255, 255, 0.85) !important;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
+	background: rgba(0, 0, 0, 0.94) !important;
+	color: #fff !important;
+	font-family: var(--plus-main) !important;
+	font-size: 15px !important;
+	font-weight: 600;
+	letter-spacing: 1px;
+	text-align: center !important;
+	text-shadow: none !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	z-index: 9 !important;
+	filter: none !important;
+}
+
+#window #arena.decadeUI > .dialog .buttons > .card.button > .cardsetion::after {
+	content: " 取走";
+	font-size: 12px;
+	opacity: 0.9;
+}
+
+/* ===================== 12. 头像区不被遮挡 ===================== */
+
+/* 摸牌卡背：十周年UI 让摸到的牌飞到角色卡面正中，停留约 0.46s 再淡出，几张卡背整块盖住头像。
+   这里让它落位后立即开始淡去（只动 opacity，不动 transform，不影响飞行轨迹），看上去是“收进”角色里 */
+#window #arena.decadeUI > .card.thrown.drawingcard {
+	animation: plus-draw-absorb 0.62s linear forwards;
+}
+
+@keyframes plus-draw-absorb {
+	0%,
+	42% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+/* 队友 / 明置手牌小列表（十周年UI .handdisplays）：原来是灰色半透明方块 + 10px 小字，改成暗金木签 + 米黄牌名签 */
+#window #arena.decadeUI > .player > .handdisplays {
+	width: 32px !important;
+	height: auto !important;
+	max-height: 118px;
+	padding: 3px 0 4px !important;
+	border: 1px solid rgba(214, 170, 92, 0.78);
+	border-radius: 4px;
+	background: linear-gradient(180deg, rgba(62, 38, 18, 0.94), rgba(30, 17, 8, 0.94)) !important;
+	box-shadow:
+		0 2px 6px rgba(0, 0, 0, 0.45),
+		inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+	overflow: hidden !important;
+	scrollbar-width: none;
+}
+
+#window #arena.decadeUI > .player > .handdisplays > .handcard {
+	display: block !important;
+	width: auto !important;
+	height: 18px;
+	margin: 3px 3px 0 !important;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #f4e6c4, #dcc390);
+	box-shadow: inset 0 -1px 0 rgba(120, 80, 30, 0.45);
+	color: #3a1f0b !important;
+	font-family: var(--plus-main) !important;
+	font-size: 11.5px !important;
+	font-weight: normal !important;
+	line-height: 18px;
+	letter-spacing: 0;
+	text-align: center;
+}
+
+#window #arena.decadeUI > .player > .handdisplays > .handcard:empty {
+	display: none !important;
+}

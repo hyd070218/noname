@@ -8,7 +8,7 @@ import { lib, game, ui, _status } from "noname";
 import { h } from "./dom.js";
 import { characterInfo, rarityOf } from "./roster.js";
 import { skillScroll, hpGems } from "./scroll.js";
-import { playSound } from "./audio.js";
+import { playSound, decadeClickSoundOn } from "./audio.js";
 import { plusOn } from "./keys.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 const BID_WORDS = ["不叫地主", "不叫", "一倍", "两倍", "二倍", "三倍", "叫地主", "抢地主", "不抢"];
@@ -130,7 +130,8 @@ function attach(dialog) {
 	const onClick = e => {
 		const button = e.target.closest?.(".button.character");
 		if (button && dialog.contains(button)) {
-			playSound("tick");
+			// 十周年UI「更多音效」开着时它已给选将按钮配了点击音，不重复
+			if (!decadeClickSoundOn()) playSound("card");
 			show(button.link);
 		}
 	};
@@ -199,7 +200,7 @@ function wrapControl() {
 					const word = item.textContent.trim();
 					if (BID_WORDS.includes(word)) item.dataset.plusBid = BID_LEVEL[word] || "1";
 				}
-				playSound("drum");
+				playSound("press");
 			}
 		} catch {
 			/* 样式增强失败不影响本体控件 */

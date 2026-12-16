@@ -145,7 +145,7 @@ export function openCodex(ctx) {
 					onclick: () => {
 						if (faction === key) return;
 						faction = key;
-						playSound("tick");
+						playSound("tab");
 						renderRail();
 						renderGrid();
 					},
@@ -172,7 +172,7 @@ export function openCodex(ctx) {
 					onclick: () => {
 						if (tab === name) return;
 						tab = name;
-						playSound("tick");
+						playSound("tab");
 						renderTabs();
 						renderRail();
 						renderGrid();
@@ -210,7 +210,7 @@ export function openCodex(ctx) {
 	const openDetail = id => {
 		selected = id;
 		detailTab = "skills";
-		playSound("swish");
+		playSound("open");
 		grid.querySelectorAll(".plus-card.on").forEach(n => n.classList.remove("on"));
 		const safeId = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(id) : id.replace(/"/g, '\\"');
 		grid.querySelector(`.plus-card[data-id="${safeId}"]`)?.classList.add("on");
@@ -290,7 +290,7 @@ export function openCodex(ctx) {
 				onclick: () => {
 					if (detailTab === "skills") return;
 					detailTab = "skills";
-					playSound("tick");
+					playSound("tab");
 					renderDetail();
 				},
 			}),
@@ -300,7 +300,7 @@ export function openCodex(ctx) {
 				onclick: () => {
 					if (detailTab === "voices") return;
 					detailTab = "voices";
-					playSound("tick");
+					playSound("tab");
 					renderDetail();
 				},
 			}),
@@ -321,7 +321,7 @@ export function openCodex(ctx) {
 						() => {
 							if (currentFeatured() === info.id) return;
 							ctx.onFeatured(info.id);
-							playSound("chime");
+							playSound("confirm");
 							toast(`已将 <b>${info.name}</b> 设为大厅看板将`, { type: "gold" });
 							renderDetail();
 						},

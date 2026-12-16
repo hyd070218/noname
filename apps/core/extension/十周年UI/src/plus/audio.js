@@ -1,12 +1,43 @@
 /**
- * @fileoverview 十周年体验增强 - WebAudio 合成音效
+ * @fileoverview 十周年体验增强 - 音效
  * @description
- * 战鼓、金戈、风声、雷鸣、编钟全部用振荡器和噪声实时合成，不引入任何音频素材文件（无版权风险），
- * 延迟低（无需解码/网络请求）。音量跟随本体「音效音量」，可在体验设置里单独关闭。
+ * - 界面交互音（按钮点击、切换页签、打开/返回、确认、选牌、进入对局、叫分）直接播放十周年UI 扩展目录里自带的
+ *   十周年游戏音效文件（audio/*.mp3 与 ui/assets/lbtn/CD/*.mp3），用 WebAudio 预解码后播放，延迟低、可叠放；
+ *   45ms 全局节流，避免一次点击同时触发两个音；每个音效单独配平音量，整体温润不刺耳。
+ * - 牌桌打击特效（刀光、雷火、金戈、锁链、战鼓等）仍为实时合成，不额外引入素材。
+ * 音量严格跟随本体「游戏音效」开关与「音效音量」（lib.config.background_audio / volumn_audio），
+ * 体验设置里的「定制层音效」开关可单独关闭。
  */
 import { lib } from "noname";
 import { PLUS_KEYS } from "./keys.js";
 import { fxRandom } from "./dom.js";
+
+/** 界面交互音：name → 扩展目录内的十周年音效文件与配平音量 */
+const SAMPLES = {
+	/** 通用按钮点击 */
+	tick: { file: "ui/assets/lbtn/CD/click.mp3", gain: 0.5 },
+	/** 切换页签、分段选项 */
+	tab: { file: "audio/SkillBtn.mp3", gain: 0.8 },
+	/** 打开面板 / 展开菜单 */
+	open: { file: "ui/assets/lbtn/CD/button.mp3", gain: 0.42 },
+	/** 返回 / 关闭 */
+	close: { file: "ui/assets/lbtn/CD/back.mp3", gain: 0.5 },
+	/** 确认、选定选项 */
+	confirm: { file: "audio/BtnSure.mp3", gain: 0.85 },
+	/** 选牌、选将 */
+	card: { file: "audio/card_click.mp3", gain: 0.95 },
+	/** 进入对局 */
+	enter: { file: "audio/XianxianEnter.mp3", gain: 0.8 },
+	/** 叫分、重要按键 */
+	press: { file: "audio/Gamepress.mp3", gain: 0.3 },
+};
+
+/** 老名字（第三~五期的合成音）对应到新的实录音效 */
+const ALIAS = { swish: "open", drum: "press", drum2: "enter" };
+
+/** 全局节流：45ms 内只响一个界面音 */
+const UI_THROTTLE_MS = 45;
+let lastUiAt = 0;
 
 let ctx = null;
 let master = null;
@@ -30,8 +61,9 @@ function ensureContext() {
 	return ctx;
 }
 
+/** 音量：本体「游戏音效」关或「音效音量」为 0 时静音 */
 function volume() {
-	if (lib.config[PLUS_KEYS.sound] === false) return 0;
+	if (lib.config[PLUS_KEYS.sound] === false || lib.config.background_audio === false) return 0;
 	const v = Number(lib.config.volumn_audio);
 	return Number.isFinite(v) ? Math.max(0, Math.min(1, v / 8)) : 1;
 }
@@ -44,6 +76,70 @@ function ready() {
 	if (c.state === "suspended") c.resume().catch(() => {});
 	master.gain.value = vol * 0.6;
 	return c;
+}
+
+/* ---------------- 实录音效：预加载 + 解码缓存 ---------------- */
+const baseUrl = () => window.decadeUIPath || `${lib.assetURL}extension/十周年UI/`;
+/** @type {Map<string, AudioBuffer | Promise<AudioBuffer | null> | null>} */
+const buffers = new Map();
+
+function loadSample(name) {
+	const def = SAMPLES[name];
+	if (!def) return null;
+	if (buffers.has(name)) return buffers.get(name);
+	const c = ensureContext();
+	if (!c) return null;
+	const pending = fetch(`${baseUrl()}${def.file}`)
+		.then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+		.then(data => new Promise((resolve, reject) => c.decodeAudioData(data, resolve, reject)))
+		.then(buffer => {
+			buffers.set(name, buffer);
+			return buffer;
+		})
+		.catch(() => {
+			buffers.set(name, null);
+			return null;
+		});
+	buffers.set(name, pending);
+	return pending;
+}
+
+/** 预加载全部界面音（首次交互后调用，文件都很小，合计约 100KB） */
+export function preloadSamples() {
+	for (const name of Object.keys(SAMPLES)) loadSample(name);
+}
+
+function playBuffer(c, buffer, gain) {
+	const src = c.createBufferSource();
+	src.buffer = buffer;
+	const g = c.createGain();
+	g.gain.value = gain;
+	src.connect(g).connect(master);
+	src.start();
+}
+
+/**
+ * 播放实录界面音；返回是否已处理（不论是否真的发声）
+ * @param {string} name
+ */
+function playSample(name) {
+	const def = SAMPLES[name];
+	if (!def) return false;
+	const now = performance.now();
+	if (now - lastUiAt < UI_THROTTLE_MS) return true;
+	const c = ready();
+	if (!c) return true;
+	lastUiAt = now;
+	const cached = buffers.has(name) ? buffers.get(name) : loadSample(name);
+	if (cached && typeof cached.then !== "function") {
+		playBuffer(c, cached, def.gain);
+	} else if (cached) {
+		// 第一次播放时还在解码：解码好后若仍在 150ms 内就补播，否则放弃，避免“迟到”的点击音
+		cached.then(buffer => {
+			if (buffer && performance.now() - now < 150) playBuffer(c, buffer, def.gain);
+		});
+	}
+	return true;
 }
 
 function env(c, gainNode, t, attack, peak, decay) {
@@ -81,15 +177,15 @@ function noise(c, { t, attack = 0.005, peak = 0.4, decay = 0.3, filter = "bandpa
 }
 
 const SOUNDS = {
-	/** 战鼓：低频冲击 + 鼓皮噪声 */
-	drum(c, t) {
+	/** 战鼓：低频冲击 + 鼓皮噪声（连杀、胜负） */
+	wardrum(c, t) {
 		tone(c, { freq: 120, endFreq: 48, t, peak: 0.9, decay: 0.35 });
 		noise(c, { t, peak: 0.35, decay: 0.12, filter: "lowpass", freq: 900 });
 	},
-	/** 双击战鼓（模式卡、开战） */
-	drum2(c, t) {
-		SOUNDS.drum(c, t);
-		SOUNDS.drum(c, t + 0.16);
+	/** 双击战鼓 */
+	wardrum2(c, t) {
+		SOUNDS.wardrum(c, t);
+		SOUNDS.wardrum(c, t + 0.16);
 	},
 	/** 金戈：多组非谐波分音的金属撞击 */
 	clang(c, t) {
@@ -144,32 +240,26 @@ const SOUNDS = {
 		tone(c, { freq: 660, endFreq: 990, t, attack: 0.03, peak: 0.18, decay: 0.4 });
 		tone(c, { freq: 990, endFreq: 1320, t: t + 0.08, attack: 0.03, peak: 0.12, decay: 0.4 });
 	},
-	/** 界面点击 */
-	tick(c, t) {
-		tone(c, { type: "triangle", freq: 1400, endFreq: 700, t, peak: 0.12, decay: 0.06 });
-	},
-	/** 翻页、展开 */
-	swish(c, t) {
-		noise(c, { t, attack: 0.02, peak: 0.18, decay: 0.15, filter: "bandpass", freq: 900, endFreq: 2600, q: 1.5 });
-	},
 	/** 胜利号角 */
 	victory(c, t) {
-		SOUNDS.drum2(c, t);
+		SOUNDS.wardrum2(c, t);
 		[523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => tone(c, { type: "sawtooth", freq, t: t + 0.3 + i * 0.12, attack: 0.02, peak: 0.08, decay: 0.6 }));
 	},
 	/** 失败低鸣 */
 	defeat(c, t) {
 		tone(c, { type: "sawtooth", freq: 220, endFreq: 110, t, attack: 0.05, peak: 0.1, decay: 1.2 });
-		SOUNDS.drum(c, t + 0.1);
+		SOUNDS.wardrum(c, t + 0.1);
 	},
 };
 
 /**
- * 播放合成音效
- * @param {keyof SOUNDS} name
+ * 播放音效：界面交互音走实录文件，牌桌特效音走合成
+ * @param {string} name
  */
 export function playSound(name) {
-	const fn = SOUNDS[name];
+	const key = ALIAS[name] || name;
+	if (playSample(key)) return;
+	const fn = SOUNDS[key];
 	if (!fn) return;
 	const c = ready();
 	if (!c) return;
@@ -183,11 +273,15 @@ export function playSound(name) {
 /** 首次用户交互时解锁音频（浏览器自动播放策略） */
 export function unlockAudioOnGesture() {
 	const unlock = () => {
-		if (volume()) {
-			const c = ensureContext();
-			if (c?.state === "suspended") c.resume().catch(() => {});
-		}
+		const c = ensureContext();
+		if (c?.state === "suspended" && volume()) c.resume().catch(() => {});
+		preloadSamples();
 		window.removeEventListener("pointerdown", unlock, true);
 	};
 	window.addEventListener("pointerdown", unlock, true);
 }
+
+/**
+ * 十周年UI 自己的「更多音效」开着时，它已经给牌桌按钮、卡牌、选将按钮配了点击音，定制层就不要再响一次
+ */
+export const decadeClickSoundOn = () => lib.config["extension_十周年UI_bettersound"] !== false;

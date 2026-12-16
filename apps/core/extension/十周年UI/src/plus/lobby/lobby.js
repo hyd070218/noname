@@ -19,6 +19,7 @@ import { enterMode } from "./host.js";
 import { openCodex } from "./codex.js";
 import { openRecords } from "./records.js";
 import { openSettings } from "./settings.js";
+import { openSystemCenter } from "./systemCenter.js";
 
 /** 斗地主玩法：直接对应本体 doudizhu_mode */
 const DDZ_STYLES = [
@@ -49,7 +50,14 @@ const NAV_ICONS = {
 };
 
 /** 看板名匾下方的朱红印章文字（两列竖排：右列系列名，左列「之印」） */
-const SEAL_WORDS = { 武庙: "武庙", 冥: "冥将", 谋: "谋将", 威: "威将", 乐: "乐将", 神将: "神将" };
+const SEAL_WORDS = {
+	武庙: "武庙",
+	冥: "冥将",
+	谋: "谋将",
+	威: "威将",
+	乐: "乐将",
+	神将: "神将",
+};
 
 function renderDuoStars(duo) {
 	if (duo.unlimited) {
@@ -73,7 +81,9 @@ export function mountLobby(root, host) {
 	const profile = getProfile();
 	const featuredId = () => (profile.featured && lib.character?.[profile.featured] ? profile.featured : defaultFeatured());
 
-	const lobby = h("div.plus-lobby.plus-lobby-official", { dataset: { context: host.context } });
+	const lobby = h("div.plus-lobby.plus-lobby-official", {
+		dataset: { context: host.context },
+	});
 	const bg = h("div.plus-lobby-bg");
 	bg.style.backgroundImage = `url("${lib.assetURL}image/background/xinsha_bg.jpg")`;
 	lobby.append(bg, h("div.plus-lobby-moon"), h("div.plus-lobby-beams", null, [h("i"), h("i"), h("i")]), h("div.plus-lobby-vignette"));
@@ -102,7 +112,7 @@ export function mountLobby(root, host) {
 						e.stopPropagation();
 						const got = claimRelief();
 						if (got) {
-							playSound("chime");
+							playSound("confirm");
 							toast(`领取每日救济豆 <b>+${fmt(got)}</b>`, { type: "gold" });
 							renderTop();
 						}
@@ -166,7 +176,12 @@ export function mountLobby(root, host) {
 							renderTop();
 						},
 					}),
-					h("button.plus-icon-btn", { type: "button", title: "体验设置", text: "⚙", onclick: () => openPanel("settings") }),
+					h("button.plus-icon-btn", {
+						type: "button",
+						title: "体验设置",
+						text: "⚙",
+						onclick: () => openPanel("settings"),
+					}),
 				]),
 			])
 		);
@@ -234,7 +249,7 @@ export function mountLobby(root, host) {
 	let ddzStyle = readDdzStyle();
 
 	const launchMode = key => {
-		playSound("drum2");
+		playSound("enter");
 		if (key === "doudizhu") {
 			if (profile.beans < getRoom().min) {
 				toast("欢乐豆不足，已为你切换到新手场", { type: "warn" });
@@ -268,12 +283,14 @@ export function mountLobby(root, host) {
 							title: locked ? `需要 ${fmt(r.min)} 欢乐豆` : `底分 ${fmt(r.base)}`,
 							onclick: () => {
 								if (locked) {
-									toast(`${r.name}需要 ${fmt(r.min)} 欢乐豆`, { type: "warn" });
+									toast(`${r.name}需要 ${fmt(r.min)} 欢乐豆`, {
+										type: "warn",
+									});
 									return;
 								}
 								profile.room = r.id;
 								saveProfile();
-								playSound("tick");
+								playSound("tab");
 								renderRibbon();
 							},
 						});
@@ -290,7 +307,7 @@ export function mountLobby(root, host) {
 							title: hint,
 							onclick: () => {
 								ddzStyle = id;
-								playSound("tick");
+								playSound("tab");
 								renderRibbon();
 							},
 						})
@@ -322,7 +339,7 @@ export function mountLobby(root, host) {
 							html: `${n === 8 ? "八人军争" : "五人军争"}<em>${IDENTITY_SETUP[n]}</em>`,
 							onclick: () => {
 								identityPlayers = n;
-								playSound("tick");
+								playSound("tab");
 								renderRibbon();
 							},
 						})
@@ -350,11 +367,17 @@ export function mountLobby(root, host) {
 							return;
 						}
 						activeMode = key;
-						playSound("swish");
+						playSound("tab");
 						renderRibbon();
 					},
 				},
-				[isOn ? h("span.plus-ribbon-sheen") : null, h("span.plus-ribbon-title", { text: title }), h("small.plus-ribbon-cap", { text: isOn ? `${sub} · 再次点击开战` : sub })]
+				[
+					isOn ? h("span.plus-ribbon-sheen") : null,
+					h("span.plus-ribbon-title", { text: title }),
+					h("small.plus-ribbon-cap", {
+						text: isOn ? `${sub} · 再次点击开战` : sub,
+					}),
+				]
 			);
 		};
 
@@ -377,7 +400,7 @@ export function mountLobby(root, host) {
 	};
 	const openPanel = (name, extra = {}) => {
 		closePanel();
-		playSound("swish");
+		playSound("open");
 		const ctx = {
 			layer: panelLayer,
 			host,
@@ -413,11 +436,23 @@ export function mountLobby(root, host) {
 			navButton("records", "官阶战绩", () => openPanel("records")),
 			navButton("codex", "武将图鉴", () => openPanel("codex")),
 			navButton("settings", "体验设置", () => openPanel("settings")),
-			host.context === "overlay" && host.openMenu
+			host.context === "overlay"
 				? navButton("system", "系统设置", () => {
-						playSound("swish");
 						closePanel();
-						host.openMenu();
+						setBackdropPaused(true);
+						openSystemCenter({
+							context: "lobby",
+							openNative: host.openMenu,
+							onClose: () => {
+								if (!panel) setBackdropPaused(false);
+							},
+							onChanged: () => {
+								identityPlayers = readIdentityPlayers();
+								ddzStyle = readDdzStyle();
+								renderTop();
+								renderRibbon();
+							},
+						});
 					})
 				: null,
 		].filter(Boolean)

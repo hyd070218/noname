@@ -1,21 +1,31 @@
 /**
  * @fileoverview 牌桌武将 0.5 秒悬停复用右键武将详情页（紧凑贴边、不挡牌局视角）
  * @description
- * - 鼠标停留在牌桌任意可见武将座次（#arena > .player）满 500ms，直接复用鼠标右键单击打开的原生十周年武将详情弹窗
- *   （.popup-container > .shizhounian-character-dialog，若用户关闭了武将详情插件则自动回退到原生右键 get.nodeintro）；
- * - 悬停触发时保持非阻塞：透明穿透底板、不暂停牌局进程，移入弹窗本体可滚动/查看技能，移开或点击/按 Esc 立即关闭；
- * - 无论是 0.5 秒悬停还是鼠标右键单击，弹窗均采用紧凑比例并按所指武将位置智能贴边避让，不再遮住整个牌桌视角。
+ * - 只有鼠标真正落在某个角色的卡面矩形里（player.getBoundingClientRect() 内缩 2px）满 500ms 才弹出；
+ *   卡面外凸的势力条、标记、座位号、选目标准星都不算。矩形在鼠标进入角色时读一次并缓存（300ms 内复用），
+ *   之后每次 pointermove 只做坐标比较，不逐帧读布局。
+ * - 鼠标一离开卡面矩形立即取消计时并关闭悬停框（0 延迟、不粘连）；悬停框本身不接收鼠标，想细看长技能请右键固定查看。
+ * - 直接复用鼠标右键单击打开的原生十周年武将详情弹窗（.popup-container > .shizhounian-character-dialog，
+ *   关掉武将详情插件时回退到原生右键 get.nodeintro）；悬停预览不暂停牌局。
+ * - 无论是悬停还是右键，弹窗都用紧凑比例并按所指武将位置贴边避让，不遮住整个牌桌。
  */
 import { lib, game, ui, _status } from "noname";
+import { plusOn } from "./keys.js";
 
 const HOVER_DELAY_MS = 500;
-const HIDE_GRACE_MS = 160;
 const COMPACT_SCALE = 0.66;
+/** 命中矩形内缩 */
+const HIT_INSET = 2;
+/** 同一角色卡面矩形的缓存有效期 */
+const RECT_TTL_MS = 300;
 
 let installed = false;
 let openTimer = 0;
-let closeTimer = 0;
 let pendingPlayer = null;
+/** 当前鼠标所在的角色及其卡面矩形 */
+let track = null;
+/** @type {WeakMap<HTMLElement, { rect: { l: number, t: number, r: number, b: number }, at: number }>} */
+const rectCache = new WeakMap();
 let hoverPlayer = null;
 let hoverContainer = null;
 let hoverDialog = null;
@@ -24,7 +34,7 @@ let lastRightClickAt = 0;
 
 function isBlockedUI() {
 	if (_status.dragged || document.body.classList.contains("plus-choosing")) return true;
-	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-panel-layer > .plus-panel, .plus-result.shown")) return true;
+	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-panel-layer > .plus-panel, .plus-result.shown, .plus-sys-layer")) return true;
 	if (ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) return true;
 	return false;
 }
@@ -117,11 +127,10 @@ function placeCompactDialog(dialog, player) {
 
 function closeHoverPopup() {
 	clearTimeout(openTimer);
-	clearTimeout(closeTimer);
 	openTimer = 0;
-	closeTimer = 0;
 	pendingPlayer = null;
 	hoverPlayer = null;
+	track = null;
 	if (hoverContainer) {
 		const container = hoverContainer;
 		hoverContainer = null;
@@ -133,14 +142,6 @@ function closeHoverPopup() {
 	}
 }
 
-function scheduleCloseHover() {
-	clearTimeout(openTimer);
-	openTimer = 0;
-	pendingPlayer = null;
-	clearTimeout(closeTimer);
-	closeTimer = setTimeout(closeHoverPopup, HIDE_GRACE_MS);
-}
-
 /** 0.5 秒悬停后直接复用鼠标右键单击的弹窗逻辑 */
 function openHoverPopup(player) {
 	openTimer = 0;
@@ -149,7 +150,10 @@ function openHoverPopup(player) {
 	const existingPinned = findCharPopups().find(c => !c.classList.contains("plus-hover-intro"));
 	if (existingPinned) return;
 
+	// 只清掉旧弹窗，保留当前“鼠标在哪张卡面里”的跟踪，移出时才能立即关闭
+	const keepTrack = track;
 	closeHoverPopup();
+	track = keepTrack;
 	if (typeof player.oncontextmenu !== "function") return;
 
 	const wasPaused2 = !!_status.paused2;
@@ -178,17 +182,7 @@ function openHoverPopup(player) {
 		_status.clickedplayer = false;
 		createdPopup.classList.add("plus-hover-intro");
 		const dialog = createdPopup.querySelector('[class*="-character-dialog"], .character-dialog');
-		if (dialog) {
-			placeCompactDialog(dialog, player);
-			dialog.addEventListener("pointerenter", () => {
-				clearTimeout(closeTimer);
-				closeTimer = 0;
-			});
-			dialog.addEventListener("pointerleave", e => {
-				if (hoverPlayer && e.relatedTarget && hoverPlayer.contains(e.relatedTarget)) return;
-				scheduleCloseHover();
-			});
-		}
+		if (dialog) placeCompactDialog(dialog, player);
 		// 覆盖 delete，避免点击弹窗内按钮关闭时再次触发 game.resume2()
 		const rawDelete = createdPopup.delete;
 		createdPopup.delete = function () {
@@ -222,56 +216,74 @@ function openHoverPopup(player) {
 		hoverContainer = createdIntro;
 		hoverDialog = createdIntro;
 		hoverPlayer = player;
-		createdIntro.addEventListener("pointerenter", () => {
-			clearTimeout(closeTimer);
-			closeTimer = 0;
-		});
-		createdIntro.addEventListener("pointerleave", e => {
-			if (hoverPlayer && e.relatedTarget && hoverPlayer.contains(e.relatedTarget)) return;
-			scheduleCloseHover();
-		});
 	} else {
 		if (!wasPaused2 && _status.paused2) game.resume2();
 		_status.clickedplayer = false;
 	}
 }
 
-function onPointerOver(e) {
-	if (e.pointerType === "touch") return;
-	if (isBlockedUI()) {
-		closeHoverPopup();
-		return;
-	}
-	if (e.target.closest?.(".handcards, .skill-control, .gskill-control, #dui-controls, .dialog")) {
-		if (pendingPlayer || hoverPlayer) scheduleCloseHover();
-		return;
-	}
-	const player = e.target.closest?.("#arena > .player");
-	if (!player || !canInspectPlayer(player)) return;
-
-	clearTimeout(closeTimer);
-	closeTimer = 0;
-
-	if (hoverPlayer === player && hoverContainer?.isConnected) return;
-	if (pendingPlayer === player && openTimer) return;
-
-	clearTimeout(openTimer);
-	pendingPlayer = player;
-	openTimer = setTimeout(() => openHoverPopup(player), HOVER_DELAY_MS);
+/** 角色卡面矩形（内缩 2px），短时间内复用缓存 */
+function hitRect(player) {
+	const now = performance.now();
+	const cached = rectCache.get(player);
+	if (cached && now - cached.at < RECT_TTL_MS) return cached.rect;
+	const r = player.getBoundingClientRect();
+	const rect = {
+		l: r.left + HIT_INSET,
+		t: r.top + HIT_INSET,
+		r: r.right - HIT_INSET,
+		b: r.bottom - HIT_INSET,
+	};
+	rectCache.set(player, { rect, at: now });
+	return rect;
 }
 
-function onPointerOut(e) {
+const inside = (rect, x, y) => x >= rect.l && x <= rect.r && y >= rect.t && y <= rect.b;
+
+/** 鼠标离开当前角色卡面：立即取消计时并关闭悬停框 */
+function leaveTracked() {
+	if (!track) return;
+	track = null;
+	if (pendingPlayer || hoverPlayer || hoverContainer) closeHoverPopup();
+}
+
+function onPointerMove(e) {
 	if (e.pointerType === "touch") return;
-	const player = e.target.closest?.("#arena > .player");
-	if (!player) return;
-	const next = e.relatedTarget;
-	if (next && (player.contains(next) || hoverDialog?.contains(next))) return;
-	if (pendingPlayer === player) {
-		clearTimeout(openTimer);
-		openTimer = 0;
-		pendingPlayer = null;
+	if (!plusOn(lib, "seatHover")) {
+		if (track) leaveTracked();
+		return;
 	}
-	if (hoverPlayer === player) scheduleCloseHover();
+	const x = e.clientX;
+	const y = e.clientY;
+	if (track) {
+		if (track.player.isConnected && inside(track.rect, x, y)) return;
+		leaveTracked();
+	} else if (hoverContainer || pendingPlayer) {
+		// 兜底：没有跟踪却留着悬停框（例如被其他逻辑清掉了跟踪），鼠标一动就收起
+		closeHoverPopup();
+	}
+	if (isBlockedUI()) return;
+	const target = e.target;
+	if (target?.closest?.(".handcards, .skill-control, .gskill-control, #dui-controls, .dialog")) return;
+	const player = target?.closest?.("#arena > .player");
+	if (!player || !canInspectPlayer(player)) return;
+	const rect = hitRect(player);
+	if (!inside(rect, x, y)) return;
+	track = { player, rect };
+	if (hoverPlayer === player && hoverContainer?.isConnected) return;
+	clearTimeout(openTimer);
+	pendingPlayer = player;
+	openTimer = setTimeout(() => {
+		openTimer = 0;
+		if (track?.player !== player) return;
+		openHoverPopup(player);
+	}, HOVER_DELAY_MS);
+}
+
+/** 鼠标离开整个页面 */
+function onArenaLeave(e) {
+	if (e.pointerType === "touch") return;
+	leaveTracked();
 }
 
 function onContextMenuCapture(e) {
@@ -315,12 +327,17 @@ function watchRightClickDialogs() {
 export function setupSeatHover() {
 	if (installed || !ui.arena) return;
 	installed = true;
-	ui.arena.addEventListener("pointerover", onPointerOver);
-	ui.arena.addEventListener("pointerout", onPointerOut);
+	// 挂在 document 上：鼠标移到牌桌外的浮层（提示条、顶栏等）时也能立即判定“已离开卡面”
+	document.addEventListener("pointermove", onPointerMove, {
+		passive: true,
+		capture: true,
+	});
+	document.documentElement.addEventListener("pointerleave", onArenaLeave);
 	ui.arena.addEventListener("contextmenu", onContextMenuCapture, true);
 	document.addEventListener("pointerdown", onPointerDown, true);
 	document.addEventListener("keydown", onKeyDown);
 	window.addEventListener("blur", closeHoverPopup);
 	window.addEventListener("resize", closeHoverPopup);
+	window.addEventListener("scroll", closeHoverPopup, true);
 	watchRightClickDialogs();
 }

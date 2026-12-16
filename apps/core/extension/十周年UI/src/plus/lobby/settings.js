@@ -39,7 +39,7 @@ export function openSettings(ctx) {
 						text: label,
 						onclick: () => {
 							setFxLevel(value);
-							playSound(value === "off" ? "tick" : "slash");
+							playSound("tab");
 							render();
 						},
 					})
@@ -51,7 +51,7 @@ export function openSettings(ctx) {
 				text: "一键恢复十周年官方预设",
 				onclick: () => {
 					applyPresets({ force: true });
-					playSound("chime");
+					playSound("confirm");
 					toast("已恢复十周年官方体验预设", { type: "gold" });
 					render();
 					ctx.refresh?.();

@@ -20,6 +20,16 @@ export const PLUS_KEYS = {
 	theme: "extension_十周年UI_plusTheme",
 	/** 大厅与特效的合成音效 */
 	sound: "extension_十周年UI_plusSound",
+	/** 牌桌武将 0.5 秒悬停查看技能 */
+	seatHover: "extension_十周年UI_plusSeatHover",
+	/** 单选场景直接点另一张牌 / 另一个目标即可切换 */
+	switchPick: "extension_十周年UI_plusSwitchPick",
+	/** 双击手牌直接出牌（无需再选目标时） */
+	dblPlay: "extension_十周年UI_plusDblPlay",
+	/** 摸牌后自动整理手牌 */
+	autoSort: "extension_十周年UI_plusAutoSort",
+	/** 关闭背景音乐前记住的曲目，重新打开时恢复 */
+	lastMusic: "extension_十周年UI_plusLastMusic",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */
 	profile: "extension_十周年UI_plusProfile",
 };

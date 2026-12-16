@@ -16,7 +16,7 @@ import { setHudEnabled } from "./hud.js";
 import { setThemeEnabled } from "./theme.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 3;
+const PRESET_VERSION = 4;
 
 /** 官方十周年牌桌是米黄色云纹石桌，本体自带的 ol_bg 最接近（image/background/ol_bg.jpg） */
 const DECADE_BACKGROUND = "ol_bg";
@@ -86,6 +86,15 @@ const presetLobby = force => {
 };
 
 /**
+ * 第六期（v4）：十周年UI「中二模式」会把技能/阵亡台词做成文字气泡盖在武将头像上。
+ * 只关掉文字气泡，技能语音照常播放（上游 game.trySkillAudio 只用这个开关决定要不要 player.say）。
+ * @param {boolean} force
+ */
+const presetSkillQuoteOff = force => {
+	if (force || cfg("skillDieAudio") !== false) game.saveConfig("extension_十周年UI_skillDieAudio", false);
+};
+
+/**
  * 应用十周年官方体验预设
  * @param {{ force?: boolean }} [options] - force 为 true 时无视版本记录，强制恢复全部预设
  */
@@ -104,6 +113,9 @@ export function applyPresets({ force = false } = {}) {
 	}
 	if (!force && applied < 3) {
 		presetBackground(false, ["default", OLD_PRESET_BACKGROUND]);
+	}
+	if (force || applied < 4) {
+		presetSkillQuoteOff(force);
 	}
 
 	game.saveConfig(PLUS_KEYS.presetVersion, PRESET_VERSION);

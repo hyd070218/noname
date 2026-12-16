@@ -65,6 +65,65 @@ function installPoolFilter() {
 	lib.filter.characterDisabled = wrapped;
 }
 
+/** 智斗三国：每人分到的一个势力至少要有这么多可选武将（本体每人随机给 4 个） */
+const ZHIDOU_GROUP_MIN = 4;
+
+/**
+ * 把精选将池按势力分组，作为智斗三国的选将来源。
+ * 本体 chooseCharacterZhidou 只从 lib.characterOnline（魏/蜀/吴/群/key 固定名单）里给每人随机一个势力，
+ * 而且只有 key 组经过 characterDisabled，所以将池过滤对智斗不起作用。这里在选将前把 lib.characterOnline
+ * 换成“将池按势力分组”的新对象（本局有效，下次进模式重新计算）；不够 3 个势力时保持本体原样。
+ * 玩家在模式设置里自定义了 character_online 时也不覆盖。
+ */
+function zhidouPoolGroups() {
+	const groups = {};
+	for (const name of POOL) {
+		const info = lib.character[name];
+		if (!info || lib.filter.characterDisabled(name)) {
+			continue;
+		}
+		const group = info.group ?? info[1];
+		(groups[group] ??= []).push(name);
+	}
+	// 人数太少的势力（如只有冥赵云的冥势力）并进神将组，保证每组都能随机出 4 个
+	const result = {};
+	const leftover = [];
+	for (const [group, list] of Object.entries(groups)) {
+		if (list.length >= ZHIDOU_GROUP_MIN) {
+			result[group] = list;
+		} else {
+			leftover.push(...list);
+		}
+	}
+	if (leftover.length) {
+		const target = result.shen ? "shen" : Object.keys(result).sort((a, b) => result[a].length - result[b].length)[0];
+		if (target) {
+			result[target].push(...leftover);
+		} else if (leftover.length >= ZHIDOU_GROUP_MIN) {
+			result.shen = leftover;
+		}
+	}
+	return Object.keys(result).length >= 3 ? result : null;
+}
+
+function installZhidouPool() {
+	const original = game.chooseCharacterZhidou;
+	if (typeof original !== "function" || original._shenxianWrapped) {
+		return;
+	}
+	const wrapped = function (...args) {
+		if (poolAppliesToCurrentGame() && poolLargeEnough() && !get.config("character_online")) {
+			const groups = zhidouPoolGroups();
+			if (groups) {
+				lib.characterOnline = groups;
+			}
+		}
+		return original.apply(this, args);
+	};
+	wrapped._shenxianWrapped = true;
+	game.chooseCharacterZhidou = wrapped;
+}
+
 function registerMingGroup() {
 	if (lib.group.includes("ming")) {
 		return;
@@ -122,6 +181,8 @@ export default async function () {
 		content() {
 			// 十周年UI 的前缀角标：让“冥”沿用神将角标样式
 			window.decadeModule?.prefixMark?.registerPrefix?.("冥", "shen");
+			// 模式已加载：斗地主「智斗三国」的选将也走精选将池
+			installZhidouPool();
 		},
 		config: {
 			pool: {
@@ -131,6 +192,7 @@ export default async function () {
 			},
 			pool_doudizhu: {
 				name: "　├ 斗地主生效",
+				intro: "包括休闲、欢乐与「智斗三国」（智斗按势力分组从将池里发 4 选 1）。",
 				init: true,
 			},
 			pool_versus: {

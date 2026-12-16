@@ -14,7 +14,7 @@ import { rarityOf } from "./roster.js";
 import { getRoom } from "./store.js";
 
 /** 本体顶栏按钮在折叠菜单里的叫法（贴近官方用词） */
-const LABELS = { "♫": "背景音乐", 选项: "游戏设置", 暂停: "暂停对局", 牌堆: "查看牌堆" };
+const LABELS = { "♫": "背景音乐", 选项: "系统设置", 暂停: "暂停对局", 牌堆: "查看牌堆" };
 /** 顶栏已有独立按钮的项，菜单里不再重复 */
 const SKIP = new Set(["托管", "记牌器"]);
 /** 偏调试的本体功能，收在菜单底部的「更多工具」小字区 */
@@ -92,18 +92,25 @@ function openMenu(anchor) {
 		closeMenu();
 		return;
 	}
-	playSound("swish");
+	playSound("open");
 	const items = [];
 	const tools = [];
 	for (const node of systemButtons()) {
 		const text = node.textContent.trim();
 		if (SKIP.has(text)) continue;
 		const isTool = TOOLS.has(text);
+		// 本体「选项」改为打开十周年系统设置中心（中心里仍可进入引擎原生菜单）
+		const isOptions = text === "选项";
 		(isTool ? tools : items).push(
 			h(`button.plus-hud-item${isTool ? ".tool" : ""}${node.classList.contains("glow") ? ".on" : ""}`, {
 				text: LABELS[text] || text,
-				onclick: () => {
+				onclick: async () => {
 					closeMenu();
+					if (isOptions) {
+						const { openSystemCenter } = await import("./lobby/systemCenter.js");
+						openSystemCenter({ context: "game", openNative: () => pressSystemButton(node) });
+						return;
+					}
 					pressSystemButton(node);
 				},
 			})

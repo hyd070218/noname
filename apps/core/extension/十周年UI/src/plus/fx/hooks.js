@@ -9,7 +9,7 @@ import { h, setCharacterImage } from "../dom.js";
 import { PLUS_KEYS } from "../keys.js";
 import { playSound } from "../audio.js";
 import { seriesOf } from "../roster.js";
-import { skillName, skillLines } from "../skilltext.js";
+import { skillName } from "../skilltext.js";
 import { rectOf } from "./stage.js";
 import { slash, bagua, chainLock, runeRing, armorBreak, goldRing, flames } from "./effects.js";
 
@@ -36,7 +36,7 @@ const isPlayer = p => get.itemtype(p) === "player";
 function isFxSuppressed() {
 	if (_status.over) return true;
 	if (ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) return true;
-	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-result.shown, .plus-ingame-layer, .plus-confirm-mask.show")) return true;
+	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-result.shown, .plus-ingame-layer, .plus-sys-layer, .plus-confirm-mask.show")) return true;
 	return false;
 }
 
@@ -127,7 +127,7 @@ export function showKillStreak(source, count) {
 				document.documentElement.appendChild(node);
 				node.addEventListener("animationend", e => e.target === node && node.remove());
 				setTimeout(() => node.remove(), 3000);
-				playSound("drum2");
+				playSound("wardrum2");
 				setTimeout(() => playSound("clang"), 260);
 				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260);
 			}),
@@ -143,7 +143,6 @@ function onKill(source, victim) {
 }
 
 /* ---------------- 技能横幅 ---------------- */
-let lastAudio = { path: "", time: 0 };
 let bannerUntil = 0;
 const bannerSeen = new Set();
 
@@ -166,7 +165,7 @@ function bannerAllowed(player, skill) {
 }
 
 /**
- * 技能横幅：侧边水墨金字 + 武将半身像 + 台词
+ * 技能横幅：侧边一条窄墨带 + 武将小半身像 + 金字技能名（第六期起不显示台词字幕，语音照常由本体播放）
  * @param {object} player
  * @param {string} skill
  */
@@ -178,15 +177,11 @@ export function showBanner(player, skill) {
 	const owner = player.name1 || player.name;
 	const rect = rectOf(player);
 	const side = rect && rect.x > window.innerWidth * 0.55 ? "right" : "left";
-	const lines = skillLines(skill, owner);
-	const played = now - lastAudio.time < 80 ? lines.find(line => line.file === lastAudio.path) : null;
-	const line = played?.text || lines.find(l => l.text)?.text || "";
 	const portrait = setCharacterImage(h("div.plus-banner-img"), owner);
 	const series = seriesOf(owner);
-	const node = h(`div.plus-banner.${side}`, { dataset: { group: player.group || "" } }, [h("div.plus-banner-ink"), portrait, h("div.plus-banner-text", null, [h("div.plus-banner-skill", { text: skillName(skill) }), h("div.plus-banner-who", { text: `${get.translation(owner)}${series ? ` · ${series}` : ""}` })]), line ? h("div.plus-banner-quote", { text: `“${line}”` }) : null]);
+	const node = h(`div.plus-banner.${side}`, { dataset: { group: player.group || "" } }, [h("div.plus-banner-ink"), portrait, h("div.plus-banner-text", null, [h("div.plus-banner-skill", { text: skillName(skill) }), h("div.plus-banner-who", { text: `${get.translation(owner)}${series ? ` · ${series}` : ""}` })])]);
 	document.documentElement.appendChild(node);
-	setTimeout(() => node.remove(), 2600);
-	playSound("swish");
+	setTimeout(() => node.remove(), 2200);
 }
 
 function onSkill(player, name, targets) {
@@ -267,15 +262,6 @@ export function setupFx() {
 	wrap(proto, "useCard", function (event) {
 		onUseCard(this, event);
 	});
-	const playAudio = game.playAudio;
-	if (typeof playAudio === "function" && !playAudio._plusWrapped) {
-		game.playAudio = function (...args) {
-			const first = args[0];
-			if (first && typeof first === "object" && typeof first.path === "string") lastAudio = { path: first.path, time: performance.now() };
-			return playAudio.apply(this, args);
-		};
-		game.playAudio._plusWrapped = true;
-	}
 	watchThrownCards();
 }
 

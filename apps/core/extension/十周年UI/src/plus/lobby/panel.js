@@ -33,13 +33,13 @@ export function createPanel(ctx, title, kind, headerExtras = []) {
 
 	const onBackClick = e => {
 		e.stopPropagation();
-		playSound("tick");
+		playSound("close");
 		if (!api.back?.()) api.close();
 	};
 
 	const onCloseClick = e => {
 		e.stopPropagation();
-		playSound("tick");
+		playSound("close");
 		api.close();
 	};
 

@@ -9,9 +9,12 @@
  * - 修正上游 cardDragSort 在极快点击（<16ms 抬起）后因异步 rAF 残留的幽灵拖拽监听，避免点第二张牌时误把第一张牌拖走重排；
  * - 多选场景（如弃牌 2+ 张、制衡、丈八蛇矛需 2 张牌、国战双将等上限 > 1）完全保持原有累加多选行为；
  * - 同步给其余可切换的合法项加上 .plus-switchable 类，保持亮态与手型光标（与官方《三国杀十周年》一致）。
+ * - 双击出牌（可选，默认关）：双击一张能直接使用的手牌，选中后若「确定」已可用就立即出牌；
+ * - 手牌自动整理（可选，默认关）：手牌变化后按十周年UI「整理」按钮同一规则排序，正在选牌时不动。
  * 完全通过自定义模块与钩子实现，不修改任何上游文件。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { plusOn } from "./keys.js";
 
 const SWITCHABLE_CLASS = "plus-switchable";
 const markedNodes = new Set();
@@ -166,6 +169,7 @@ function computeLegalCards(event) {
 function syncSwitchableVisuals(event) {
 	if (probing) return;
 	clearSwitchableMarks();
+	if (!plusOn(lib, "switchPick")) return;
 	if (!event || _status.event !== event || !event.isMine?.() || _status.auto) return;
 
 	const entry = getCache(event);
@@ -278,6 +282,7 @@ function trySwitchTarget(player, event) {
 }
 
 function onSwitchCapture(e) {
+	if (!plusOn(lib, "switchPick")) return;
 	// mousedown 仅在开启拖拽且左键按下时抢先切换（配合本体 windowmousedown 在按下时立即选牌）
 	if (e.type === "mousedown") {
 		if (!lib.config.enable_drag || e.button !== 0) return;
@@ -300,9 +305,7 @@ function onSwitchCapture(e) {
 	const card = target.closest?.(".card");
 	if (card) {
 		const ownerSeat = card.closest("#arena > .player");
-		const isOwnCard =
-			Boolean(card.closest("#me, #arena > .equips-wrap, .hand-special")) ||
-			(ownerSeat && ownerSeat === game.me);
+		const isOwnCard = Boolean(card.closest("#me, #arena > .equips-wrap, .hand-special")) || (ownerSeat && ownerSeat === game.me);
 		if (isOwnCard) {
 			trySwitchCard(card, event);
 			return;
@@ -356,6 +359,80 @@ function onPointerMoveGuard(e) {
 	}
 }
 
+/* ---------------- 双击出牌 ---------------- */
+
+function onDoubleClick(e) {
+	if (!plusOn(lib, "dblPlay", false) || e.button !== 0) return;
+	const card = e.target?.closest?.(".card");
+	if (!card || !ui.handcards1 || card.parentNode !== ui.handcards1) return;
+	const event = _status.event;
+	if (!event?.isMine?.() || _status.auto || _status.dragged) return;
+	// 两次单击会先选中再取消，这里按“最终想选它”处理
+	if (!card.classList.contains("selected")) {
+		if (!card.classList.contains("selectable") || typeof ui.click?.card !== "function") return;
+		ui.click.card.call(card);
+	}
+	const ok = ui.confirm?.node?.ok;
+	if (card.classList.contains("selected") && ok && !ok.classList.contains("disabled")) ui.click.ok(ok);
+}
+
+/* ---------------- 手牌自动整理 ---------------- */
+
+let sortTarget = null;
+let sortObserver = null;
+let sortTimer = 0;
+
+const suitRank = card => {
+	const index = lib.suit.indexOf(card.suit);
+	return index < 0 ? 99 : index;
+};
+const cmpText = (x, y) => (x === y ? 0 : x < y ? -1 : 1);
+
+/**
+ * 与十周年UI「整理」按钮（ui/lbtn/skins/base.js sortHandCards）同样按牌名 → 花色 → 点数排，
+ * 但补成严格的全序：上游比较花色时传的是整张牌（lib.suit.indexOf(card) 恒为 -1），同名不同花色会被当成相等，
+ * 自动整理每次重排后再比较就会来回翻转、反复重排。这里按花色序号比较，最后用牌的 id 兜底，同样的手牌永远排出同样的顺序。
+ */
+function sortedHand() {
+	const cards = game.me?.getCards?.("hs") || [];
+	return cards.slice().sort((b, a) => {
+		if (a.name !== b.name) return lib.sort.card(a.name, b.name) || cmpText(a.name, b.name);
+		if (a.suit !== b.suit) return suitRank(a) - suitRank(b);
+		if (a.number !== b.number) return a.number - b.number;
+		return cmpText(String(a.cardid), String(b.cardid));
+	});
+}
+
+function autoSortNow() {
+	sortTimer = 0;
+	if (!plusOn(lib, "autoSort", false) || !game.me || game.me.hasSkillTag?.("noSortCard")) return;
+	if (_status.dragged || ui.selected?.cards?.length) return;
+	const box = game.me.node?.handcards1;
+	if (!box) return;
+	const order = sortedHand();
+	if (order.length <= 1) return;
+	// 目标顺序：sortHandCards 依次 insertBefore(firstChild)，最终 DOM 顺序是排序结果的倒序
+	const want = order.slice().reverse();
+	const current = [...box.children].filter(node => want.includes(node));
+	if (current.length === want.length && current.every((node, i) => node === want[i])) return;
+	for (const card of order) box.insertBefore(card, box.firstChild);
+	const dui = window.decadeUI;
+	if (dui?.queueNextFrameTick && dui.layoutHand) dui.queueNextFrameTick(dui.layoutHand, dui);
+}
+
+function bindAutoSort() {
+	const box = game.me?.node?.handcards1;
+	if (!box || box === sortTarget) return;
+	sortObserver?.disconnect();
+	sortTarget = box;
+	sortObserver = new MutationObserver(() => {
+		if (!plusOn(lib, "autoSort", false)) return;
+		clearTimeout(sortTimer);
+		sortTimer = setTimeout(autoSortNow, 260);
+	});
+	sortObserver.observe(box, { childList: true });
+}
+
 export function setupInteract() {
 	if (installed || !ui.arena) return;
 	installed = true;
@@ -374,12 +451,16 @@ export function setupInteract() {
 		handDownAt = 0;
 	});
 
+	window.addEventListener("dblclick", onDoubleClick, true);
+
 	const hooks = lib.hooks?.checkEnd;
 	if (hooks && typeof hooks.push === "function") {
 		hooks.push(function plusInteract_checkEnd(event) {
 			syncSwitchableVisuals(event);
+			bindAutoSort();
 		});
 	}
+	bindAutoSort();
 	const uncheckHooks = lib.hooks?.uncheckEnd;
 	if (uncheckHooks && typeof uncheckHooks.push === "function") {
 		uncheckHooks.push(function plusInteract_uncheckEnd() {
