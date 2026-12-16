@@ -267,7 +267,7 @@ function pageAV(state) {
 			),
 			row(
 				"游戏音效",
-				"出牌、受伤、按钮点击等音效（定制层的点击音也跟随这里）",
+				"出牌、受伤与按钮点击等音效（同步控制界面点击音）",
 				[
 					sw(lib.config.background_audio !== false, on => {
 						game.saveConfig("background_audio", on);

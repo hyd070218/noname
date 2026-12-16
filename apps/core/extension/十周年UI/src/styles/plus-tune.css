@@ -70,6 +70,7 @@ body.dui-plus-choose.plus-choosing #window #arena.decadeUI > #dui-controls .lbtn
 	left: 0 !important;
 	right: 0 !important;
 	width: 100% !important;
+	gap: 0 !important;
 	justify-content: center !important;
 	pointer-events: none !important;
 }
@@ -96,6 +97,7 @@ body.dui-plus-choose.plus-choosing #window #arena.decadeUI > #dui-controls .lbtn
 /* 确认条容器只去掉左右外边距（间距统一交给按钮自身的 0 8px），上下外边距保留十周年UI 原值，
    否则会比同排的「更换 / 自由选将」高出半个按钮 */
 #window #arena.decadeUI > #dui-controls > .control.lbtn-confirm {
+	gap: 0 !important;
 	margin-left: 0 !important;
 	margin-right: 0 !important;
 	padding-left: 0 !important;
@@ -320,6 +322,9 @@ body.dui-plus-choose #window #arena.decadeUI > .dialog.plus-group-dialog > .cont
 
 body.dui-plus-theme #arena > .skill-button-tooltip,
 body.dui-plus-theme .skill-button-tooltip {
+	max-width: 280px !important;
+	padding: 8px 11px 9px !important;
+	pointer-events: none !important;
 	background: linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 26%), linear-gradient(180deg, rgba(40, 27, 17, 0.54) 0%, rgba(20, 12, 7, 0.5) 100%) !important;
 	text-shadow:
 		0 1px 2px rgba(0, 0, 0, 0.95),
