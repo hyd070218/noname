@@ -12,6 +12,8 @@ import { playSound } from "./audio.js";
 import { plusOn } from "./keys.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 const BID_WORDS = ["不叫地主", "不叫", "一倍", "两倍", "二倍", "三倍", "叫地主", "抢地主", "不抢"];
+/** 叫分牌匾分档（0 = 放弃，3 = 最高倍率） */
+const BID_LEVEL = { 不叫地主: "0", 不叫: "0", 不抢: "0", 一倍: "1", 叫地主: "1", 两倍: "2", 二倍: "2", 抢地主: "2", 三倍: "3" };
 
 let active = null;
 
@@ -30,8 +32,14 @@ function sizeTier(count) {
 
 function tagButtons(dialog) {
 	const tier = sizeTier(dialog.querySelectorAll(".button.character").length);
-	if (dialog.dataset.plusSize !== tier) {
+	// 斗地主智斗等「选将框与底牌」：同一窗里还有一整手牌，单独加宽并缩小牌面，避免多行手牌被裁切
+	const cardCount = dialog.querySelectorAll(".buttons > .card.button").length;
+	const hasCards = cardCount > 0;
+	const cardTier = cardCount > 12 ? "many" : hasCards ? "few" : "";
+	if (dialog.dataset.plusSize !== tier || (dialog.dataset.plusCards || "") !== cardTier) {
 		dialog.dataset.plusSize = tier;
+		if (cardTier) dialog.dataset.plusCards = cardTier;
+		else delete dialog.dataset.plusCards;
 		requestAnimationFrame(() => ui.update?.());
 	}
 	for (const button of dialog.querySelectorAll(".button.character:not([data-plus-rarity])")) {
@@ -80,7 +88,7 @@ function placePair(dialog, scroll) {
 	// 屏幕坐标 → body 坐标（本体缩放界面时 body 带 transform: scale）
 	const centerX = (arena.left + arena.width / 2) / zoom + shift;
 	const centerY = (arena.top + arena.height / 2) / zoom - CHOOSE_LIFT;
-	const maxLeft = Math.max(margin, Math.round((arena.right / zoom) - scrollW - margin));
+	const maxLeft = Math.max(margin, Math.round(arena.right / zoom - scrollW - margin));
 	const desiredLeft = Math.round(centerX + dialogW / 2 + PAIR_GAP);
 	scroll.style.left = `${Math.min(maxLeft, Math.max(margin, desiredLeft))}px`;
 	scroll.style.right = "auto";
@@ -112,14 +120,7 @@ function attach(dialog) {
 		const info = characterInfo(id);
 		if (!info) return;
 		scroll.dataset.group = info.group;
-		scroll.replaceChildren(
-			...[
-				h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]),
-				info.title ? h("div.plus-choose-title", { text: info.title }) : null,
-				hpGems(info),
-				skillScroll(info, { voice: true, compact: true }),
-			].filter(Boolean)
-		);
+		scroll.replaceChildren(...[h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), skillScroll(info, { voice: true, compact: true })].filter(Boolean));
 	};
 
 	const onOver = e => {
@@ -170,6 +171,7 @@ function attach(dialog) {
 			dialog.removeEventListener("click", onClick, true);
 			dialog.classList.remove("plus-choose-dialog");
 			delete dialog.dataset.plusSize;
+			delete dialog.dataset.plusCards;
 			scroll.classList.remove("shown");
 			setTimeout(() => scroll.remove(), 300);
 			document.body.classList.remove("plus-choosing");
@@ -192,6 +194,11 @@ function wrapControl() {
 			const words = args.flat().filter(arg => typeof arg === "string");
 			if (control?.classList && words.some(word => BID_WORDS.includes(word)) && plusOn(lib, "choose")) {
 				control.classList.add("plus-bid");
+				// 每块牌匾记下自己的叫法，样式按倍率分档：不叫=古铜，一倍/叫地主=鎏金，两倍/抢地主=赤金，三倍=朱漆金边
+				for (const item of control.children) {
+					const word = item.textContent.trim();
+					if (BID_WORDS.includes(word)) item.dataset.plusBid = BID_LEVEL[word] || "1";
+				}
 				playSound("drum");
 			}
 		} catch {

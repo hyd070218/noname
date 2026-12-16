@@ -1,0 +1,2254 @@
+/**
+ * @fileoverview 十周年体验增强 · 第五期「官方级质感精修」（独立文件，最后加载，零上游冲突）
+ * @description
+ * 在 plus-official.css 的基础上继续往《三国杀十周年》（一将成名）实机质感靠：
+ * - 主大厅：月华光柱 + Canvas 金尘、看板舞台底部融合、悬浮名匾朱红印章、顶栏金属包边、鎏金六角主牌匾回纹雕刻与切换浮起、导航坞描金图标；
+ * - 武将图鉴：品质差异化边框（传说鎏金 / 史诗紫金 / 稀有青金 / 普通古铜）、卷轴式筛选栏、详情竖卡四角云纹包角、势力章、竖排勾玉、技能类型彩色胶囊、配音播放态；
+ * - 选将舞台：回纹四角 + 金线描边、顶部龙纹标题栏、候选将稀有度光与选中金框、身份/座位选块、斗地主叫分倍率牌匾分档、选将框带手牌时不裁切；
+ * - 战斗牌桌：顶栏回纹压边、技能键分类着装（主动鎏金浮雕 / 限定朱漆金边 / 转换阴阳双态 / 锁定暗青铜 / 选中呼吸光框）、
+ *   整理键与手牌数牌匾对齐、提示条端饰与倒计时火头、六角按钮金属倒角、选目标金色括框与朱红准星、局内多选弹窗；
+ * - 结算大屏：战印冲击环 + 朱红小印、战绩行逐行入场、八人局紧凑不裁切、MVP 流光、欢乐豆增减弹出。
+ * 性能：持续动画只动 transform / opacity（含独立 translate / rotate / scale 属性），没有 filter 模糊与 drop-shadow，不读布局。
+ */
+
+/* ===================== 0. 共用纹样（全部为内联 SVG，无外部素材） ===================== */
+
+:root {
+	/* 回纹四角（金线） */
+	--plus-orn-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg fill='none' stroke='%23e6c27c' stroke-width='1.5'%3E%3Cpath d='M1.5 28.5V1.5h27'/%3E%3Cpath d='M5.5 24.5V5.5h19'/%3E%3Cpath d='M9.5 19.5V9.5h10v6h-5v-2.5'/%3E%3C/g%3E%3Ccircle cx='1.6' cy='1.6' r='1.6' fill='%23ffe7a8'/%3E%3C/svg%3E");
+	--plus-orn-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='matrix(-1 0 0 1 30 0)'%3E%3Cg fill='none' stroke='%23e6c27c' stroke-width='1.5'%3E%3Cpath d='M1.5 28.5V1.5h27'/%3E%3Cpath d='M5.5 24.5V5.5h19'/%3E%3Cpath d='M9.5 19.5V9.5h10v6h-5v-2.5'/%3E%3C/g%3E%3Ccircle cx='1.6' cy='1.6' r='1.6' fill='%23ffe7a8'/%3E%3C/g%3E%3C/svg%3E");
+	--plus-orn-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='matrix(1 0 0 -1 0 30)'%3E%3Cg fill='none' stroke='%23e6c27c' stroke-width='1.5'%3E%3Cpath d='M1.5 28.5V1.5h27'/%3E%3Cpath d='M5.5 24.5V5.5h19'/%3E%3Cpath d='M9.5 19.5V9.5h10v6h-5v-2.5'/%3E%3C/g%3E%3Ccircle cx='1.6' cy='1.6' r='1.6' fill='%23ffe7a8'/%3E%3C/g%3E%3C/svg%3E");
+	--plus-orn-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cg transform='matrix(-1 0 0 -1 30 30)'%3E%3Cg fill='none' stroke='%23e6c27c' stroke-width='1.5'%3E%3Cpath d='M1.5 28.5V1.5h27'/%3E%3Cpath d='M5.5 24.5V5.5h19'/%3E%3Cpath d='M9.5 19.5V9.5h10v6h-5v-2.5'/%3E%3C/g%3E%3Ccircle cx='1.6' cy='1.6' r='1.6' fill='%23ffe7a8'/%3E%3C/g%3E%3C/svg%3E");
+	/* 横向回纹带（repeat-x） */
+	--plus-meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='8' viewBox='0 0 20 8'%3E%3Cpath d='M0 7.5h4V.5h8v5H8V3M12 7.5h8' fill='none' stroke='%23d9b26a' stroke-width='1'/%3E%3C/svg%3E");
+	/* 祥云卷头（模式带两端） */
+	--plus-cloud-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 24'%3E%3Cg fill='none' stroke='%23f0cf86' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M42 12H26c-3 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5c0 1.7-1.3 3-3 3s-3-1.3-3-3'/%3E%3Cpath d='M26 12c-3 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5c0-1.7-1.3-3-3-3s-3 1.3-3 3'/%3E%3Cpath d='M21 12H2'/%3E%3C/g%3E%3Ccircle cx='2' cy='12' r='1.8' fill='%23f0cf86'/%3E%3C/svg%3E");
+	--plus-cloud-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 24'%3E%3Cg transform='matrix(-1 0 0 1 44 0)'%3E%3Cg fill='none' stroke='%23f0cf86' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M42 12H26c-3 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5c0 1.7-1.3 3-3 3s-3-1.3-3-3'/%3E%3Cpath d='M26 12c-3 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5c0-1.7-1.3-3-3-3s-3 1.3-3 3'/%3E%3Cpath d='M21 12H2'/%3E%3C/g%3E%3Ccircle cx='2' cy='12' r='1.8' fill='%23f0cf86'/%3E%3C/g%3E%3C/svg%3E");
+	/* 六角牌匾内圈雕刻线（不随拉伸变粗） */
+	--plus-hex-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='7,4 93,4 99,50 93,96 7,96 1,50' fill='none' stroke='%237a4512' stroke-opacity='.6' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+	--plus-hex-line-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpolygon points='7,4 93,4 99,50 93,96 7,96 1,50' fill='none' stroke='%23ffe9b8' stroke-opacity='.7' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+	/* 菱形端饰（提示条两端） */
+	--plus-lozenge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'%3E%3Cpath d='M0 6h7M17 6h7' stroke='%23dcb46e' stroke-width='1'/%3E%3Cpath d='M12 1.5l4.5 4.5-4.5 4.5L7.5 6z' fill='%23dcb46e'/%3E%3C/svg%3E");
+	/* 朱红准星（已选目标） */
+	--plus-reticle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%233a0800' stroke-opacity='.55' stroke-width='5'%3E%3Ccircle cx='32' cy='32' r='20' stroke-dasharray='23 8.4'/%3E%3Cpath d='M32 3v12M32 49v12M3 32h12M49 32h12' stroke-linecap='round'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ff5434' stroke-width='2.6'%3E%3Ccircle cx='32' cy='32' r='20' stroke-dasharray='23 8.4'/%3E%3Ccircle cx='32' cy='32' r='6.5' stroke-width='2'/%3E%3C/g%3E%3Cg stroke='%23ffe2c2' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M32 3v12M32 49v12M3 32h12M49 32h12'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='2.2' fill='%23fff3dc'/%3E%3C/svg%3E");
+	/* 金属描边（padding-box / border-box 双层背景） */
+	--plus-metal-edge: linear-gradient(180deg, #fff0c4 0%, #d6a650 28%, #8a5a22 55%, #e8c27a 80%, #9a6a2a 100%);
+}
+
+/* ===================== 1. 主大厅 ===================== */
+
+/* 1.1 月华光柱：三道斜光只做透明度起伏 */
+.plus-lobby-beams {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.plus-lobby-beams > i {
+	position: absolute;
+	top: -12%;
+	right: 17%;
+	width: 15vmin;
+	height: 125%;
+	transform-origin: 50% 0;
+	transform: rotate(26deg);
+	background: linear-gradient(180deg, rgba(255, 236, 196, 0.15), rgba(255, 230, 180, 0.05) 46%, transparent 78%);
+	opacity: 0.6;
+	animation: plus-beam 9s ease-in-out infinite;
+}
+
+.plus-lobby-beams > i:nth-child(2) {
+	right: 27%;
+	width: 8vmin;
+	transform: rotate(33deg);
+	animation-delay: -3s;
+}
+
+.plus-lobby-beams > i:nth-child(3) {
+	right: 8%;
+	width: 5vmin;
+	transform: rotate(19deg);
+	animation-delay: -6s;
+}
+
+@keyframes plus-beam {
+	50% {
+		opacity: 0.16;
+	}
+}
+
+.plus-lobby.plus-panel-open .plus-lobby-beams > i,
+.plus-lobby.plus-panel-open .plus-hero::before {
+	animation-play-state: paused;
+}
+
+/* 1.2 看板舞台：左右羽化消掉立绘硬边，底部金雾与暖暗融合进模式带 */
+.plus-lobby.plus-lobby-official .plus-hero-img {
+	-webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%), radial-gradient(ellipse 54% 80% at 50% 42%, #000 58%, rgba(0, 0, 0, 0.6) 78%, transparent 99%);
+	-webkit-mask-composite: source-in;
+	mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%), radial-gradient(ellipse 54% 80% at 50% 42%, #000 58%, rgba(0, 0, 0, 0.6) 78%, transparent 99%);
+	mask-composite: intersect;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero::before {
+	content: "";
+	position: absolute;
+	left: 18%;
+	right: 18%;
+	bottom: 2%;
+	height: 34%;
+	pointer-events: none;
+	background: radial-gradient(ellipse 50% 42% at 50% 86%, rgba(255, 214, 140, 0.3), transparent 72%), radial-gradient(ellipse 46% 60% at 50% 92%, rgba(var(--group), 0.26), transparent 70%);
+	animation: plus-floor-breathe 6s ease-in-out infinite;
+}
+
+@keyframes plus-floor-breathe {
+	50% {
+		opacity: 0.6;
+	}
+}
+
+.plus-lobby.plus-lobby-official .plus-hero::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 30%;
+	z-index: 1;
+	pointer-events: none;
+	background: linear-gradient(180deg, transparent 0%, rgba(20, 11, 6, 0.42) 52%, rgba(14, 8, 4, 0.82) 100%);
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-bubble {
+	z-index: 3;
+}
+
+/* 1.3 左侧书法名匾：竖挂漆木匾 + 金线 + 朱红印章，和系列/品质/更换看板组成一列，名字再长也不撞 */
+.plus-lobby.plus-lobby-official .plus-hero-side {
+	position: absolute;
+	left: 30px;
+	top: 20px;
+	z-index: 3;
+	display: flex !important;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 34px;
+	pointer-events: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-side > .plus-hero-seal,
+.plus-lobby.plus-lobby-official .plus-hero-side > .plus-hero-tags {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	bottom: auto !important;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-seal {
+	padding: 14px 12px 16px 14px;
+	border: 0;
+	border-radius: 2px;
+	background:
+		linear-gradient(180deg, #f2cf86, #a8742c 70%, transparent) left top / 2px 100% no-repeat,
+		linear-gradient(180deg, rgba(242, 207, 134, 0.5), transparent 80%) left 5px top / 1px 100% no-repeat,
+		linear-gradient(90deg, rgba(232, 194, 118, 0.85), transparent) left top / 70% 1px no-repeat,
+		linear-gradient(180deg, rgba(30, 16, 10, 0.74), rgba(22, 12, 8, 0.38) 74%, transparent 100%);
+	box-shadow: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-name {
+	font-family: var(--plus-main);
+	color: #fff1c4;
+	text-shadow:
+		0 -1px 0 rgba(255, 250, 226, 0.65),
+		0 2px 0 #6a300c,
+		0 3px 0 #3a1804,
+		0 6px 16px rgba(0, 0, 0, 0.9),
+		0 0 24px rgba(242, 186, 78, 0.4);
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-title {
+	background: linear-gradient(180deg, rgba(255, 220, 170, 0.18), transparent 30%), linear-gradient(180deg, #9c2a1a, #5c120a);
+	border: 1px solid rgba(236, 196, 124, 0.72);
+	box-shadow:
+		inset 0 0 0 1px rgba(60, 10, 4, 0.6),
+		0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* 朱红印章：石印质感（细噪点 + 白文双边框），微微歪斜 */
+.plus-hero-stamp {
+	position: absolute;
+	left: -8px;
+	bottom: -24px;
+	width: 38px;
+	height: 38px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 4px 6px 3px 5px;
+	background:
+		radial-gradient(circle at 20% 30%, rgba(255, 210, 190, 0.18) 0 1px, transparent 1.5px) 0 0 / 5px 5px,
+		radial-gradient(circle at 70% 60%, rgba(80, 0, 0, 0.22) 0 1px, transparent 1.5px) 0 0 / 7px 7px,
+		linear-gradient(160deg, #d2382a, #a81e16 60%, #8c140e);
+	box-shadow:
+		inset 0 0 0 2px rgba(255, 236, 224, 0.9),
+		inset 0 0 0 3.5px #a81e16,
+		inset 0 0 0 4.5px rgba(255, 236, 224, 0.55),
+		0 3px 8px rgba(0, 0, 0, 0.55);
+	rotate: -7deg;
+	opacity: 0.94;
+}
+
+.plus-hero-stamp > span {
+	display: block;
+	writing-mode: vertical-rl;
+	height: 28px;
+	font-family: var(--plus-main);
+	font-size: 13.5px;
+	line-height: 14px;
+	letter-spacing: 0;
+	color: #fff4ea;
+	text-shadow: none;
+}
+
+/* 系列 / 品质 / 更换看板 */
+.plus-lobby.plus-lobby-official .plus-hero-tags {
+	gap: 10px;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-plates {
+	gap: 12px;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-plates .plus-rarity-badge {
+	position: relative;
+	background-color: transparent;
+	border-radius: 50%;
+	box-shadow: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-series {
+	box-shadow:
+		inset 0 1px 0 rgba(255, 200, 160, 0.38),
+		inset 0 0 0 1px rgba(236, 194, 118, 0.8),
+		0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.plus-hero-switch {
+	position: relative;
+	pointer-events: auto;
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(56, 36, 20, 0.92), rgba(26, 16, 9, 0.94)) padding-box,
+		var(--plus-metal-edge) border-box !important;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+	transition:
+		translate 0.14s ease-out,
+		color 0.14s !important;
+}
+
+.plus-hero-switch:hover {
+	translate: 0 -1px;
+	color: #fff8e2;
+	background:
+		linear-gradient(180deg, rgba(110, 72, 36, 0.94), rgba(60, 38, 18, 0.96)) padding-box,
+		var(--plus-metal-edge) border-box !important;
+}
+
+/* 1.4 顶栏：金属包边名片、官阶、系列勋章、欢乐豆与段位胶囊 */
+.plus-lobby.plus-lobby-official .plus-lobby-top::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -5px;
+	height: 5px;
+	pointer-events: none;
+	background: var(--plus-meander) left top / 20px 5px repeat-x;
+	opacity: 0.38;
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	border-radius: 7px;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 1px rgba(255, 232, 168, 0.9),
+		0 0 12px rgba(255, 206, 110, 0.7);
+	opacity: 0;
+	transition: opacity 0.16s;
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar:hover::after {
+	opacity: 1;
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar-ring {
+	border: 1.5px solid #f0cf86;
+	box-shadow:
+		inset 0 0 0 1px rgba(50, 26, 8, 0.85),
+		inset 0 0 8px rgba(0, 0, 0, 0.55),
+		0 0 0 1px #2a1606,
+		0 0 0 2.5px #b88a44,
+		0 0 0 3.5px rgba(10, 5, 2, 0.8),
+		0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar-lv {
+	border: 1px solid transparent;
+	background:
+		linear-gradient(90deg, rgba(30, 14, 6, 0.96), rgba(92, 44, 14, 0.98), rgba(30, 14, 6, 0.96)) padding-box,
+		var(--plus-metal-edge) border-box;
+	letter-spacing: 1px;
+}
+
+.plus-lobby.plus-lobby-official .plus-official {
+	border: 1px solid transparent;
+	background:
+		linear-gradient(180deg, rgba(255, 220, 180, 0.2), transparent 50%) padding-box,
+		linear-gradient(90deg, #8a2818, #4a120a) padding-box,
+		var(--plus-metal-edge) border-box;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+	color: #ffe6ae;
+	transition: translate 0.14s ease-out;
+}
+
+.plus-lobby.plus-lobby-official .plus-official:hover {
+	translate: 0 -1px;
+}
+
+.plus-lobby.plus-lobby-official .plus-official-seal {
+	border-radius: 2px;
+	background: linear-gradient(160deg, #d8402e, #9c1e14);
+	box-shadow: inset 0 0 0 1px rgba(255, 230, 210, 0.75);
+	color: #fff3e2;
+}
+
+/* 系列勋章：金属斜面圈 + 釉色芯，悬停上浮并亮边 */
+.plus-series-medal {
+	position: relative;
+	border: 1.5px solid transparent !important;
+	background:
+		radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.42), var(--medal-c, #b87e30) 56%, rgba(22, 11, 5, 0.94) 100%) padding-box,
+		conic-gradient(from 210deg, #fff2c4, #b07a2c, #ffe7a6, #7a4c16, #f6d690, #a8742a, #fff2c4) border-box !important;
+	box-shadow:
+		0 1px 4px rgba(0, 0, 0, 0.6),
+		inset 0 -2px 3px rgba(0, 0, 0, 0.35) !important;
+	transition:
+		translate 0.14s ease-out,
+		scale 0.14s ease-out !important;
+}
+
+.plus-series-medal::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 50%;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 1px rgba(255, 238, 190, 0.9),
+		0 0 10px rgba(255, 214, 120, 0.85);
+	opacity: 0;
+	transition: opacity 0.14s;
+}
+
+.plus-series-medal:hover {
+	translate: 0 -2px;
+	scale: 1.14 !important;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6) !important;
+}
+
+.plus-series-medal:hover::after {
+	opacity: 1;
+}
+
+/* 欢乐豆 / 段位胶囊：双层金属边 + 内凹槽，悬停金边提亮上浮 */
+.plus-lobby.plus-lobby-official .plus-beans,
+.plus-lobby.plus-lobby-official .plus-duo {
+	position: relative;
+	border: 1px solid transparent;
+	background:
+		linear-gradient(180deg, rgba(30, 20, 13, 0.94), rgba(14, 9, 6, 0.96)) padding-box,
+		var(--plus-metal-edge) border-box;
+	box-shadow:
+		inset 0 2px 5px rgba(0, 0, 0, 0.65),
+		inset 0 -1px 0 rgba(255, 226, 170, 0.12),
+		0 2px 6px rgba(0, 0, 0, 0.45);
+	transition: translate 0.14s ease-out;
+}
+
+.plus-lobby.plus-lobby-official .plus-beans::after,
+.plus-lobby.plus-lobby-official .plus-duo::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 1px rgba(255, 236, 186, 0.85),
+		0 0 10px rgba(255, 206, 110, 0.5);
+	opacity: 0;
+	transition: opacity 0.14s;
+}
+
+.plus-lobby.plus-lobby-official .plus-beans:hover,
+.plus-lobby.plus-lobby-official .plus-duo:hover {
+	translate: 0 -1px;
+}
+
+.plus-lobby.plus-lobby-official .plus-beans:hover::after,
+.plus-lobby.plus-lobby-official .plus-duo:hover::after {
+	opacity: 1;
+}
+
+/* 欢乐豆金币：外圈压边 + 内圈凹面 */
+.plus-lobby.plus-lobby-official .plus-bean-icon {
+	background: radial-gradient(circle at 36% 30%, #fff6cc 0%, #f4cd62 38%, #c08a26 72%, #8a5a12 100%);
+	box-shadow:
+		inset 0 0 0 1.5px rgba(120, 72, 12, 0.85),
+		inset 0 0 0 2.5px rgba(255, 236, 170, 0.7),
+		0 0 8px rgba(242, 193, 78, 0.55);
+	color: #5a2e04;
+	font-weight: 700;
+}
+
+.plus-lobby.plus-lobby-official .plus-icon-btn {
+	border: 1px solid transparent;
+	background:
+		radial-gradient(circle at 50% 30%, #5c3c22, #1e120a 80%) padding-box,
+		conic-gradient(from 210deg, #fff0c4, #a8742a, #f6d690, #7a4c16, #fff0c4) border-box;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+	transition:
+		scale 0.12s,
+		color 0.12s;
+}
+
+.plus-lobby.plus-lobby-official .plus-icon-btn:hover {
+	background:
+		radial-gradient(circle at 50% 30%, #7a5230, #2e1c10 80%) padding-box,
+		conic-gradient(from 210deg, #fff6d8, #c8923a, #fff0b8, #9a6420, #fff6d8) border-box;
+}
+
+/* 1.5 模式切换带：上下回纹压边（放在自带遮罩的伪元素上，不裁到浮起的主牌匾）、两端祥云卷头 */
+.plus-mode-ribbon::before {
+	content: "";
+	position: absolute;
+	inset: -1px 0;
+	z-index: 0;
+	pointer-events: none;
+	background:
+		var(--plus-meander) left top / 20px 6px repeat-x,
+		var(--plus-meander) left bottom / 20px 6px repeat-x;
+	-webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+	mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.plus-mode-ribbon-wrap::before,
+.plus-mode-ribbon-wrap::after {
+	content: "";
+	position: absolute;
+	bottom: 18px;
+	width: 44px;
+	height: 24px;
+	pointer-events: none;
+	opacity: 0.9;
+}
+
+.plus-mode-ribbon-wrap::before {
+	left: calc(50% - 404px);
+	background: var(--plus-cloud-l) center / contain no-repeat;
+}
+
+.plus-mode-ribbon-wrap::after {
+	right: calc(50% - 404px);
+	background: var(--plus-cloud-r) center / contain no-repeat;
+}
+
+/* 未选中模式：悬停时字下浮现一道金线 */
+.plus-ribbon-tab:not(.on)::after {
+	content: "";
+	position: absolute;
+	left: 30%;
+	right: 30%;
+	bottom: 1px;
+	height: 2px;
+	border-radius: 1px;
+	background: linear-gradient(90deg, transparent, #f6d68e, transparent);
+	transform: scaleX(0);
+	transition: transform 0.2s ease-out;
+	pointer-events: none;
+}
+
+.plus-ribbon-tab:not(.on):hover::after {
+	transform: scaleX(1);
+}
+
+.plus-ribbon-tab:hover:not(.on) {
+	background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 226, 156, 0.26), rgba(255, 226, 156, 0) 100%);
+}
+
+/* 鎏金六角主牌匾：内圈雕刻线 + 两侧回纹角花 + 定时流光；切换时浮起落定 */
+.plus-ribbon-tab.on::after {
+	content: "";
+	position: absolute;
+	inset: 6px 8px;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		var(--plus-orn-tl) left 10px top 3px / 14px 14px no-repeat,
+		var(--plus-orn-bl) left 10px bottom 3px / 14px 14px no-repeat,
+		var(--plus-orn-tr) right 10px top 3px / 14px 14px no-repeat,
+		var(--plus-orn-br) right 10px bottom 3px / 14px 14px no-repeat,
+		var(--plus-hex-line) center / 100% 100% no-repeat;
+	opacity: 0.75;
+	filter: none;
+}
+
+.plus-ribbon-tab.on::before {
+	background: linear-gradient(180deg, rgba(255, 253, 240, 0.62) 0%, rgba(255, 253, 240, 0) 42%), linear-gradient(0deg, rgba(120, 66, 14, 0.32) 0%, transparent 22%), linear-gradient(180deg, #faebbd 0%, #efc677 47%, #d9a24a 53%, #eab964 100%) !important;
+}
+
+.plus-ribbon-sheen {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0 50%);
+}
+
+.plus-ribbon-sheen::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 34%;
+	background: linear-gradient(100deg, transparent, rgba(255, 255, 248, 0.6) 50%, transparent);
+	transform: translateX(-130%) skewX(-18deg);
+	animation: plus-plaque-sheen 6s ease-in-out 1.2s infinite;
+}
+
+@keyframes plus-plaque-sheen {
+	0%,
+	72% {
+		transform: translateX(-130%) skewX(-18deg);
+	}
+	92%,
+	100% {
+		transform: translateX(360%) skewX(-18deg);
+	}
+}
+
+.plus-lobby.plus-panel-open .plus-ribbon-sheen::before {
+	animation-play-state: paused;
+}
+
+.plus-ribbon-tab .plus-ribbon-title,
+.plus-ribbon-tab .plus-ribbon-cap {
+	position: relative;
+}
+
+.plus-ribbon-tab.on.switched {
+	animation: plus-tab-rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+@keyframes plus-tab-rise {
+	from {
+		opacity: 0.5;
+		transform: translateY(10px) scale(0.9);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.plus-ribbon-sub.switched {
+	animation: plus-sub-in 0.3s ease-out both;
+}
+
+@keyframes plus-sub-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* 精简选项条：金属细边 + 两端菱形端饰 */
+.plus-ribbon-sub {
+	border: 1px solid transparent !important;
+	background:
+		var(--plus-lozenge) left 6px center / 22px 11px no-repeat,
+		var(--plus-lozenge) right 6px center / 22px 11px no-repeat,
+		linear-gradient(90deg, rgba(26, 17, 11, 0.86), rgba(44, 29, 18, 0.94) 14%, rgba(44, 29, 18, 0.94) 86%, rgba(26, 17, 11, 0.86)) padding-box,
+		linear-gradient(90deg, rgba(214, 170, 96, 0.3), rgba(240, 206, 136, 0.85) 50%, rgba(214, 170, 96, 0.3)) border-box !important;
+	padding: 7px 34px !important;
+}
+
+.plus-rchip {
+	transition:
+		translate 0.12s ease-out,
+		border-color 0.12s,
+		color 0.12s !important;
+}
+
+.plus-rchip:hover:not(.locked) {
+	translate: 0 -1px;
+}
+
+.plus-rchip.on {
+	border-color: transparent !important;
+	background:
+		linear-gradient(180deg, rgba(255, 240, 200, 0.3), transparent 50%) padding-box,
+		linear-gradient(180deg, #b6803a, #6e4418) padding-box,
+		var(--plus-metal-edge) border-box !important;
+}
+
+/* 开战按钮：鎏金 + 悬停扫光 */
+.plus-ribbon-go {
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+}
+
+.plus-ribbon-go::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 40%;
+	z-index: -1;
+	background: linear-gradient(100deg, transparent, rgba(255, 255, 245, 0.75), transparent);
+	transform: translateX(-140%) skewX(-18deg);
+	transition: transform 0.55s ease-out;
+	pointer-events: none;
+}
+
+.plus-ribbon-go:hover::after {
+	transform: translateX(300%) skewX(-18deg);
+}
+
+/* 1.6 黑金导航坞：顶沿回纹、描金图标圆章、悬停金线 */
+.plus-lobby.plus-lobby-official .plus-lobby-nav::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: -6px;
+	height: 6px;
+	pointer-events: none;
+	background: var(--plus-meander) left top / 20px 6px repeat-x;
+	opacity: 0.42;
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-glyph {
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	border: 1px solid transparent;
+	background:
+		radial-gradient(circle at 50% 30%, rgba(78, 52, 30, 0.95), rgba(22, 14, 8, 0.98) 78%) padding-box,
+		conic-gradient(from 210deg, rgba(255, 238, 190, 0.9), rgba(150, 102, 40, 0.8), rgba(246, 214, 144, 0.9), rgba(110, 70, 24, 0.8), rgba(255, 238, 190, 0.9)) border-box;
+	box-shadow:
+		inset 0 1px 2px rgba(255, 230, 180, 0.18),
+		0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn::after {
+	content: "";
+	position: absolute;
+	left: 22%;
+	right: 22%;
+	bottom: 0;
+	height: 2px;
+	background: linear-gradient(90deg, transparent, #f6d68e 30%, #fff2c6 50%, #f6d68e 70%, transparent);
+	transform: scaleX(0);
+	transition: transform 0.2s ease-out;
+	pointer-events: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn:hover {
+	box-shadow: none !important;
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn:hover::after {
+	transform: scaleX(1);
+}
+
+/* ===================== 2. 面板：体验设置不裁切、官阶战绩、武将图鉴 ===================== */
+
+/* 2.1 体验设置：收紧行距，1280×720 下底部两个按钮与说明完整可见（多余时可滚动，滚动条可见） */
+.plus-panel-settings .plus-panel-body {
+	padding: 14px 26px 14px !important;
+	overflow-y: auto !important;
+	scrollbar-width: thin;
+}
+
+.plus-panel-settings .plus-panel-body::-webkit-scrollbar {
+	display: block;
+	width: 6px;
+}
+
+.plus-panel-settings .plus-panel-body::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: #c9a052;
+}
+
+.plus-panel-settings .plus-set-list {
+	gap: 10px !important;
+	flex: none;
+}
+
+.plus-panel-settings .plus-set-row {
+	padding: 10px 14px !important;
+	gap: 14px !important;
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(50, 33, 20, 0.92), rgba(34, 21, 13, 0.95)) padding-box,
+		linear-gradient(180deg, rgba(236, 202, 136, 0.7), rgba(150, 104, 44, 0.45) 50%, rgba(236, 202, 136, 0.55)) border-box !important;
+}
+
+.plus-panel-settings .plus-set-text b {
+	font-size: 17px !important;
+}
+
+.plus-panel-settings .plus-set-text small {
+	font-size: 13.5px !important;
+	line-height: 1.5 !important;
+}
+
+.plus-panel-settings .plus-set-actions {
+	flex: none;
+	margin-top: 12px;
+}
+
+.plus-panel-settings .plus-set-foot {
+	flex: none;
+	margin-top: 8px;
+}
+
+/* 2.2 官阶战绩：卡片金属细边 */
+.plus-panel-records .plus-rec-rank,
+.plus-panel-records .plus-stat,
+.plus-panel-records .plus-rec-table {
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(50, 33, 20, 0.92), rgba(34, 21, 13, 0.95)) padding-box,
+		linear-gradient(180deg, rgba(236, 202, 136, 0.72), rgba(150, 104, 44, 0.4) 50%, rgba(236, 202, 136, 0.55)) border-box !important;
+}
+
+.plus-panel-records .plus-badge.on .plus-badge-medal {
+	box-shadow: 0 0 12px rgba(255, 206, 110, 0.6) !important;
+}
+
+/* 2.3 图鉴顶部筛选栏：胡桃木卷轴（两端卷轴轴头 + 内凹轨道） */
+.plus-panel-codex .plus-tabs {
+	position: relative;
+	margin: 0 12px;
+	padding: 6px 12px !important;
+	border-radius: 3px !important;
+	border: 0 !important;
+	background:
+		var(--plus-meander) left bottom 1px / 20px 5px repeat-x,
+		linear-gradient(180deg, rgba(255, 230, 190, 0.12), transparent 40%),
+		linear-gradient(180deg, #4c3220, #2e1d11) !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(226, 190, 124, 0.45),
+		inset 0 2px 6px rgba(0, 0, 0, 0.45),
+		0 4px 12px rgba(40, 20, 6, 0.32) !important;
+}
+
+.plus-panel-codex .plus-tabs::before,
+.plus-panel-codex .plus-tabs::after {
+	content: "";
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	width: 12px;
+	border-radius: 6px;
+	pointer-events: none;
+	background: linear-gradient(180deg, #fff0c0, #d8a650 14%, transparent 14%, transparent 86%, #d8a650 86%, #8a5a1e), linear-gradient(90deg, #3a2414, #7a5232 40%, #3a2414);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.plus-panel-codex .plus-tabs::before {
+	left: -12px;
+}
+
+.plus-panel-codex .plus-tabs::after {
+	right: -12px;
+}
+
+.plus-panel-codex .plus-tab {
+	border-color: rgba(196, 156, 92, 0.4) !important;
+	background: linear-gradient(180deg, rgba(70, 46, 28, 0.9), rgba(40, 26, 15, 0.92)) !important;
+	transition:
+		translate 0.12s ease-out,
+		border-color 0.12s !important;
+}
+
+.plus-panel-codex .plus-tab:hover:not(.on) {
+	translate: 0 -1px;
+}
+
+.plus-panel-codex .plus-tab.on {
+	background: linear-gradient(180deg, rgba(255, 252, 236, 0.55), transparent 46%), linear-gradient(180deg, #fae8b6, #d9a850) !important;
+}
+
+/* 左侧势力栏：选中项左侧金色竖签 */
+.plus-panel-codex .plus-rail-btn {
+	position: relative;
+}
+
+.plus-panel-codex .plus-rail-btn.on::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	width: 4px;
+	border-radius: 0 2px 2px 0;
+	background: linear-gradient(180deg, #8a2818, #c8402a 50%, #8a2818);
+}
+
+/* 2.4 图鉴卡：品质差异化边框 —— 传说鎏金 / 史诗紫金 / 稀有青金 / 普通古铜；悬停扫光 */
+.plus-panel-codex .plus-card {
+	--rim: #a8784a;
+	--rim2: rgba(70, 40, 16, 0.85);
+	--rim-glow: rgba(0, 0, 0, 0);
+	box-shadow:
+		0 0 0 1px rgba(30, 14, 4, 0.9),
+		0 0 0 2px var(--rim),
+		0 0 10px var(--rim-glow),
+		0 6px 16px rgba(34, 18, 6, 0.38) !important;
+}
+
+.plus-panel-codex .plus-card[data-rarity="legend"] {
+	--rim: #ffd77a;
+	--rim2: rgba(140, 86, 14, 0.85);
+	--rim-glow: rgba(255, 196, 80, 0.5);
+}
+
+.plus-panel-codex .plus-card[data-rarity="epic"] {
+	--rim: #e2bdf8;
+	--rim2: rgba(110, 48, 150, 0.85);
+	--rim-glow: rgba(190, 120, 255, 0.4);
+}
+
+.plus-panel-codex .plus-card[data-rarity="rare"] {
+	--rim: #9fe2e0;
+	--rim2: rgba(30, 110, 120, 0.85);
+	--rim-glow: rgba(110, 210, 220, 0.32);
+}
+
+.plus-panel-codex .plus-card .plus-card-frame {
+	overflow: hidden;
+	box-shadow:
+		inset 0 0 0 1px rgba(30, 14, 4, 0.95),
+		inset 0 0 0 2.5px var(--rim),
+		inset 0 0 0 3.5px var(--rim2),
+		inset 0 0 14px var(--rim-glow) !important;
+}
+
+/* 传说 / 史诗：卡框外沿再加一道金线（紫金 = 紫芯金边） */
+.plus-panel-codex .plus-card[data-rarity="legend"] .plus-card-frame::before,
+.plus-panel-codex .plus-card[data-rarity="epic"] .plus-card-frame::before {
+	content: "";
+	position: absolute;
+	inset: 5px;
+	border-radius: 3px;
+	pointer-events: none;
+	box-shadow: inset 0 0 0 1px rgba(255, 224, 150, 0.55);
+}
+
+.plus-panel-codex .plus-card .plus-card-frame::after {
+	content: "";
+	position: absolute;
+	top: -10%;
+	bottom: -10%;
+	left: 0;
+	width: 42%;
+	pointer-events: none;
+	background: linear-gradient(105deg, transparent, rgba(255, 248, 224, 0.38) 50%, transparent);
+	transform: translateX(-150%) skewX(-14deg);
+	transition: transform 0s;
+}
+
+.plus-panel-codex .plus-card:hover .plus-card-frame::after {
+	transform: translateX(330%) skewX(-14deg);
+	transition: transform 0.65s ease-out;
+}
+
+.plus-panel-codex .plus-card:hover {
+	box-shadow:
+		0 0 0 1px rgba(30, 14, 4, 0.9),
+		0 0 0 2px #fff0b8,
+		0 0 16px var(--rim-glow),
+		0 12px 24px rgba(34, 18, 6, 0.5) !important;
+}
+
+.plus-panel-codex .plus-card.on {
+	box-shadow:
+		0 0 0 1px rgba(30, 14, 4, 0.9),
+		0 0 0 2.5px #ffe08a,
+		0 0 18px rgba(255, 206, 110, 0.75),
+		0 8px 18px rgba(34, 18, 6, 0.45) !important;
+}
+
+/* 2.5 详情竖卡：四角鎏金云纹包角（替代左上 PNG 龙角）、内金线、势力章、竖排勾玉、品质徽记光座 */
+.plus-dp-card::after {
+	display: none !important;
+}
+
+.plus-dp-card {
+	box-shadow:
+		0 0 0 1px #2a1608,
+		0 0 0 3px #d9b066,
+		0 0 0 4px #5a3812,
+		0 18px 40px rgba(30, 16, 6, 0.56) !important;
+}
+
+.plus-dp-corners {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	pointer-events: none;
+}
+
+.plus-dp-corners::before {
+	content: "";
+	position: absolute;
+	inset: 6px;
+	border-radius: 3px;
+	box-shadow: inset 0 0 0 1px rgba(255, 228, 160, 0.42);
+}
+
+.plus-dp-corner {
+	position: absolute;
+	width: 40px;
+	height: 40px;
+}
+
+.plus-dp-corner > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.plus-dp-corner.tl {
+	left: 1px;
+	top: 1px;
+}
+
+.plus-dp-corner.tr {
+	right: 1px;
+	top: 1px;
+	transform: scaleX(-1);
+}
+
+.plus-dp-corner.bl {
+	left: 1px;
+	bottom: 1px;
+	transform: scaleY(-1);
+}
+
+.plus-dp-corner.br {
+	right: 1px;
+	bottom: 1px;
+	transform: scale(-1, -1);
+}
+
+/* 点立绘听台词时：外圈金光一明一灭 */
+.plus-dp-corners::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 7px;
+	box-shadow:
+		0 0 0 2px rgba(255, 232, 160, 0.95),
+		0 0 22px rgba(255, 200, 90, 0.75);
+	opacity: 0;
+}
+
+.plus-dp-card.playing .plus-dp-corners::after {
+	animation: plus-speak-glow 1.1s ease-in-out infinite;
+}
+
+@keyframes plus-speak-glow {
+	50% {
+		opacity: 1;
+	}
+}
+
+.plus-dp-strip {
+	padding-bottom: 40px !important;
+}
+
+/* 左下势力章：势力色印面 + 白文双框 */
+.plus-dp-fseal {
+	position: absolute;
+	left: 6px;
+	bottom: 6px;
+	width: 30px;
+	height: 30px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 3px;
+	background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), transparent 55%), linear-gradient(160deg, rgb(var(--fc, 150, 40, 30)), rgb(var(--fd, 60, 10, 6)));
+	box-shadow:
+		inset 0 0 0 1.5px rgba(255, 240, 214, 0.9),
+		inset 0 0 0 3px rgba(var(--fd, 60, 10, 6), 0.9),
+		0 2px 6px rgba(0, 0, 0, 0.6);
+	font-family: var(--plus-main);
+	font-size: 17px;
+	line-height: 1;
+	color: #fff6e6;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+	rotate: -5deg;
+}
+
+.plus-dp-tier {
+	margin-bottom: 4px;
+}
+
+/* 右下竖排勾玉（5 体力以内） */
+.plus-dp-hp-stack.gems {
+	flex-direction: column-reverse !important;
+	gap: 3px !important;
+}
+
+.plus-dp-hp-stack.gems .plus-gem {
+	width: 15px !important;
+	height: 16px !important;
+	margin: 0 !important;
+}
+
+.plus-dp-card-hp {
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(20, 12, 7, 0.82), rgba(12, 7, 4, 0.86)) padding-box,
+		linear-gradient(180deg, rgba(240, 206, 136, 0.85), rgba(120, 80, 30, 0.5)) border-box !important;
+}
+
+/* 品质徽记：背后一枚随品质着色的光座，缓慢明灭 */
+.plus-dp-card-rarity::before {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 96px;
+	height: 60px;
+	translate: -50% -50%;
+	z-index: -1;
+	border-radius: 50%;
+	background: radial-gradient(ellipse, rgba(255, 210, 110, 0.55), transparent 70%);
+	animation: plus-badge-glow 3.2s ease-in-out infinite;
+}
+
+.plus-dp-card-rarity[data-rarity="epic"]::before {
+	background: radial-gradient(ellipse, rgba(200, 140, 255, 0.55), transparent 70%);
+}
+
+.plus-dp-card-rarity[data-rarity="rare"]::before {
+	background: radial-gradient(ellipse, rgba(120, 220, 230, 0.5), transparent 70%);
+}
+
+.plus-dp-card-rarity[data-rarity="common"]::before,
+.plus-dp-card-rarity[data-rarity="junk"]::before {
+	background: radial-gradient(ellipse, rgba(200, 160, 110, 0.4), transparent 70%);
+}
+
+@keyframes plus-badge-glow {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+.plus-dp-card-rarity {
+	isolation: isolate;
+}
+
+/* 详情页右侧信息板：顶角回纹 */
+.plus-panel-codex .plus-dp-sheet {
+	background:
+		var(--plus-orn-tl) left 4px top 4px / 18px 18px no-repeat,
+		var(--plus-orn-tr) right 4px top 4px / 18px 18px no-repeat,
+		var(--plus-orn-bl) left 4px bottom 4px / 18px 18px no-repeat,
+		var(--plus-orn-br) right 4px bottom 4px / 18px 18px no-repeat,
+		linear-gradient(180deg, rgba(66, 46, 29, 0.78), rgba(48, 33, 21, 0.84)) !important;
+	border-color: rgba(176, 132, 74, 0.6) !important;
+}
+
+/* 2.6 技能类型彩色胶囊（图鉴详情与选将卷轴共用）：锁定 / 限定 / 觉醒 / 转换 / 使命 / 主公 / 领域 */
+.plus-skill-tag {
+	display: inline-flex;
+	align-items: center;
+	height: 19px;
+	padding: 0 9px !important;
+	border-radius: 10px !important;
+	border: 1px solid rgba(255, 255, 255, 0.35) !important;
+	font-family: var(--plus-main) !important;
+	font-size: 12.5px !important;
+	line-height: 1 !important;
+	letter-spacing: 1px;
+	font-weight: 600;
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.32),
+		inset 0 -1px 2px rgba(0, 0, 0, 0.3),
+		0 1px 3px rgba(0, 0, 0, 0.4);
+	white-space: nowrap;
+}
+
+.plus-skill-tag.plus-kw-lock {
+	color: #e4efff !important;
+	border-color: #8fb0dc !important;
+	background: linear-gradient(180deg, #4b6c98, #24395a) !important;
+}
+
+.plus-skill-tag.plus-kw-limit {
+	color: #fff0dc !important;
+	border-color: #f4ae90 !important;
+	background: linear-gradient(180deg, #d24a32, #82200f) !important;
+}
+
+.plus-skill-tag.plus-kw-awaken {
+	color: #f8ecff !important;
+	border-color: #d8b0ff !important;
+	background: linear-gradient(180deg, #9558c8, #4c2272) !important;
+}
+
+.plus-skill-tag.plus-kw-switch {
+	color: #ecfff8 !important;
+	border-color: #98e6cc !important;
+	background: linear-gradient(90deg, #2c8a70 0%, #2c8a70 50%, #5e2e86 50%, #5e2e86 100%) !important;
+}
+
+.plus-skill-tag.plus-kw-duty {
+	color: #fff2e0 !important;
+	border-color: #f6c690 !important;
+	background: linear-gradient(180deg, #d08434, #7e4612) !important;
+}
+
+.plus-skill-tag.plus-kw-lord {
+	color: #3d1d04 !important;
+	border-color: #fff0b8 !important;
+	background: linear-gradient(180deg, #fbe39a, #d6a03a 60%, #b07a1e) !important;
+	text-shadow: 0 1px 0 rgba(255, 250, 220, 0.6) !important;
+}
+
+.plus-skill-tag.plus-kw-domain {
+	color: #ffe8ee !important;
+	border-color: #ff9ab4 !important;
+	background: linear-gradient(180deg, #a8243e, #4e0a1c) !important;
+}
+
+/* 2.7 配音：小喇叭播放时外圈涟漪；配音页台词条播放时金框 + 跳动声纹 */
+.plus-voice::before {
+	content: "";
+	position: absolute;
+	inset: -2px;
+	border-radius: 50%;
+	pointer-events: none;
+	box-shadow: 0 0 0 1.5px rgba(255, 220, 140, 0.9);
+	opacity: 0;
+	transform: scale(0.6);
+}
+
+.plus-voice.playing {
+	opacity: 1;
+	background-color: rgba(255, 214, 120, 0.22);
+}
+
+.plus-voice.playing::before {
+	animation: plus-ripple 1s ease-out infinite;
+}
+
+@keyframes plus-ripple {
+	0% {
+		opacity: 0.9;
+		transform: scale(0.6);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.5);
+	}
+}
+
+.plus-dp-voice-row {
+	position: relative;
+	overflow: hidden;
+}
+
+.plus-dp-voice-row::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: linear-gradient(180deg, #fff0b8, #e0a640);
+	transform: scaleY(0);
+	transition: transform 0.18s ease-out;
+}
+
+.plus-dp-voice-row.playing {
+	border-color: rgba(255, 218, 140, 0.95) !important;
+	background: linear-gradient(90deg, rgba(120, 76, 30, 0.82), rgba(60, 38, 20, 0.7)) !important;
+}
+
+.plus-dp-voice-row.playing::before {
+	transform: scaleY(1);
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-text {
+	color: #fff4d4;
+}
+
+.plus-dp-voice-icon {
+	display: inline-flex !important;
+	align-items: flex-end;
+	gap: 2px;
+	width: 20px;
+	height: 16px;
+	opacity: 0.75;
+}
+
+.plus-dp-voice-icon > i {
+	display: block;
+	width: 3px;
+	height: 100%;
+	border-radius: 1px;
+	background: linear-gradient(180deg, #fff0c0, #d8a64a);
+	transform-origin: 50% 100%;
+	transform: scaleY(0.45);
+}
+
+.plus-dp-voice-icon > i:nth-child(2) {
+	transform: scaleY(0.75);
+}
+
+.plus-dp-voice-icon > i:nth-child(3) {
+	transform: scaleY(0.55);
+}
+
+.plus-dp-voice-icon > i:nth-child(4) {
+	transform: scaleY(0.9);
+}
+
+.plus-dp-voice-row:hover .plus-dp-voice-icon {
+	opacity: 1;
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-icon {
+	opacity: 1;
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-icon > i {
+	animation: plus-eq 0.7s ease-in-out infinite alternate;
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-icon > i:nth-child(2) {
+	animation-delay: -0.35s;
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-icon > i:nth-child(3) {
+	animation-delay: -0.2s;
+}
+
+.plus-dp-voice-row.playing .plus-dp-voice-icon > i:nth-child(4) {
+	animation-delay: -0.5s;
+}
+
+@keyframes plus-eq {
+	from {
+		transform: scaleY(0.25);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+/* ===================== 3. 选将舞台 & 斗地主叫分 ===================== */
+
+/* 3.1 选将窗 / 选势力窗 / 右侧卷轴：回纹四角 + 内金线 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-choose-dialog,
+body.dui-plus-choose #arena.decadeUI > .dialog.plus-group-dialog.plus-group-dialog {
+	background:
+		var(--plus-orn-tl) left 7px top 7px / 30px 30px no-repeat,
+		var(--plus-orn-tr) right 7px top 7px / 30px 30px no-repeat,
+		var(--plus-orn-bl) left 7px bottom 7px / 30px 30px no-repeat,
+		var(--plus-orn-br) right 7px bottom 7px / 30px 30px no-repeat,
+		radial-gradient(ellipse 80% 55% at 50% 10%, rgba(255, 232, 184, 0.08), transparent 65%),
+		linear-gradient(180deg, rgba(58, 42, 28, 0.96) 0%, rgba(42, 30, 20, 0.97) 100%) !important;
+	box-shadow:
+		inset 0 0 0 4px rgba(24, 14, 8, 0.55),
+		inset 0 0 0 5px rgba(226, 190, 124, 0.32),
+		0 0 0 1px rgba(18, 10, 5, 0.9),
+		0 22px 54px rgba(0, 0, 0, 0.68),
+		0 0 0 200vmax rgba(10, 6, 3, 0.62) !important;
+}
+
+.plus-choose-scroll {
+	background:
+		var(--plus-orn-tl) left 5px top 5px / 22px 22px no-repeat,
+		var(--plus-orn-tr) right 5px top 5px / 22px 22px no-repeat,
+		var(--plus-orn-bl) left 5px bottom 5px / 22px 22px no-repeat,
+		var(--plus-orn-br) right 5px bottom 5px / 22px 22px no-repeat,
+		linear-gradient(180deg, rgba(56, 40, 26, 0.96), rgba(36, 24, 15, 0.98)) !important;
+	box-shadow:
+		inset 0 0 0 3px rgba(24, 14, 8, 0.5),
+		inset 0 0 0 4px rgba(226, 190, 124, 0.26),
+		0 18px 46px rgba(0, 0, 0, 0.62) !important;
+}
+
+/* 卷轴抬头：深色横幅 + 底部金线 */
+.plus-choose-scroll .plus-choose-head {
+	padding-bottom: 6px;
+	background: linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.7) 20%, rgba(236, 196, 120, 0.7) 80%, transparent) left bottom / 100% 1px no-repeat;
+}
+
+/* 3.2 顶部龙纹标题栏：主标题压一条深红金线横幅，分节小标题只留细金线 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption:not(.add-setting) {
+	padding: 3px 0 !important;
+	background:
+		linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.85) 22%, rgba(236, 196, 120, 0.85) 78%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.6) 22%, rgba(236, 196, 120, 0.6) 78%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(120, 34, 18, 0.7) 22%, rgba(150, 46, 24, 0.82) 50%, rgba(120, 34, 18, 0.7) 78%, transparent) !important;
+	color: #ffe6a6 !important;
+	text-shadow:
+		0 2px 0 #4a1806,
+		0 0 10px rgba(255, 190, 80, 0.45) !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption.add-setting {
+	background: linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.45) 30%, rgba(236, 196, 120, 0.45) 70%, transparent) bottom / 100% 1px no-repeat !important;
+}
+
+/* 3.3 候选将：按稀有度发光，悬停上浮，选中鎏金双框 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character {
+	transition:
+		translate 0.16s ease-out,
+		opacity 0.2s !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="legend"] {
+	box-shadow:
+		0 0 0 1px rgba(255, 220, 130, 0.85),
+		0 0 12px rgba(255, 196, 80, 0.5);
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="epic"] {
+	box-shadow:
+		0 0 0 1px rgba(226, 190, 255, 0.8),
+		0 0 12px rgba(180, 110, 255, 0.42);
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="rare"] {
+	box-shadow:
+		0 0 0 1px rgba(160, 226, 230, 0.75),
+		0 0 10px rgba(110, 200, 220, 0.35);
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character:hover {
+	translate: 0 -3px;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.selected {
+	translate: 0 -5px;
+	box-shadow:
+		0 0 0 2px #fff0b8,
+		0 0 0 4px rgba(150, 90, 20, 0.9),
+		0 0 0 5px rgba(255, 220, 140, 0.7),
+		0 0 20px rgba(255, 200, 80, 0.75),
+		0 10px 18px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 3.4 选择身份 / 选择座位：漆木小匾，金属细边，选中鎏金 */
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode {
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.12), transparent 45%) padding-box,
+		linear-gradient(180deg, rgba(78, 56, 36, 0.94), rgba(44, 30, 19, 0.96)) padding-box,
+		linear-gradient(180deg, rgba(236, 202, 136, 0.8), rgba(120, 84, 40, 0.6) 50%, rgba(236, 202, 136, 0.6)) border-box !important;
+	transition:
+		translate 0.12s ease-out,
+		color 0.12s !important;
+}
+
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode:hover {
+	translate: 0 -1px;
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.18), transparent 45%) padding-box,
+		linear-gradient(180deg, rgba(118, 84, 48, 0.96), rgba(74, 50, 26, 0.97)) padding-box,
+		linear-gradient(180deg, #fff0c0, #b8843a 50%, #f0d08a) border-box !important;
+}
+
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode.bluebg,
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode.selected {
+	background:
+		linear-gradient(180deg, rgba(255, 253, 238, 0.6), transparent 48%) padding-box,
+		linear-gradient(180deg, #fae5ae 0%, #e0b056 54%, #c2882e 100%) padding-box,
+		linear-gradient(180deg, #fff6d0, #9a6420 50%, #fff0c0) border-box !important;
+}
+
+/* 3.5 斗地主「选将框与底牌」：同窗带一整手牌时加宽并缩小牌面，17 张牌两行放下不裁切 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-cards]:not(.fullwidth) {
+	width: min(760px, calc(100% - 316px)) !important;
+	min-width: 0 !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-cards] .buttons > .card.button {
+	zoom: 0.6;
+	margin: 4px 5px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-cards="few"] .buttons > .card.button {
+	zoom: 0.68;
+}
+
+/* 3.6 斗地主叫分倍率牌匾：六角牌匾按倍率分档（不叫古铜 / 一倍鎏金 / 两倍赤金 / 三倍朱漆金边） */
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid {
+	box-shadow: none !important;
+	border-radius: 0 !important;
+	background: none !important;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid] {
+	--bid-edge: #7a4a1c;
+	--bid-face: linear-gradient(180deg, #fbe3a6 0%, #e6b45c 50%, #d39a3e 51%, #ecbf6a 100%);
+	--bid-ink: #4a1c04;
+	position: relative !important;
+	isolation: isolate;
+	width: auto !important;
+	min-width: 132px !important;
+	height: 48px !important;
+	margin: 0 8px !important;
+	padding: 0 26px !important;
+	box-sizing: border-box !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background-image: none !important;
+	background-color: var(--bid-edge) !important;
+	clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%);
+	box-shadow: none !important;
+	font-family: var(--plus-main) !important;
+	font-size: 23px !important;
+	line-height: 48px !important;
+	letter-spacing: 3px !important;
+	text-indent: 3px;
+	color: var(--bid-ink) !important;
+	-webkit-text-stroke: 0 !important;
+	text-shadow: 0 1px 0 rgba(255, 248, 224, 0.6) !important;
+	white-space: nowrap;
+	filter: none !important;
+	cursor: pointer;
+	transition: scale 0.08s !important;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid]::before {
+	content: "";
+	position: absolute;
+	inset: 2.5px;
+	z-index: -1;
+	clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+	background: linear-gradient(180deg, rgba(255, 255, 245, 0.5) 0, rgba(255, 255, 245, 0) 44%), var(--bid-face);
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid]::after {
+	content: "";
+	position: absolute;
+	inset: 6px 9px;
+	z-index: -1;
+	pointer-events: none;
+	background: var(--plus-hex-line) center / 100% 100% no-repeat;
+	opacity: 0.8;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid="0"] {
+	--bid-edge: #4e3a2a;
+	--bid-face: linear-gradient(180deg, #d8c6aa 0%, #b8a184 50%, #a89074 51%, #c2ad90 100%);
+	--bid-ink: #3a2814;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid="2"] {
+	--bid-edge: #8a3a10;
+	--bid-face: linear-gradient(180deg, #ffd9a0 0%, #f0a24c 50%, #e08a34 51%, #f4ae5e 100%);
+	--bid-ink: #4a1404;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid="3"] {
+	--bid-edge: #f0c870;
+	--bid-face: linear-gradient(180deg, #d8432c 0%, #a8220f 50%, #8e1808 51%, #b42a14 100%);
+	--bid-ink: #ffe6a8;
+	text-shadow:
+		0 1px 0 #4a0a02,
+		0 0 6px rgba(255, 170, 80, 0.5) !important;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid="3"]::after {
+	background: var(--plus-hex-line-light) center / 100% 100% no-repeat;
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid]:hover::before {
+	background: linear-gradient(180deg, rgba(255, 255, 250, 0.68) 0, rgba(255, 255, 250, 0) 50%), var(--bid-face);
+}
+
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div[data-plus-bid]:active {
+	scale: 0.95;
+}
+
+/* ===================== 4. 战斗牌桌 ===================== */
+
+/* 4.1 34px 顶栏：底沿回纹压边、模式名前金菱、功能胶囊金属细边 */
+.plus-hud.plus-official-topbar::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -5px;
+	height: 4px;
+	pointer-events: none;
+	background: var(--plus-meander) left top / 16px 4px repeat-x;
+	opacity: 0.35;
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.plus-official-topbar .plus-bar-mode {
+	position: relative;
+	padding-left: 16px;
+}
+
+.plus-official-topbar .plus-bar-mode::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 50%;
+	width: 8px;
+	height: 8px;
+	translate: 0 -50%;
+	rotate: 45deg;
+	background: linear-gradient(135deg, #fff0c0, #c8923a);
+	box-shadow: 0 0 6px rgba(255, 200, 100, 0.6);
+}
+
+.plus-official-topbar .plus-hud-chip {
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(62, 41, 25, 0.86), rgba(36, 24, 15, 0.9)) padding-box,
+		linear-gradient(180deg, rgba(240, 208, 140, 0.75), rgba(120, 82, 36, 0.5)) border-box !important;
+	transition:
+		translate 0.12s ease-out,
+		color 0.12s !important;
+}
+
+.plus-official-topbar .plus-hud-chip:hover {
+	translate: 0 -1px;
+	background:
+		linear-gradient(180deg, rgba(118, 78, 42, 0.92), rgba(70, 46, 24, 0.94)) padding-box,
+		linear-gradient(180deg, #fff0c4, #b8843a) border-box !important;
+}
+
+.plus-official-topbar .plus-hud-auto.on {
+	background:
+		linear-gradient(180deg, #c88a2c, #7c4d10) padding-box,
+		linear-gradient(180deg, #fff2c4, #b8843a) border-box !important;
+}
+
+.plus-official-topbar .plus-hud-lobby {
+	background:
+		linear-gradient(180deg, rgba(140, 42, 26, 0.92), rgba(92, 24, 14, 0.94)) padding-box,
+		linear-gradient(180deg, rgba(255, 190, 160, 0.8), rgba(150, 60, 40, 0.6)) border-box !important;
+}
+
+/* 折叠菜单与记牌器弹窗：回纹四角 */
+.plus-hud-menu {
+	background:
+		var(--plus-orn-tl) left 3px top 3px / 14px 14px no-repeat,
+		var(--plus-orn-tr) right 3px top 3px / 14px 14px no-repeat,
+		var(--plus-orn-bl) left 3px bottom 3px / 14px 14px no-repeat,
+		var(--plus-orn-br) right 3px bottom 3px / 14px 14px no-repeat,
+		linear-gradient(180deg, rgba(44, 29, 18, 0.97), rgba(24, 15, 9, 0.98)) !important;
+}
+
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
+	background:
+		var(--plus-orn-tl) left 4px top 4px / 20px 20px no-repeat,
+		var(--plus-orn-tr) right 4px top 4px / 20px 20px no-repeat,
+		var(--plus-orn-bl) left 4px bottom 4px / 20px 20px no-repeat,
+		var(--plus-orn-br) right 4px bottom 4px / 20px 20px no-repeat,
+		linear-gradient(180deg, rgba(58, 41, 27, 0.97), rgba(36, 24, 15, 0.98)) !important;
+	box-shadow:
+		inset 0 0 0 3px rgba(24, 14, 8, 0.5),
+		inset 0 0 0 4px rgba(226, 190, 124, 0.25),
+		0 16px 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* 4.2 技能键分类着装（data-plus-kind 由 skillDress.js 标记）
+   passive 被动：素面乌木；lock 锁定：暗青铜；active 主动：可发动时鎏金浮雕；limit 限定：朱漆金边；
+   awaken 觉醒/使命：紫檀金边；switch 转换：阳 = 青玉、阴 = 紫金，右侧小圆章标「阳 / 阴」；select 选中：内圈呼吸光框 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind] {
+	position: relative !important;
+	isolation: isolate;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="lock"] {
+	border-color: rgba(156, 168, 116, 0.78) !important;
+	background-image: linear-gradient(180deg, rgba(236, 244, 206, 0.14), transparent 45%), linear-gradient(180deg, #48513c 0%, #262c1f 100%) !important;
+	color: #dfe2c4 !important;
+	cursor: default !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="active"]:not(.usable) {
+	border-color: rgba(200, 160, 96, 0.6) !important;
+	background-image: linear-gradient(180deg, #5c4128 0%, #36240f 100%) !important;
+	color: #e6d0a6 !important;
+}
+
+/* 主动技可发动：鎏金浮雕（金面深字 + 上高光下暗沿） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="active"].usable {
+	border-color: #fff0b8 !important;
+	background-image: linear-gradient(180deg, rgba(255, 255, 240, 0.55) 0%, rgba(255, 255, 240, 0) 42%), linear-gradient(0deg, rgba(110, 60, 10, 0.4) 0%, transparent 30%), linear-gradient(180deg, #f6d888 0%, #dca848 52%, #c48a2e 53%, #e2b45a 100%) !important;
+	color: #4a1e04 !important;
+	text-shadow:
+		0 1px 0 rgba(255, 246, 214, 0.75),
+		0 -1px 0 rgba(120, 66, 10, 0.35) !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(120, 70, 16, 0.55),
+		0 0 10px rgba(255, 200, 90, 0.5),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 限定技：朱漆金边（未发动时暗漆，可发动时亮漆发光，已发动后褪色划线） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="limit"] {
+	border-color: #e2b264 !important;
+	background-image: linear-gradient(180deg, rgba(255, 220, 190, 0.22), transparent 45%), linear-gradient(180deg, #7e2414 0%, #4a0e06 100%) !important;
+	color: #ffe2c4 !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="limit"].usable {
+	border-color: #ffe0a0 !important;
+	background-image: linear-gradient(180deg, rgba(255, 228, 200, 0.4), transparent 45%), linear-gradient(180deg, #d4422a 0%, #8c1c0e 100%) !important;
+	color: #fff4dc !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 210, 150, 0.45),
+		0 0 10px rgba(240, 100, 60, 0.55),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind][data-plus-used] {
+	opacity: 0.62;
+	text-decoration: line-through;
+	text-decoration-color: rgba(255, 220, 180, 0.7);
+}
+
+/* 觉醒 / 使命：紫檀金边，觉醒后点亮 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="awaken"] {
+	border-color: #d8b26a !important;
+	background-image: linear-gradient(180deg, rgba(240, 220, 255, 0.16), transparent 45%), linear-gradient(180deg, #4e2a66 0%, #2a123a 100%) !important;
+	color: #f0e0ff !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="awaken"][data-plus-used] {
+	opacity: 1;
+	text-decoration: none;
+	border-color: #fff0c0 !important;
+	background-image: linear-gradient(180deg, rgba(255, 240, 255, 0.35), transparent 45%), linear-gradient(180deg, #9a5ccc 0%, #5a2a80 100%) !important;
+	box-shadow:
+		0 0 10px rgba(200, 140, 255, 0.55),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 转换技：阳 = 青玉，阴 = 紫金 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"] {
+	padding-right: 19px !important;
+	border-color: #9fe6cc !important;
+	background-image: linear-gradient(180deg, rgba(220, 255, 244, 0.3), transparent 45%), linear-gradient(180deg, #2f8a72 0%, #16503f 100%) !important;
+	color: #eefff8 !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"][data-plus-yy="yin"] {
+	border-color: #f0cc80 !important;
+	background-image: linear-gradient(180deg, rgba(255, 236, 255, 0.26), transparent 45%), linear-gradient(180deg, #74409a 0%, #3c1a58 100%) !important;
+	color: #fff0d6 !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"].usable {
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+		0 0 10px rgba(120, 230, 200, 0.5),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"][data-plus-yy="yin"].usable {
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 255, 255, 0.25),
+		0 0 10px rgba(220, 160, 255, 0.55),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"]::after {
+	content: "阳";
+	position: absolute;
+	right: 3px;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	translate: 0 -50%;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #fffbe8, #f2d27a 60%, #b8862a);
+	box-shadow: 0 0 0 1px rgba(60, 30, 4, 0.6);
+	font-family: var(--plus-main);
+	font-size: 10px;
+	line-height: 14px;
+	text-align: center;
+	text-indent: 0;
+	letter-spacing: 0;
+	color: #5a2a04;
+	text-shadow: none;
+	text-decoration: none;
+	pointer-events: none;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"][data-plus-yy="yin"]::after {
+	content: "阴";
+	background: radial-gradient(circle at 35% 30%, #6a5a80, #2a1a3e 70%, #120a1e);
+	box-shadow: 0 0 0 1px rgba(240, 204, 128, 0.85);
+	color: #f6dc9a;
+}
+
+/* 选中（正在发动）：金面 + 内圈呼吸光框（只动透明度） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].select {
+	border-color: #fff6cc !important;
+	background-image: linear-gradient(180deg, rgba(255, 255, 245, 0.6) 0%, rgba(255, 255, 245, 0) 45%), linear-gradient(180deg, #ffe7a0 0%, #e2ae48 52%, #cc922e 53%, #eabf62 100%) !important;
+	color: #3d1804 !important;
+	text-shadow: 0 1px 0 rgba(255, 250, 224, 0.75) !important;
+	box-shadow:
+		0 0 0 1px #fff4c2,
+		0 0 16px rgba(255, 214, 102, 0.85),
+		0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].select::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	box-shadow:
+		inset 0 0 0 1.5px #fffbe6,
+		inset 0 0 8px rgba(255, 230, 150, 0.95);
+	animation: plus-skill-breathe 1.3s ease-in-out infinite;
+}
+
+@keyframes plus-skill-breathe {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].usable:active {
+	scale: 0.95;
+}
+
+/* 4.3 「整理」与手牌数牌匾：同高 29px、同一底线、定宽 66px，成对排在技能列下方。
+   整理键挂在 body 上（十周年UI 内联定位），牌桌 #arena 左右各留 22/25px，按内联样式区分右手/左手布局分别对齐 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.handcardNumber, .handcardNumber1) {
+	width: 66px !important;
+	min-width: 66px !important;
+	padding: 0 4px !important;
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.12), transparent 45%) padding-box,
+		linear-gradient(180deg, rgba(48, 32, 20, 0.94), rgba(24, 16, 10, 0.96)) padding-box,
+		linear-gradient(180deg, rgba(240, 208, 140, 0.85), rgba(120, 82, 36, 0.55)) border-box !important;
+}
+
+body.dui-plus-theme[data-style="on"] > img[src*="uibutton/zhenglix.png"]:is([style*="305px"], [style*="367.2px"]) {
+	top: auto !important;
+	bottom: 16px !important;
+	width: 46px !important;
+	height: 29px !important;
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1px rgba(240, 208, 140, 0.75),
+		0 3px 10px rgba(0, 0, 0, 0.48);
+	cursor: pointer;
+	transition: scale 0.08s;
+}
+
+/* 右手：手牌数右缘 = 视口右 25 + 180 = 205px，整理键再往左 66 + 5px */
+body.dui-plus-theme[data-style="on"] > img[src*="uibutton/zhenglix.png"][style*="305px"] {
+	left: auto !important;
+	right: 276px !important;
+}
+
+/* 左手镜像：自己卡右侧那一列是标记（阴阳、限定等，伸到 left ≈ 178px），技能列与手牌数整体让到 left: 180..300px
+   （手牌区始于 300px），这样全局技那一行也不会压到标记；手牌数左缘 = 视口左 22 + 180 = 202px */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > :is(.skill-control, .gskill-control),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou {
+	left: 180px !important;
+	width: 120px !important;
+	max-width: 120px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 {
+	left: 180px !important;
+}
+
+body.dui-plus-theme[data-style="on"] > img[src*="uibutton/zhenglix.png"][style*="367.2px"] {
+	right: auto !important;
+	left: 273px !important;
+}
+
+body.dui-plus-theme[data-style="on"] > img[src*="uibutton/zhenglix.png"]:active {
+	scale: 0.94;
+}
+
+/* 4.4 出牌提示条：两端菱形端饰；倒计时细条：金线轨道 + 进度火头 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled {
+	background:
+		var(--plus-lozenge) left 10px center / 22px 11px no-repeat,
+		var(--plus-lozenge) right 10px center / 22px 11px no-repeat,
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 0, var(--plus-bar-fill) 36px, var(--plus-bar-fill) calc(100% - 36px), transparent 100%) !important;
+	padding: 0 48px !important;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown {
+	box-shadow:
+		0 0 0 1px rgba(236, 200, 130, 0.7),
+		0 0 0 2px rgba(20, 12, 6, 0.7),
+		0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div:first-child::after {
+	content: "";
+	position: absolute;
+	right: -1px;
+	top: -2px;
+	bottom: -2px;
+	width: 8px;
+	border-radius: 4px;
+	background: radial-gradient(ellipse at 60% 50%, #fffbe6 0%, rgba(255, 230, 160, 0.85) 40%, transparent 75%);
+	pointer-events: none;
+}
+
+/* 4.5 六角按钮（确定 / 取消 / 回合结束 / AI 代选 / 全选）：内圈雕刻线 + 上高光下暗沿的金属倒角，按下下沉 */
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div::before {
+	background-image: linear-gradient(180deg, rgba(255, 250, 236, 0.62) 0, rgba(255, 250, 236, 0) 42%), linear-gradient(0deg, rgba(110, 52, 18, 0.35) 0, transparent 24%), linear-gradient(180deg, #f3d0a2 0%, #e2a873 50%, #d39260 51%, #e8b382 100%) !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid):not(.disabled) > div:not(.disabled):hover::before {
+	background-image: linear-gradient(180deg, rgba(255, 253, 244, 0.75) 0, rgba(255, 253, 244, 0) 48%), linear-gradient(0deg, rgba(110, 52, 18, 0.3) 0, transparent 24%), linear-gradient(180deg, #f8daae 0%, #ebb682 50%, #dea06c 51%, #efbf8e 100%) !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div::after {
+	content: "";
+	position: absolute;
+	inset: 5px 8px;
+	z-index: -1;
+	pointer-events: none;
+	background: var(--plus-hex-line) center / 100% 100% no-repeat;
+	opacity: 0.7;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid):not(.disabled) > div:not(.disabled):active {
+	transform: translateY(1px) scale(0.95) !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid):not(.disabled) > div:not(.disabled):active::before {
+	background-image: linear-gradient(0deg, rgba(255, 250, 236, 0.35) 0, rgba(255, 250, 236, 0) 40%), linear-gradient(180deg, #d89a64 0%, #c88652 50%, #be7c4a 51%, #d29464 100%) !important;
+}
+
+/* 4.6 选目标：可选目标四角金色括框、已选目标朱红准星（.plus-seat-aim 由 hud.js 追加，不裁切） */
+.player > .plus-seat-aim {
+	position: absolute;
+	inset: -5px;
+	z-index: 30;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.15s;
+	background:
+		linear-gradient(#ffdd86, #ffdd86) left top / 16px 2.5px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) left top / 2.5px 16px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) right top / 16px 2.5px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) right top / 2.5px 16px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) left bottom / 16px 2.5px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) left bottom / 2.5px 16px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) right bottom / 16px 2.5px no-repeat,
+		linear-gradient(#ffdd86, #ffdd86) right bottom / 2.5px 16px no-repeat;
+}
+
+body:not(.dui-plus-hud) .player > .plus-seat-aim {
+	display: none;
+}
+
+body.dui-plus-theme #arena.selecting > .player:is(.selectable, .plus-switchable) > .plus-seat-aim {
+	opacity: 1;
+}
+
+body.dui-plus-theme #arena.selecting > .player.selected > .plus-seat-aim {
+	opacity: 1;
+	background:
+		linear-gradient(#ff6a48, #ff6a48) left top / 18px 3px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) left top / 3px 18px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) right top / 18px 3px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) right top / 3px 18px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) left bottom / 18px 3px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) left bottom / 3px 18px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) right bottom / 18px 3px no-repeat,
+		linear-gradient(#ff6a48, #ff6a48) right bottom / 3px 18px no-repeat;
+}
+
+.player > .plus-seat-aim::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	top: 44%;
+	width: 70px;
+	height: 70px;
+	translate: -50% -50%;
+	background: var(--plus-reticle) center / contain no-repeat;
+	opacity: 0;
+}
+
+body.dui-plus-theme #arena.selecting > .player.selected > .plus-seat-aim::after {
+	opacity: 0.95;
+	animation:
+		plus-aim-lock 0.28s ease-out both,
+		plus-aim-spin 7s linear infinite;
+}
+
+@keyframes plus-aim-lock {
+	from {
+		scale: 1.7;
+		opacity: 0;
+	}
+	to {
+		scale: 1;
+		opacity: 0.95;
+	}
+}
+
+@keyframes plus-aim-spin {
+	to {
+		rotate: 360deg;
+	}
+}
+
+/* 4.7 局内多选弹窗（观星 / 五谷 / 顺手 / 拆桥）：回纹四角 + 标题横幅 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog):not(.nobutton) {
+	background:
+		var(--plus-orn-tl) left 5px top 5px / 24px 24px no-repeat,
+		var(--plus-orn-tr) right 5px top 5px / 24px 24px no-repeat,
+		var(--plus-orn-bl) left 5px bottom 5px / 24px 24px no-repeat,
+		var(--plus-orn-br) right 5px bottom 5px / 24px 24px no-repeat,
+		linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 22%),
+		linear-gradient(180deg, rgba(60, 42, 27, 0.96) 0%, rgba(36, 24, 15, 0.98) 100%) !important;
+	box-shadow:
+		inset 0 0 0 4px rgba(24, 14, 8, 0.5),
+		inset 0 0 0 5px rgba(226, 190, 124, 0.28),
+		0 0 0 1px rgba(20, 11, 5, 0.9),
+		0 18px 46px rgba(0, 0, 0, 0.65) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog):not(.nobutton) .content > .caption:first-child {
+	padding: 3px 24px !important;
+	background:
+		linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.7) 22%, rgba(236, 196, 120, 0.7) 78%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(110, 34, 18, 0.55) 25%, rgba(140, 46, 24, 0.7) 50%, rgba(110, 34, 18, 0.55) 75%, transparent) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button {
+	transition:
+		translate 0.14s ease-out,
+		opacity 0.2s !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selectable:hover {
+	translate: 0 -4px;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selected {
+	translate: 0 -6px;
+	box-shadow:
+		0 0 0 2px #ffe08a,
+		0 0 16px rgba(255, 200, 80, 0.75) !important;
+}
+
+/* ===================== 5. 结算大屏 ===================== */
+
+/* 5.1 战印：落印瞬间一圈冲击金环 + 右下朱红小印 */
+.plus-result-burst {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 100%;
+	height: 100%;
+	translate: -50% -50%;
+	border-radius: 12px;
+	border: 3px solid rgba(255, 196, 96, 0.95);
+	box-shadow: 0 0 24px rgba(255, 160, 60, 0.7);
+	pointer-events: none;
+	opacity: 0;
+	animation: plus-res-burst 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 0.5s both;
+}
+
+.plus-result.lose .plus-result-burst {
+	border-color: rgba(176, 190, 214, 0.8);
+	box-shadow: 0 0 20px rgba(150, 170, 200, 0.45);
+}
+
+@keyframes plus-res-burst {
+	0% {
+		opacity: 0.95;
+		transform: scale(0.82);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.45, 1.9);
+	}
+}
+
+.plus-result-stamp {
+	position: absolute;
+	right: -30px;
+	bottom: -10px;
+	width: 50px;
+	height: 50px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 5px 7px 4px 6px;
+	background:
+		radial-gradient(circle at 25% 30%, rgba(255, 210, 190, 0.2) 0 1px, transparent 1.5px) 0 0 / 5px 5px,
+		linear-gradient(160deg, #d63a2a, #a41c12 60%, #861208);
+	box-shadow:
+		inset 0 0 0 2px rgba(255, 236, 224, 0.92),
+		inset 0 0 0 4px #a41c12,
+		inset 0 0 0 5px rgba(255, 236, 224, 0.55),
+		0 4px 10px rgba(0, 0, 0, 0.55);
+	font-family: var(--plus-main);
+	font-size: 30px;
+	font-weight: normal;
+	line-height: 1;
+	color: #fff4ea;
+	rotate: -10deg;
+	animation: plus-res-stamp 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2) 1s both;
+}
+
+.plus-result.lose .plus-result-stamp {
+	background: linear-gradient(160deg, #5a6476, #343c4a 60%, #222832);
+	box-shadow:
+		inset 0 0 0 2px rgba(220, 228, 240, 0.85),
+		inset 0 0 0 4px #343c4a,
+		0 4px 10px rgba(0, 0, 0, 0.55);
+	color: #e8eef6;
+}
+
+.plus-result.tie .plus-result-stamp {
+	background: linear-gradient(160deg, #c08a2c, #8a5a12);
+}
+
+@keyframes plus-res-stamp {
+	0% {
+		opacity: 0;
+		transform: scale(2.6);
+	}
+	70% {
+		opacity: 1;
+		transform: scale(0.92);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* 5.2 战绩表：表头横幅、逐行入场、斑马纹、伤害与击杀高亮；八人局自动收紧不裁切 */
+.plus-res-table {
+	max-height: min(440px, calc(100vh - 286px)) !important;
+	border: 1px solid transparent !important;
+	background:
+		linear-gradient(180deg, rgba(14, 9, 6, 0.82), rgba(8, 5, 3, 0.86)) padding-box,
+		linear-gradient(180deg, rgba(240, 206, 136, 0.8), rgba(130, 88, 36, 0.45) 50%, rgba(240, 206, 136, 0.6)) border-box !important;
+	scrollbar-width: thin;
+	scrollbar-color: #c9a052 rgba(18, 10, 5, 0.75);
+}
+
+.plus-res-table::-webkit-scrollbar {
+	display: block;
+	width: 6px;
+}
+
+.plus-res-table::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: #c9a052;
+}
+
+.plus-res-row.head {
+	padding-top: 6px !important;
+	padding-bottom: 6px !important;
+	background: linear-gradient(90deg, transparent, rgba(150, 90, 30, 0.35) 20%, rgba(150, 90, 30, 0.35) 80%, transparent);
+	border-bottom: 1px solid rgba(236, 196, 120, 0.5) !important;
+	letter-spacing: 2px;
+}
+
+.plus-res-row:not(.head) {
+	position: relative;
+	animation: plus-row-in 0.36s ease-out both;
+	animation-delay: calc(1s + var(--i, 0) * 70ms);
+}
+
+.plus-res-row:not(.head):nth-child(odd) {
+	background-color: rgba(255, 230, 180, 0.035);
+}
+
+@keyframes plus-row-in {
+	from {
+		opacity: 0;
+		transform: translateX(-14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.plus-res-num.hot {
+	color: #ffb35c;
+	font-weight: 700;
+}
+
+.plus-res-id {
+	color: #e8d4a8;
+}
+
+.plus-res-row.me::before,
+.plus-res-row.mvp::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 4px;
+	bottom: 4px;
+	width: 3px;
+	border-radius: 2px;
+	background: linear-gradient(180deg, #fff0b8, #d89c38);
+}
+
+.plus-res-row.mvp:not(.me)::before {
+	background: linear-gradient(180deg, #ffd27a, #b8701e);
+}
+
+.plus-res-table.mid .plus-res-row {
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+.plus-res-table.dense .plus-res-row:not(.head) {
+	padding-top: 2px;
+	padding-bottom: 2px;
+	font-size: 14.5px;
+}
+
+.plus-res-table.dense .plus-res-avatar {
+	width: 28px;
+	height: 28px;
+}
+
+.plus-res-empty {
+	padding: 40px 0;
+	text-align: center;
+	font-size: 16px;
+	letter-spacing: 2px;
+	color: rgba(240, 220, 180, 0.6);
+}
+
+/* 5.3 MVP 徽记：鎏金牌 + 周期流光 */
+.plus-mvp {
+	position: relative;
+	overflow: hidden;
+	padding: 1px 10px !important;
+	border-radius: 3px;
+	animation: none !important;
+	background: linear-gradient(180deg, rgba(255, 255, 240, 0.6), transparent 50%), linear-gradient(180deg, #fff1c2, #f2c14e 50%, #b8822a) !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(120, 70, 10, 0.6),
+		0 0 10px rgba(255, 200, 80, 0.65) !important;
+}
+
+.plus-mvp > i {
+	position: relative;
+	z-index: 1;
+	font-style: normal;
+	font-weight: 700;
+	letter-spacing: 1px;
+}
+
+.plus-mvp::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 45%;
+	background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+	transform: translateX(-130%) skewX(-18deg);
+	animation: plus-mvp-sheen 2.6s ease-in-out 1.6s infinite;
+}
+
+@keyframes plus-mvp-sheen {
+	0%,
+	55% {
+		transform: translateX(-130%) skewX(-18deg);
+	}
+	85%,
+	100% {
+		transform: translateX(330%) skewX(-18deg);
+	}
+}
+
+/* 5.4 奖励卡：金属细边；欢乐豆 / 星数增减弹出 */
+.plus-res-reward {
+	border: 1px solid transparent !important;
+	background:
+		radial-gradient(ellipse at 50% 0%, rgba(232, 194, 114, 0.2), rgba(10, 6, 4, 0.82) 70%) padding-box,
+		linear-gradient(180deg, rgba(240, 206, 136, 0.8), rgba(130, 88, 36, 0.4) 50%, rgba(240, 206, 136, 0.6)) border-box !important;
+}
+
+.plus-res-reward .plus-res-delta {
+	animation: plus-delta-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 2.1s both;
+}
+
+.plus-res-reward.duo .plus-res-delta,
+.plus-res-reward.rank .plus-res-delta {
+	animation-delay: 1.4s;
+}
+
+@keyframes plus-delta-pop {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.6);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}

@@ -40,13 +40,16 @@ const SERIES_MEDALS = [
 	{ key: "神将", glyph: "神", color: "#d4a63c", title: "神将系列" },
 ];
 
-/** 底部官方导航坞精细 SVG 图标（对照一将成名实机） */
+/** 底部官方导航坞精细 SVG 图标（官印 / 兵书 / 调弦 / 机括，双线描金，与牌匾同一套笔触） */
 const NAV_ICONS = {
-	records: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M7 17l1-9 4 3 4-3 1 9M9 6l3-3 3 3"/></svg>`,
-	codex: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.1-7 10-4-1.9-7-5.4-7-10V6l7-3z"/><path d="M9 11l3-2 3 2v3l-3 2-3-2v-3z"/></svg>`,
-	settings: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2.2" fill="currentColor"/></svg>`,
-	system: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+	records: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3.2c0 2.9-2.2 5.3-5 5.3s-5-2.4-5-5.3V4z"/><path d="M7 5.5H4.6c0 2.3 1.2 3.8 3 4.2M17 5.5h2.4c0 2.3-1.2 3.8-3 4.2"/><path d="M12 12.5v3.2M8.6 20h6.8l-.9-4.3H9.5z"/><path d="M10.4 7.2l1.6-1.4 1.6 1.4-1.6 1.6z" fill="currentColor" stroke="none"/></svg>`,
+	codex: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c2.6-1.2 5.3-1.2 8 .4 2.7-1.6 5.4-1.6 8-.4V19c-2.6-1.2-5.3-1.2-8 .4-2.7-1.6-5.4-1.6-8-.4V5.5z"/><path d="M12 5.9v13.5"/><path d="M6.4 9.2c1.4-.4 2.6-.3 3.6.2M6.4 12.4c1.4-.4 2.6-.3 3.6.2M14 9.4c1-.5 2.2-.6 3.6-.2M14 12.6c1-.5 2.2-.6 3.6-.2"/></svg>`,
+	settings: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M12 4v16M19 4v16"/><rect x="3" y="13" width="4" height="3.2" rx="0.8" fill="currentColor"/><rect x="10" y="7" width="4" height="3.2" rx="0.8" fill="currentColor"/><rect x="17" y="11" width="4" height="3.2" rx="0.8" fill="currentColor"/></svg>`,
+	system: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l1.7 2.3 2.8-.6.6 2.8 2.3 1.7-1.3 2.5 1.3 2.5-2.3 1.7-.6 2.8-2.8-.6L12 21.2l-1.7-2.3-2.8.6-.6-2.8-2.3-1.7L5.9 12 4.6 9.5l2.3-1.7.6-2.8 2.8.6z"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>`,
 };
+
+/** 看板名匾下方的朱红印章文字（两列竖排：右列系列名，左列「之印」） */
+const SEAL_WORDS = { 武庙: "武庙", 冥: "冥将", 谋: "谋将", 威: "威将", 乐: "乐将", 神将: "神将" };
 
 function renderDuoStars(duo) {
 	if (duo.unlimited) {
@@ -73,7 +76,7 @@ export function mountLobby(root, host) {
 	const lobby = h("div.plus-lobby.plus-lobby-official", { dataset: { context: host.context } });
 	const bg = h("div.plus-lobby-bg");
 	bg.style.backgroundImage = `url("${lib.assetURL}image/background/xinsha_bg.jpg")`;
-	lobby.append(bg, h("div.plus-lobby-moon"), h("div.plus-lobby-vignette"));
+	lobby.append(bg, h("div.plus-lobby-moon"), h("div.plus-lobby-beams", null, [h("i"), h("i"), h("i")]), h("div.plus-lobby-vignette"));
 	root.appendChild(lobby);
 	const particles = createParticles(lobby);
 
@@ -140,11 +143,18 @@ export function mountLobby(root, host) {
 			]),
 			h("div.plus-top-right", null, [
 				h("div.plus-beans", { title: "欢乐豆：斗地主倍率场结算" }, [h("span.plus-bean-icon", { text: "豆" }), h("span.plus-bean-num", { text: fmt(profile.beans) }), relief]),
-				h("div.plus-duo", { style: { "--tier-color": duo.color }, title: "欢乐成双排位段位", onclick: () => { activeMode = "duo"; renderRibbon(); } }, [
-					h("span.plus-duo-gem"),
-					h("span.plus-duo-name", { text: duo.name }),
-					renderDuoStars(duo),
-				]),
+				h(
+					"div.plus-duo",
+					{
+						style: { "--tier-color": duo.color },
+						title: "欢乐成双排位段位",
+						onclick: () => {
+							activeMode = "duo";
+							renderRibbon();
+						},
+					},
+					[h("span.plus-duo-gem"), h("span.plus-duo-name", { text: duo.name }), renderDuoStars(duo)]
+				),
 				h("div.plus-top-actions", null, [
 					h("button.plus-icon-btn", {
 						type: "button",
@@ -173,7 +183,9 @@ export function mountLobby(root, host) {
 		hero.dataset.group = info.group;
 		const figure = setCharacterImage(h("div.plus-hero-img"), info.id);
 		const bubble = h("div.plus-hero-bubble");
-		const seal = h("div.plus-hero-seal", null, [h("div.plus-hero-name", { text: info.name }), info.title ? h("div.plus-hero-title", { text: info.title }) : null]);
+		const stampWord = SEAL_WORDS[info.series] || "名将";
+		const stamp = h("div.plus-hero-stamp", { title: `${info.series ? `${info.series}系列` : "十周年"}珍藏` }, [h("span", { text: `${stampWord}之印` })]);
+		const seal = h("div.plus-hero-seal", null, [h("div.plus-hero-name", { text: info.name }), info.title ? h("div.plus-hero-title", { text: info.title }) : null, stamp]);
 		const tags = h("div.plus-hero-tags", null, [
 			factionEmblem(info.group, info.groupName, { size: 42 }),
 			h("div.plus-hero-plates", null, [info.series ? h("span.plus-hero-series", { text: `${info.series}系列` }) : null, rarityBadge(info.rarity, { size: 42 })]),
@@ -206,13 +218,7 @@ export function mountLobby(root, host) {
 			clearTimeout(bubbleTimer);
 			bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 4200);
 		};
-		hero.replaceChildren(
-			h("div.plus-hero-glow"),
-			h("div.plus-hero-stage", { onclick: speak, title: "点击立绘 · 聆听台词" }, [figure, h("div.plus-hero-shine")]),
-			seal,
-			tags,
-			bubble
-		);
+		hero.replaceChildren(h("div.plus-hero-glow"), h("div.plus-hero-stage", { onclick: speak, title: "点击立绘 · 聆听台词" }, [figure, h("div.plus-hero-shine")]), h("div.plus-hero-side", null, [seal, tags]), bubble);
 	};
 
 	/* ---------------- 官方标志性：横向金丝模式切换带 ---------------- */
@@ -223,6 +229,8 @@ export function mountLobby(root, host) {
 		return DDZ_STYLES.some(([id]) => id === raw) ? raw : "normal";
 	};
 	let identityPlayers = readIdentityPlayers();
+	/** 上一次画出的模式：只有真正切换模式时主牌匾才播放浮起动效，改场次/玩法不重播 */
+	let renderedMode = "";
 	let ddzStyle = readDdzStyle();
 
 	const launchMode = key => {
@@ -296,11 +304,7 @@ export function mountLobby(root, host) {
 			]);
 		} else if (activeMode === "duo") {
 			subBar = h("div.plus-ribbon-sub", null, [
-				h("div.plus-ribbon-duo-info", { style: { "--tier-color": duo.color } }, [
-					h("span.plus-duo-gem"),
-					h("b", { text: `2V2 排位 · ${duo.name}` }),
-					renderDuoStars(duo),
-				]),
+				h("div.plus-ribbon-duo-info", { style: { "--tier-color": duo.color } }, [h("span.plus-duo-gem"), h("b", { text: `2V2 排位 · ${duo.name}` }), renderDuoStars(duo)]),
 				h("button.plus-ribbon-go", {
 					type: "button",
 					text: "进入排位赛",
@@ -332,10 +336,12 @@ export function mountLobby(root, host) {
 			]);
 		}
 
+		const switched = renderedMode !== activeMode;
+		renderedMode = activeMode;
 		const modeBtn = (key, title, sub) => {
 			const isOn = activeMode === key;
 			return h(
-				`button.plus-ribbon-tab.tab-${key}${isOn ? ".on" : ""}`,
+				`button.plus-ribbon-tab.tab-${key}${isOn ? ".on" : ""}${isOn && switched ? ".switched" : ""}`,
 				{
 					type: "button",
 					onclick: () => {
@@ -348,18 +354,12 @@ export function mountLobby(root, host) {
 						renderRibbon();
 					},
 				},
-				[h("span.plus-ribbon-title", { text: title }), h("small.plus-ribbon-cap", { text: isOn ? `${sub} · 再次点击开战` : sub })]
+				[isOn ? h("span.plus-ribbon-sheen") : null, h("span.plus-ribbon-title", { text: title }), h("small.plus-ribbon-cap", { text: isOn ? `${sub} · 再次点击开战` : sub })]
 			);
 		};
 
-		modeRibbonWrap.replaceChildren(
-			subBar,
-			h("div.plus-mode-ribbon", null, [
-				modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`),
-				modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`),
-				modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争"),
-			])
-		);
+		if (switched) subBar.classList.add("switched");
+		modeRibbonWrap.replaceChildren(subBar, h("div.plus-mode-ribbon", null, [modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`), modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`), modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争")]));
 	};
 
 	/* ---------------- 底部通栏官方黑金导航坞 ---------------- */
@@ -406,8 +406,7 @@ export function mountLobby(root, host) {
 		if (panel) setBackdropPaused(true);
 	};
 
-	const navButton = (iconKey, text, onclick) =>
-		h("button.plus-nav-btn", { type: "button", onclick }, [h("span.plus-nav-glyph", { html: NAV_ICONS[iconKey] || "" }), h("span.plus-nav-text", { text })]);
+	const navButton = (iconKey, text, onclick) => h("button.plus-nav-btn", { type: "button", onclick }, [h("span.plus-nav-glyph", { html: NAV_ICONS[iconKey] || "" }), h("span.plus-nav-text", { text })]);
 
 	nav.append(
 		...[

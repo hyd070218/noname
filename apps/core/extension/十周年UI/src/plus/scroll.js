@@ -25,6 +25,35 @@ export function hpGems(info) {
 	return node;
 }
 
+let playingNode = null;
+let playingTimer = 0;
+
+/**
+ * 播放态动效：给按钮（或台词条）加 .playing，音频播完 / 出错 / 超时后撤掉；同一时间只亮一个
+ * @param {HTMLElement} node
+ * @param {HTMLAudioElement} [audio]
+ */
+export function markPlaying(node, audio) {
+	if (playingNode && playingNode !== node) playingNode.classList.remove("playing");
+	clearTimeout(playingTimer);
+	playingNode = node;
+	node.classList.remove("playing");
+	void node.offsetWidth;
+	node.classList.add("playing");
+	const stop = () => {
+		if (playingNode !== node) return;
+		node.classList.remove("playing");
+		playingNode = null;
+		clearTimeout(playingTimer);
+	};
+	if (audio && typeof audio.addEventListener === "function") {
+		audio.addEventListener("ended", stop, { once: true });
+		audio.addEventListener("error", stop, { once: true });
+	}
+	// 没拿到 audio（重复播放被本体拦下、文件缺失）时也不会一直亮着
+	playingTimer = setTimeout(stop, audio ? 9000 : 1600);
+}
+
 /**
  * 台词试听按钮（官方式小喇叭；同一技能有多句台词时右下角标序号）
  * @param {{ text?: string }} line
@@ -37,7 +66,8 @@ function voiceButton(line, index, getItem) {
 		dataset: index ? { n: index } : undefined,
 		onclick: e => {
 			e.stopPropagation();
-			playLine(line);
+			const button = e.currentTarget;
+			markPlaying(button, playLine(line));
 			playSound("tick");
 			const quote = getItem?.()?.querySelector(".plus-skill-quote");
 			if (quote && line.text) {

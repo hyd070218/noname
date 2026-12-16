@@ -22,11 +22,12 @@
 | `src/plus/emblem.js` | 新增 | 官方式势力徽记（金环 + 势力色底盘 + 书法势力字）与品质徽章（SSS/SS/S/A+/A），图鉴、大厅看板将、龙纹选将共用 |
 | `src/plus/dom.js`、`fpsMeter.js` | 新增 | 小工具（建节点、提示条、确认框、装饰用随机数）与帧率显示 |
 | `src/plus/theme.js` | 新增 | 官方牌桌风格的脚本部分：手牌提示打标记、倒计时挪进牌桌、标记重复的「结束回合」 |
+| `src/plus/skillDress.js` | 新增（第五期） | 给自己的技能按钮打上技能类型（主动/被动/锁定/限定/觉醒/转换）与转换技阴阳状态，样式按类型分别着装 |
 | `src/styles/plus-fonts/*` | 新增 | 两款 SIL OFL 开源字体的子集（思源宋体 SemiBold、马善政毛笔楷书）及许可证，说明见该目录 `README.md` |
-| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉） |
+| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修，最后加载，只做覆盖） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
-上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
+上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
 
 没有复制任何官方素材：立绘、势力书法字、品质徽章、勾玉、背景、龙纹都来自本体和十周年UI 自带的图片，其余全部是 CSS 与 Canvas 自绘，音效是代码实时合成的，字体是可商用的开源字体。对照官方版面时只把官方宣传截图（App Store、Steam、TapTap 商店页）当作本地参考，没有放进仓库。
 
@@ -103,6 +104,17 @@
 - 十周年官方体验预设（首次启用自动应用一次，之后以玩家设置为准）：幻影出牌关、暗金对话框、菜单美化、`xinsha_bg` 背景；第三期起预设版本为 2，会额外打开上面的大厅/HUD/选将/结算/音效开关，特效强度为「标准」；第四期预设版本为 3，背景改为米黄云纹桌 `ol_bg`（老玩家只在背景还是默认或 `xinsha_bg` 时替换）。
 - 界面润色（开关「十周年界面润色」）与新手向导按钮丢失的修复（本体用 `#arena.only_dialog > div:not(.dialog):not(#control)` 隐藏牌桌，十周年UI 把控制栏 id 改成了 `dui-controls`）。
 - 帧率显示（默认关）。
+
+### 7. 第五期精修（官方实机质感，样式在 `plus-refine.css`）
+
+- 主大厅：舞台三道斜光与地面暖光、立绘底部柔和融入；Canvas 微粒加一层“月华金尘”（星芒小光点，仍是同一块 Canvas）；左侧名匾改成竖排木牌 + 朱红「××之印」印章（右列读起：武庙之印）；顶栏头像、官阶、系列徽记、欢乐豆、段位、圆钮统一金属倒角描边与悬停反馈；模式切换带上下回纹压边、两端祥云卷头，鎏金六角主牌匾加内圈雕刻线、四角回纹、定时流光，切换模式时牌匾浮起落定、配置条淡入；底部导航坞换成金环圆章 + 线描矢量图标。
+- 武将图鉴：卡框按品质分色（传说鎏金、史诗紫金、稀有青金、普通古铜），悬停金边流光；系列页签做成两端卷轴；详情竖卡加四角 SVG 云纹包角、左下势力章、右下竖排勾玉（体力上限 ≤5 时），品质徽章带呼吸光；技能名后面的类型胶囊按颜色区分（锁定/限定/觉醒/转换/主公/使命/领域）；配音页点哪句，哪句就高亮、喇叭变成跳动的音柱，播完自动熄灭。
+- 选将：选将框与技能卷轴四角回纹 + 内金线，顶部“选择角色”是朱红龙纹标题栏；候选将按品质有底光，选中是金框；斗地主叫分牌匾按倍率分四档（不叫=古铜、一倍/叫地主=鎏金、两倍=赤金、三倍=朱漆金边）；智斗“你的选将框与底牌”18 张牌自动加宽缩放，一屏放下。
+- 牌桌：顶栏回纹压边；自己的技能按钮分类着装——可发动的主动技鎏金浮雕、限定技朱漆金边（已用压暗）、转换技阳面青玉/阴面紫金并带“阳/阴”小角标、锁定技暗青铜、被动技暗色，选中时外圈呼吸金光；「整理」与手牌数做成同高 29px 的一对小牌匾，排在技能列正下方（左手布局整体让到标记右侧，不压阴阳/限定标记）；提示条两端菱形端饰、倒计时细条带火头；六角按钮加内圈雕刻线与按压下沉；选目标时可选角色四角金色括框，选中角色朱红准星（旋转只动 `rotate`）；局内多选弹窗（观星/五谷/顺手/拆桥等）加四角回纹与标题条。
+- 结算：战印落下时盖一枚“胜/败/和”朱印并带一圈金色冲击波；战绩表逐行入场，8 人局自动紧凑、不再被裁；MVP 徽记流光，欢乐豆变化弹出。
+- 智斗模式的规则技 `online_juzhong` 在本体里没有中文名，提示条会显示英文 ID，`names.js` 运行时借用“聚众”补上（只补缺，不改已有翻译）。
+
+所有持续动画只动 `transform` / `opacity`（含独立的 `translate` / `rotate` / `scale`），没有 `filter` 模糊或 `drop-shadow`，不读布局；大厅面板打开时新增的光束、地面光和流光同样暂停。实测（生产包、无 GPU 的 Chromium、1280×720）：大厅 59.3 帧，8 人局出牌阶段 60 帧。
 
 ## 三、从原作者拉取更新
 

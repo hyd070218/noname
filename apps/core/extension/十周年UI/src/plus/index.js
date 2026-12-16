@@ -24,10 +24,11 @@ import { setupTheme } from "./theme.js";
 import { setupNames } from "./names.js";
 import { setupInteract } from "./interact.js";
 import { setupSeatHover } from "./seatHover.js";
+import { setupSkillDress } from "./skillDress.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine"];
 let started = false;
 
 const loadStyles = () => {
@@ -59,6 +60,7 @@ const start = () => {
 	step("系统菜单增强", setupMenuChrome);
 	step("单选直接切牌", setupInteract);
 	step("武将悬停查技", setupSeatHover);
+	step("技能键分类着装", setupSkillDress);
 	step("局内 HUD", setupHud);
 	step("龙纹选将", setupChoose);
 	step("结算大屏", setupResults);

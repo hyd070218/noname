@@ -1,13 +1,15 @@
 /**
- * @fileoverview 大厅背景微粒：暗金星火上升 + 花瓣飘落
+ * @fileoverview 大厅背景微粒：暗金星火上升 + 花瓣飘落 + 月华金尘
  * @description
  * 单个 Canvas 2D 图层，粒子贴图预先离屏绘制一次，每帧只做 drawImage（无滤镜、无布局读取）。
+ * 金尘是极小的四芒星点，集中在看板舞台与月光一侧缓慢浮游、明灭闪烁，给舞台加一层空气感。
  * 页面不可见或大厅关闭时自动停帧；设备像素比封顶 1.5，保证低端机也稳 60fps。
  */
 import { fxRandom } from "../dom.js";
 
-const EMBER_COUNT = 46;
-const PETAL_COUNT = 18;
+const EMBER_COUNT = 40;
+const PETAL_COUNT = 16;
+const DUST_COUNT = 34;
 
 function makeEmberSprite() {
 	const size = 32;
@@ -21,6 +23,31 @@ function makeEmberSprite() {
 	grad.addColorStop(1, "rgba(214,120,30,0)");
 	g.fillStyle = grad;
 	g.fillRect(0, 0, size, size);
+	return c;
+}
+
+/** 金尘：柔光圆点 + 细十字芒，像月光里浮动的金箔碎屑 */
+function makeDustSprite() {
+	const size = 24;
+	const c = document.createElement("canvas");
+	c.width = c.height = size;
+	const g = c.getContext("2d");
+	const mid = size / 2;
+	const glow = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
+	glow.addColorStop(0, "rgba(255,248,220,1)");
+	glow.addColorStop(0.18, "rgba(255,226,150,0.9)");
+	glow.addColorStop(0.45, "rgba(240,190,90,0.18)");
+	glow.addColorStop(1, "rgba(240,190,90,0)");
+	g.fillStyle = glow;
+	g.fillRect(0, 0, size, size);
+	g.strokeStyle = "rgba(255,240,200,0.55)";
+	g.lineWidth = 1;
+	g.beginPath();
+	g.moveTo(mid, 1);
+	g.lineTo(mid, size - 1);
+	g.moveTo(1, mid);
+	g.lineTo(size - 1, mid);
+	g.stroke();
 	return c;
 }
 
@@ -55,6 +82,7 @@ export function createParticles(container) {
 	container.appendChild(canvas);
 	const ctx = canvas.getContext("2d");
 	const ember = makeEmberSprite();
+	const dust = makeDustSprite();
 	const petals = [makePetalSprite(345), makePetalSprite(352), makePetalSprite(10)];
 
 	let width = 0;
@@ -96,10 +124,24 @@ export function createParticles(container) {
 		sprite: petals[Math.floor(fxRandom() * petals.length)],
 	});
 
+	// 金尘偏向画面中右（看板舞台与月亮一侧），缓慢漂浮，生命周期内淡入淡出
+	const spawnDust = initial => ({
+		kind: 2,
+		x: width * (0.3 + 0.65 * fxRandom()),
+		y: height * (0.08 + 0.72 * fxRandom()),
+		vx: rand(-6, 6),
+		vy: rand(-10, -3),
+		size: rand(3, 7.5),
+		age: initial ? rand(0, 1) : 0,
+		span: rand(5, 9),
+		twinkle: rand(0, Math.PI * 2),
+	});
+
 	const seed = () => {
 		items.length = 0;
 		for (let i = 0; i < EMBER_COUNT; i++) items.push(spawnEmber(true));
 		for (let i = 0; i < PETAL_COUNT; i++) items.push(spawnPetal(true));
+		for (let i = 0; i < DUST_COUNT; i++) items.push(spawnDust(true));
 	};
 
 	const frame = now => {
@@ -111,13 +153,28 @@ export function createParticles(container) {
 		ctx.globalCompositeOperation = "lighter";
 		for (let i = 0; i < items.length; i++) {
 			const p = items[i];
-			if (p.kind !== 0) continue;
-			p.life += dt * p.flicker;
-			p.x += (p.vx + Math.sin(p.life) * 6) * dt;
-			p.y += p.vy * dt;
-			if (p.y < -20) items[i] = spawnEmber(false);
-			ctx.globalAlpha = 0.45 + 0.4 * Math.sin(p.life) ** 2;
-			ctx.drawImage(ember, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+			if (p.kind === 0) {
+				p.life += dt * p.flicker;
+				p.x += (p.vx + Math.sin(p.life) * 6) * dt;
+				p.y += p.vy * dt;
+				if (p.y < -20) items[i] = spawnEmber(false);
+				ctx.globalAlpha = 0.45 + 0.4 * Math.sin(p.life) ** 2;
+				ctx.drawImage(ember, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+			} else if (p.kind === 2) {
+				p.age += dt / p.span;
+				if (p.age >= 1) {
+					items[i] = spawnDust(false);
+					continue;
+				}
+				p.twinkle += dt * 3.2;
+				p.x += p.vx * dt;
+				p.y += p.vy * dt;
+				// 生命周期两端淡入淡出 × 闪烁
+				const fade = Math.sin(Math.PI * p.age);
+				ctx.globalAlpha = fade * (0.35 + 0.65 * Math.abs(Math.sin(p.twinkle)));
+				const s = p.size * (0.8 + 0.25 * Math.sin(p.twinkle * 0.7));
+				ctx.drawImage(dust, p.x - s, p.y - s, s * 2, s * 2);
+			}
 		}
 		ctx.globalCompositeOperation = "source-over";
 		for (let i = 0; i < items.length; i++) {

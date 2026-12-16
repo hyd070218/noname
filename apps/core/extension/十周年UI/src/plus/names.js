@@ -88,9 +88,32 @@ function scrubUpdateHistory() {
 	}
 }
 
+/**
+ * 本体斗地主智斗模式的规则技（如 online_juzhong）只给“_juzhong”登记了中文名，
+ * 出牌提示条会直接显示英文 ID。缺名时借用同名规则技的翻译（“聚众”），只补不改。
+ */
+export function fillRuleSkillNames() {
+	const translate = lib.translate || {};
+	let filled = 0;
+	for (const id of Object.keys(lib.skill || {})) {
+		if (!id.startsWith("online_") || translate[id]) continue;
+		const base = id.slice("online_".length);
+		const name = translate[`_${base}`] || translate[base];
+		if (typeof name === "string" && name) {
+			translate[id] = name;
+			filled++;
+		}
+	}
+	return filled;
+}
+
 export function setupNames() {
 	scrubXinsha();
 	scrubUpdateHistory();
-	// 模式或扩展在开局时才登记的武将：每局开始前再清一次（很快，没有“新杀”时只是遍历一遍翻译表）
-	lib.onfree?.push?.(() => scrubXinsha());
+	fillRuleSkillNames();
+	// 模式或扩展在开局时才登记的武将与规则技：每局开始前再清一次（很快，没有“新杀”时只是遍历一遍翻译表）
+	lib.onfree?.push?.(() => {
+		scrubXinsha();
+		fillRuleSkillNames();
+	});
 }

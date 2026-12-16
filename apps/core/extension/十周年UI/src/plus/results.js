@@ -18,6 +18,9 @@ const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "�
 
 const BID_TEXT = { 一倍: 1, 两倍: 2, 二倍: 2, 三倍: 3 };
 
+/** 战印右下角的朱红小印 */
+const STAMP = { win: "胜", lose: "败", tie: "和" };
+
 function sumStat(player, key) {
 	return (player.stat || []).reduce((total, stat) => {
 		if (key === "card") return total + Object.values(stat.card || {}).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -148,13 +151,16 @@ function showScreen(resultbool, rows, result) {
 	const mode = get.mode();
 	const me = game.me;
 
-	const table = h("div.plus-res-table", null, [
+	// 行数多时（八人局）自动收紧行高，整张战绩表在 1280×720 下不出滚动、不被裁切
+	const density = rows.length > 6 ? ".dense" : rows.length > 4 ? ".mid" : "";
+	const table = h(`div.plus-res-table${density}`, { style: { "--rows": rows.length } }, [
 		h(
 			"div.plus-res-row.head",
 			null,
 			["武将", "身份", "伤害", "承伤", "击杀", "出牌", ""].map(text => h("span", { text }))
 		),
-		...rows.map(row => h(`div.plus-res-row${row.player === me ? ".me" : ""}${row.mvp ? ".mvp" : ""}`, null, [h("span.plus-res-who", null, [setCharacterImage(h("div.plus-res-avatar"), row.name), h("b", { text: get.translation(row.name) })]), h("span", { text: identityName(row.player) }), h("span", { text: row.damage }), h("span", { text: row.damaged }), h("span", { text: row.kill }), h("span", { text: row.cards }), h("span", null, row.mvp ? h("em.plus-mvp", { text: "MVP" }) : null)])),
+		...rows.map((row, i) => h(`div.plus-res-row${row.player === me ? ".me" : ""}${row.mvp ? ".mvp" : ""}`, { style: { "--i": i } }, [h("span.plus-res-who", null, [setCharacterImage(h("div.plus-res-avatar"), row.name), h("b", { text: get.translation(row.name) })]), h("span.plus-res-id", { text: identityName(row.player) }), h(`span.plus-res-num${row.damage ? ".hot" : ""}`, { text: row.damage }), h("span.plus-res-num", { text: row.damaged }), h(`span.plus-res-num${row.kill ? ".hot" : ""}`, { text: row.kill }), h("span.plus-res-num", { text: row.cards }), h("span", null, row.mvp ? h("em.plus-mvp", null, [h("i", { text: "MVP" })]) : null)])),
+		rows.length ? null : h("div.plus-res-empty", { text: "本局尚未分出座次，暂无武将战报" }),
 	]);
 
 	const achievements = result.unlocked.length
@@ -168,7 +174,7 @@ function showScreen(resultbool, rows, result) {
 	const screen = h(`div.plus-result.${state}`, null, [
 		h("div.plus-result-rays"),
 		h("div.plus-result-main", null, [
-			h("div.plus-result-seal", null, [h("span", { text: seal })]),
+			h("div.plus-result-seal", null, [h("i.plus-result-burst"), h("span", { text: seal }), h("b.plus-result-stamp", { text: STAMP[state] })]),
 			h("div.plus-result-sub", { text: `${MODE_NAMES[mode] || get.translation(mode) || ""}${me ? ` · ${get.translation(me.name1 || me.name)}${identityName(me) ? `（${identityName(me)}）` : ""}` : ""}` }),
 			h("div.plus-result-body", null, [table, h("div.plus-result-side", null, [rewardBlock(result), achievements])]),
 			h("div.plus-result-btns", null, [

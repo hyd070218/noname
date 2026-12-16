@@ -203,11 +203,7 @@ function updateAutoState() {
 function buildHud() {
 	if (hud || !ui.arena) return;
 	hud = h("div.plus-hud.plus-official-topbar", null, [
-		h("div.plus-bar-left", null, [
-			h("span.plus-bar-mode", { text: modeTitle() }),
-			h("span.plus-bar-sep", { text: "|" }),
-			h("span.plus-bar-members"),
-		]),
+		h("div.plus-bar-left", null, [h("span.plus-bar-mode", { text: modeTitle() }), h("span.plus-bar-sep", { text: "|" }), h("span.plus-bar-members")]),
 		h("div.plus-bar-right", null, [
 			h("span.plus-bar-deck", { text: "牌堆 161  ·  第1轮" }),
 			h("span.plus-bar-sep", { text: "|" }),
@@ -277,6 +273,8 @@ function decorateSeat(player) {
 	const name = player.name1 || player.name;
 	if (name) player.dataset.plusRarity = rarityOf(name);
 	if (!player.querySelector(":scope > .plus-seat-fx")) player.appendChild(h("div.plus-seat-fx"));
+	// 选目标反馈层：可选目标四角金色括框、已选目标朱红准星（不裁切，可略超出卡面）
+	if (!player.querySelector(":scope > .plus-seat-aim")) player.appendChild(h("div.plus-seat-aim"));
 }
 
 function installSeatHook() {

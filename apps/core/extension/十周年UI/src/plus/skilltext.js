@@ -31,15 +31,19 @@ const KEYWORDS = [
 const KEYWORD_RE = new RegExp(KEYWORDS.map(([word]) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
 const KEYWORD_CLASS = Object.fromEntries(KEYWORDS);
 
-/** 技能类型标签（来自技能定义） */
+/** 技能类型标签（来自技能定义；锁定技与领域按描述文字识别，与官方技能面板的彩色胶囊一致） */
 export function skillTags(skill) {
 	const info = lib.skill[skill] || {};
+	const text = plain(lib.translate[`${skill}_info`] || "");
 	const tags = [];
+	if (/^\s*锁定技/.test(text)) tags.push(["锁定技", "lock"]);
 	if (info.limited) tags.push(["限定技", "limit"]);
 	if (info.juexingji) tags.push(["觉醒技", "awaken"]);
 	if (info.zhuanhuanji) tags.push(["转换技", "switch"]);
 	if (info.dutySkill) tags.push(["使命技", "duty"]);
 	if (info.zhuSkill) tags.push(["主公技", "lord"]);
+	const domain = text.match(/领域\s*(\d+)/);
+	if (domain) tags.push([`领域${domain[1]}`, "domain"]);
 	return tags;
 }
 
@@ -110,11 +114,14 @@ export function characterLines(playerName, skills) {
 	return lines;
 }
 
-/** 播放一条台词音频 */
+/**
+ * 播放一条台词音频
+ * @returns {HTMLAudioElement|undefined} 本体返回的 audio 元素（可监听 ended 做播放态动效）
+ */
 export function playLine(line) {
 	if (!line?.file) return;
 	try {
-		game.playAudio({ path: line.file, addVideo: false });
+		return game.playAudio({ path: line.file, addVideo: false });
 	} catch (e) {
 		console.warn("[十周年UI·体验增强] 台词播放失败：", e);
 	}
