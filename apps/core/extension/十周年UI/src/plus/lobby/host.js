@@ -75,12 +75,17 @@ function wantLobby() {
 let bootCover = null;
 
 function showBootCover() {
-	if (bootCover || !document.body) return;
+	const host = document.documentElement || document.body;
+	if (bootCover || !host) return;
 	bootCover = document.createElement("div");
 	bootCover.className = "plus-boot-cover";
-	bootCover.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:100000;background:#0b0705;pointer-events:none;transition:opacity .4s ease";
-	bootCover.innerHTML = `<div class="plus-splash-bg" style="background-image:url('${lib.assetURL}image/background/xinsha_bg.jpg')"></div><div class="plus-splash-text">十周年大厅<small>宫门开启中……</small></div>`;
-	document.body.appendChild(bootCover);
+	bootCover.style.cssText =
+		"position:fixed;inset:0;width:100vw;height:100vh;z-index:100000;background:#0b0705;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;margin:0;padding:0;transform:none;opacity:1;transition:opacity .28s ease";
+	bootCover.innerHTML =
+		`<div class="plus-splash-bg" style="position:absolute;inset:-3%;width:auto;height:auto;background-size:cover;background-position:center;opacity:.55;transform:none;transition:none;background-image:url('${lib.assetURL}image/background/xinsha_bg.jpg')"></div>` +
+		`<div class="plus-splash-text" style="position:relative;z-index:1;left:auto;right:auto;top:auto;text-align:center;font-family:'FZBeiWeiKaiShu','Kaiti SC','STKaiti','KaiTi',serif;font-size:52px;line-height:1.25;letter-spacing:12px;text-indent:12px;color:#ffe08a;text-shadow:0 -1px 0 #fff6d0,0 3px 0 #8a5412,0 6px 14px rgba(0,0,0,.9);transform:none;transition:none">十周年大厅` +
+		`<small style="display:block;margin-top:12px;font-family:'FZBeiWeiKaiShu','Noto Serif SC','Songti SC',serif;font-size:16px;line-height:1.4;letter-spacing:4px;text-indent:4px;color:#e9d6aa;text-shadow:0 1px 3px #000;transform:none;transition:none">宫门开启中……</small></div>`;
+	host.appendChild(bootCover);
 	// 兜底：无论如何 20 秒后撤掉
 	setTimeout(hideBootCover, 20000);
 }
@@ -90,7 +95,8 @@ export function hideBootCover() {
 	if (!node) return;
 	bootCover = null;
 	node.classList.add("leaving");
-	setTimeout(() => node.remove(), 420);
+	node.style.opacity = "0";
+	setTimeout(() => node.remove(), 320);
 }
 
 /**

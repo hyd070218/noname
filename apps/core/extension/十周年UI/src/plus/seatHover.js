@@ -81,16 +81,48 @@ function placeCompactDialog(dialog, player) {
 	const pBottom = rect.bottom / zoom;
 	const pCenterX = (pLeft + pRight) / 2;
 
-	// 悬停预览隐藏左侧超宽重复立绘，面板紧贴武将仅 ~305×165px；主动右键保留完整立绘
-	const rawW = dialog.offsetWidth || 460;
-	const rawH = dialog.offsetHeight || 248;
-	const skinOverhang = isHover ? 0 : Math.round(210 * COMPACT_SCALE);
-	const boxW = Math.round(rawW * COMPACT_SCALE);
-	const boxH = Math.round(rawH * COMPACT_SCALE);
-	const totalW = skinOverhang + boxW;
 	const gap = 6;
 	const margin = 10;
 	const topLimit = 40;
+	let rawW = dialog.offsetWidth || 460;
+	let rawH = dialog.offsetHeight || 248;
+	let scale = COMPACT_SCALE;
+
+	// 悬停预览：取消滚动条，只保留武将技能，自适应宽高与缩放确保全部技能一次完整展示（右键固定仍保留完整信息与滚动）
+	if (isHover) {
+		dialog.classList.add("plus-hover-full-skills");
+		const rightInner = dialog.querySelector(":scope > div.right > div");
+		if (rightInner) {
+			let afterSkills = false;
+			for (const child of [...rightInner.children]) {
+				if (child.classList.contains("xcaption")) afterSkills = true;
+				if (afterSkills || child.classList.contains("underlinenode")) {
+					child.classList.add("plus-hover-hidden");
+				}
+			}
+			rightInner.querySelectorAll(".skillbutton").forEach(btn => btn.classList.add("plus-hover-hidden"));
+			const measureHeight = () => Math.max(168, Math.ceil(rightInner.scrollHeight) + 64);
+			rawH = measureHeight();
+			// 长文本多技能武将适当加宽面板，减少折行并保持字号清晰可读
+			if (rawH > 420) {
+				rawW = Math.min(580, Math.max(460, Math.round((vw - 180) / COMPACT_SCALE)));
+				dialog.style.width = `${rawW}px`;
+				rawH = measureHeight();
+			}
+			dialog.style.height = `${rawH}px`;
+			const maxBoxH = Math.max(220, vh - topLimit - margin);
+			if (rawH * scale > maxBoxH) {
+				scale = Math.max(0.46, maxBoxH / rawH);
+			}
+			dialog.style.setProperty("--plus-hover-scale", scale.toFixed(3));
+		}
+	}
+
+	// 悬停预览隐藏左侧超宽重复立绘，面板紧贴武将；主动右键保留完整立绘
+	const skinOverhang = isHover ? 0 : Math.round(210 * scale);
+	const boxW = Math.round(rawW * scale);
+	const boxH = Math.round(rawH * scale);
+	const totalW = skinOverhang + boxW;
 
 	// visualLeft 是整个可视化区域（含立绘）的左边界；dialog 自身 left = visualLeft + skinOverhang
 	let visualLeft;
@@ -99,21 +131,31 @@ function placeCompactDialog(dialog, player) {
 	const isTopRow = pTop < vh * 0.28 && pCenterX > vw * 0.2 && pCenterX < vw * 0.8;
 
 	if (isBottomSeat) {
-		// 自己座次：紧贴自己武将卡正上方，右缘与自己卡右缘齐平（左手模式左缘齐平），完全避开底部手牌区、出牌提示条与中央牌桌
-		visualLeft = pCenterX > vw * 0.5 ? pRight - totalW : pLeft;
-		top = pTop - boxH - gap;
+		// 自己座次：优先紧贴自己武将卡正上方；技能很长放不下时自动侧移到自己卡左侧，绝不遮挡自己头像或截断顶边
+		if (pTop - boxH - gap >= topLimit) {
+			visualLeft = pCenterX > vw * 0.5 ? pRight - totalW : pLeft;
+			top = pTop - boxH - gap;
+		} else {
+			visualLeft = pCenterX > vw * 0.5 ? pLeft - totalW - gap : pRight + gap;
+			top = vh - boxH - margin;
+		}
 	} else if (isTopRow) {
-		// 顶排座次：紧贴该武将正下方弹出，水平贴合该武将，极简紧凑不遮中央牌局
-		visualLeft = pCenterX - totalW / 2;
-		top = pBottom + gap;
+		// 顶排座次：优先紧贴该武将正下方；若技能极长超出底部则自动移至该武将一侧完整展示
+		if (pBottom + gap + boxH <= vh - margin) {
+			visualLeft = pCenterX - totalW / 2;
+			top = pBottom + gap;
+		} else {
+			visualLeft = pCenterX > vw * 0.5 ? pLeft - totalW - gap : pRight + gap;
+			top = pTop;
+		}
 	} else if (pCenterX > vw * 0.54) {
-		// 右侧座次：紧贴其左侧并下移避开顶排武将底角与座次号，绝不漂到牌桌正中
+		// 右侧座次：紧贴其左侧，纵向居中贴合该座次并避开顶栏/底边
 		visualLeft = pLeft - totalW - gap;
-		top = pTop + 68;
+		top = Math.round(pTop + (pBottom - pTop - boxH) / 2);
 	} else {
-		// 左侧座次：紧贴其右侧并下移避开顶排武将底角与座次号，绝不漂到牌桌正中
+		// 左侧座次：紧贴其右侧，纵向居中贴合该座次并避开顶栏/底边
 		visualLeft = pRight + gap;
-		top = pTop + 68;
+		top = Math.round(pTop + (pBottom - pTop - boxH) / 2);
 	}
 
 	visualLeft = Math.max(margin, Math.min(vw - totalW - margin, Math.round(visualLeft)));

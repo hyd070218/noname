@@ -32,27 +32,36 @@
 #splash.plus-lobby-splash.leaving {
 	opacity: 0;
 }
-/* 开屏遮罩：扩展导入时就铺上，盖到大厅出现为止（关键样式另有内联，样式表未到时也不露底） */
+/* 开屏遮罩：挂载在 documentElement 下（不受 body 的 documentZoom 缩放影响），与内联样式完全一致避免加载样式表时跳动/缩小 */
 .plus-boot-cover {
 	position: fixed !important;
-	inset: 0;
+	inset: 0 !important;
+	width: 100vw !important;
+	height: 100vh !important;
 	z-index: 100000;
+	display: flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	margin: 0 !important;
+	padding: 0 !important;
 	background: #0b0705;
 	overflow: hidden;
 	pointer-events: none;
+	transform: none !important;
 	opacity: 1;
-	transition: opacity 0.4s ease;
+	transition: opacity 0.28s ease !important;
 }
 .plus-boot-cover.leaving {
 	opacity: 0;
 }
-.plus-boot-cover > div {
-	display: block;
-	transition: none;
+.plus-boot-cover > div,
+.plus-boot-cover * {
+	transition: none !important;
+	transform: none !important;
 }
 .plus-splash-bg {
 	position: absolute !important;
-	inset: -3%;
+	inset: -3% !important;
 	width: auto !important;
 	height: auto !important;
 	background-size: cover;
@@ -60,14 +69,17 @@
 	opacity: 0.55;
 }
 .plus-splash-text {
-	position: absolute !important;
-	left: 0;
-	right: 0;
-	top: 42%;
+	position: relative !important;
+	left: auto !important;
+	right: auto !important;
+	top: auto !important;
+	z-index: 1;
 	text-align: center;
 	font-family: var(--plus-brush);
-	font-size: 54px;
+	font-size: 52px;
+	line-height: 1.25;
 	letter-spacing: 12px;
+	text-indent: 12px;
 	color: #ffe08a;
 	text-shadow:
 		0 -1px 0 #fff6d0,
@@ -76,10 +88,12 @@
 }
 .plus-splash-text small {
 	display: block;
-	margin-top: 10px;
+	margin-top: 12px;
 	font-family: var(--plus-serif);
 	font-size: 16px;
+	line-height: 1.4;
 	letter-spacing: 4px;
+	text-indent: 4px;
 	color: #e9d6aa;
 	text-shadow: 0 1px 3px #000;
 	animation: plus-glow-pulse 1.6s ease-in-out infinite;

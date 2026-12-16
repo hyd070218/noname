@@ -356,37 +356,156 @@ body.dui-plus-theme #window > .dialog.popped:not(.menu),
 		0 0 5px rgba(0, 0, 0, 0.9) !important;
 }
 
-/* ===================== 9. 手牌悬停：干脆提起、稳重落下 ===================== */
+/* ===================== 9. 手牌悬停与选牌手感：丝滑、即时、贴合十周年官方 ===================== */
 
-/* 不用任何超调回弹曲线：提起 -6px / 95ms，落下 105ms；transform 仍交给十周年UI 的手牌布局 */
+/*
+ * 纵向抬起统一交给 GPU 合成层 `translate`（默认 0 / 悬停 -10px / 选中 -22px），
+ * 水平排布交给 `transform`（150ms 丝滑过渡），杜绝按下先下沉再慢爬的割裂感。
+ */
 body.dui-plus-hud #arena .handcards > .card {
+	translate: 0 0;
 	transition-property: transform, opacity, translate !important;
-	transition-duration: 0.3s, 0.3s, 105ms !important;
-	transition-timing-function: ease, ease, cubic-bezier(0.25, 0.8, 0.3, 1) !important;
+	transition-duration: 150ms, 120ms, 105ms !important;
+	transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease-out, cubic-bezier(0.22, 1, 0.36, 1) !important;
+	backface-visibility: hidden;
+}
+
+/* 选中金框与压暗遮罩同步提速，点选 / 切牌干脆利落不拖泥带水 */
+body.dui-plus-hud #arena .handcards > .card::before {
+	transition: opacity 85ms ease-out !important;
+}
+
+body.dui-plus-hud #arena .handcards > .card > .card-mask {
+	transition: opacity 75ms ease-out !important;
+}
+
+/* 底部隐形热区垫片：卡牌上提 -10px / -22px 后仍覆盖原卡槽底边，杜绝光标停在牌底缘时反复抖动 */
+body.dui-plus-hud #arena .handcards > .card::after {
+	display: block !important;
+	content: "" !important;
+	position: absolute !important;
+	left: 0 !important;
+	right: 0 !important;
+	top: 100% !important;
+	height: 26px !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	pointer-events: auto !important;
 }
 
 @media (hover: hover) {
-	body.dui-plus-hud #arena .handcards > .card:hover {
-		translate: 0 -6px;
-		transition-duration: 0.3s, 0.3s, 95ms !important;
-		transition-timing-function: ease, ease, cubic-bezier(0.2, 0.85, 0.3, 1) !important;
+	/* 选牌阶段：仅可出 / 可切换的牌悬停柔和上提 -10px；不可出的灰暗牌稳如磐石不误抬 */
+	body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selectable:not(.selected):hover,
+	body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.plus-switchable:not(.selected):hover,
+	body.dui-plus-hud #arena:not(.selecting):not(.video) .handcards > .card:hover {
+		translate: 0 -10px;
 	}
 
-	/* 已选中的牌由十周年UI 抬起，悬停不再叠加，避免两段位移打架 */
-	body.dui-plus-hud #arena .handcards > .card.selected:hover {
-		translate: none;
+	body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card:not(.selectable):not(.selected):not(.plus-switchable):hover {
+		translate: 0 0;
+		cursor: default !important;
 	}
 }
 
-/* ===================== 10. 悬停武将框不接收鼠标 ===================== */
+/* 选中态统一抬起 -22px（无论是否悬停，按下瞬间从 -10px 连贯上提至 -22px，绝不先回落） */
+body.dui-plus-hud #arena .handcards > .card.selected,
+body.dui-plus-hud #arena .handcards > .card.selected:hover {
+	translate: 0 -22px !important;
+}
 
-/* 悬停只是“看一眼”：鼠标离开卡面立即收起，框本身不挡鼠标，需要滚动长技能请右键固定查看 */
+/* ===================== 10. 悬停武将框：取消滚动条、完整展示全部技能、不接收鼠标 ===================== */
+
+/* 悬停只是“看一眼”：鼠标离开卡面立即收起，框本身不挡鼠标，不设滚动条并自适应高度完整显示全部技能 */
 #window > .popup-container.plus-hover-intro > [class*="-character-dialog"],
 #window > .popup-container.plus-hover-intro > .character-dialog,
 #window > .popup-container.plus-hover-intro *,
 #window > .dialog.popped.plus-hover-intro-fallback,
 #window > .dialog.popped.plus-hover-intro-fallback * {
 	pointer-events: none !important;
+}
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills {
+	scale: var(--plus-hover-scale, 0.66) !important;
+	background: linear-gradient(180deg, rgba(38, 25, 16, 0.56) 0%, rgba(18, 11, 6, 0.52) 100%) !important;
+	border: 1px solid rgba(214, 174, 102, 0.54) !important;
+	border-radius: 6px !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 190, 0.16),
+		0 10px 26px rgba(0, 0, 0, 0.48) !important;
+}
+
+/* 顶部势力徽纹保持原始纵横比不拉伸，自然渐隐融入通透暗金底板 */
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > .plus-char-bg-layer {
+	height: 54px !important;
+	bottom: auto !important;
+	background-size: 460px 248px !important;
+	background-position: top left !important;
+	background-repeat: no-repeat !important;
+	opacity: 0.72 !important;
+	-webkit-mask-image: linear-gradient(to bottom, #000 0 36px, transparent 54px);
+	mask-image: linear-gradient(to bottom, #000 0 36px, transparent 54px);
+}
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right {
+	height: auto !important;
+	overflow: visible !important;
+	padding: 46px 18px 14px 22px !important;
+}
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right > div {
+	height: auto !important;
+	overflow: visible !important;
+	scrollbar-width: none !important;
+}
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right > div::-webkit-scrollbar {
+	display: none !important;
+	width: 0 !important;
+}
+
+#window > .popup-container.plus-hover-intro .plus-hover-hidden {
+	display: none !important;
+}
+
+/* ===================== 10B. 武将图鉴详情：台词字幕移出立绘脸部，停靠于「聆听台词」下方 ===================== */
+
+.plus-panel-codex .plus-dp-stage {
+	gap: 11px !important;
+	padding-bottom: 54px !important;
+}
+
+.plus-panel-codex .plus-dp-card {
+	height: 368px !important;
+}
+
+.plus-panel-codex .plus-dp-quote {
+	top: auto !important;
+	bottom: 0 !important;
+	left: 50% !important;
+	width: max-content !important;
+	max-width: 320px !important;
+	padding: 6px 14px !important;
+	border-radius: 6px !important;
+	border: 1px solid rgba(222, 182, 108, 0.7) !important;
+	background: linear-gradient(180deg, rgba(46, 28, 16, 0.94), rgba(22, 13, 7, 0.96)) !important;
+	box-shadow:
+		0 6px 18px rgba(0, 0, 0, 0.55),
+		inset 0 1px 0 rgba(255, 236, 186, 0.16) !important;
+	color: #fae7be !important;
+	font-family: var(--plus-main) !important;
+	font-size: 14px !important;
+	line-height: 1.42 !important;
+	text-align: center !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+	transform: translate(-50%, 6px) !important;
+	transition:
+		opacity 180ms ease-out,
+		transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.plus-panel-codex .plus-dp-quote.show {
+	opacity: 1 !important;
+	transform: translate(-50%, 0) !important;
 }
 
 /* ===================== 11. 五谷丰登等：已被选走 / 不可选的牌压暗 ===================== */
