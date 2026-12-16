@@ -1093,6 +1093,7 @@
 .plus-scroll-gold,
 .plus-codex-grid,
 .plus-dp-skills,
+.plus-dp-voices,
 .plus-choose-scroll,
 .plus-rec-col,
 .plus-panel-body,
@@ -1104,6 +1105,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer {
 .plus-scroll-gold::-webkit-scrollbar,
 .plus-codex-grid::-webkit-scrollbar,
 .plus-dp-skills::-webkit-scrollbar,
+.plus-dp-voices::-webkit-scrollbar,
 .plus-choose-scroll::-webkit-scrollbar,
 .plus-rec-col::-webkit-scrollbar,
 .plus-panel-body::-webkit-scrollbar,
@@ -1118,6 +1120,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar 
 .plus-scroll-gold::-webkit-scrollbar-thumb,
 .plus-codex-grid::-webkit-scrollbar-thumb,
 .plus-dp-skills::-webkit-scrollbar-thumb,
+.plus-dp-voices::-webkit-scrollbar-thumb,
 .plus-choose-scroll::-webkit-scrollbar-thumb,
 .plus-rec-col::-webkit-scrollbar-thumb,
 .plus-panel-body::-webkit-scrollbar-thumb,
@@ -1466,6 +1469,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 	align-items: center;
 	gap: 6px;
 	pointer-events: none;
+	transition: none;
 }
 .plus-toast {
 	padding: 8px 22px;

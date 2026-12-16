@@ -15,6 +15,13 @@
 /* ===================== 字体 ===================== */
 
 @font-face {
+	font-family: "PlusBeiWei";
+	src: url("plus-fonts/FZBeiWeiKai.woff2") format("woff2"), url("plus-fonts/FZBeiWeiKai.ttf") format("truetype");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
 	font-family: "PlusSerif";
 	src:
 		local("Noto Serif SC SemiBold"),
@@ -37,8 +44,9 @@
 }
 
 :root {
-	--plus-serif: "PlusSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
-	--plus-brush: "PlusBrush", "Ma Shan Zheng", "STXingkai", "STKaiti", "KaiTi", serif;
+	--plus-main: "PlusBeiWei", "PlusSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Segoe UI Symbol", serif;
+	--plus-serif: "PlusBeiWei", "PlusSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Segoe UI Symbol", serif;
+	--plus-brush: "PlusBeiWei", "PlusBrush", "Ma Shan Zheng", "STXingkai", "STKaiti", "KaiTi", serif;
 	/* 提示条与倒计时的位置：紧贴在确定/取消按钮（bottom: 20% + 40px，高 42px）上方 */
 	--plus-bar-bottom: calc(20% + 96px);
 	--plus-countdown-bottom: calc(20% + 88px);
@@ -108,9 +116,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled
 	color: #ffd36b;
 }
 
-/* 提示信息栏（技能说明）放到提示条上面一行 */
+/* 提示信息栏（技能说明）放到提示条上面一行，跟随 --plus-bar-bottom 动态让位 */
 body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip-info {
-	bottom: calc(20% + 132px) !important;
+	bottom: calc(var(--plus-bar-bottom, calc(20% + 96px)) + 36px) !important;
 	font-family: var(--plus-serif) !important;
 }
 
@@ -340,21 +348,22 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > #autonode > div:last-chil
 
 /* ===================== 按压手感 ===================== */
 
-/* 官方按钮按下有明显的“压下去”反馈；定制层自己的按钮统一补上（只动 transform） */
+/* 官方按钮按下有明显的“压下去”反馈；使用独立 scale 属性避免冲掉 translateY(-50%) / translateX(-50%) 导致按钮跳位脱靶 */
 .plus-btn:active,
 .plus-icon-btn:active,
 .plus-nav-btn:active,
 .plus-hud-chip:active,
 .plus-panel-close:active,
+.plus-panel-back:active,
 .plus-voice:active,
 .plus-relief:active,
 .plus-result-reopen:active {
-	transform: scale(0.95) !important;
+	scale: 0.95;
 	transition-duration: 0.06s !important;
 }
 
 .plus-mode-card:active {
-	transform: translateY(-6px) scale(0.985) !important;
+	scale: 0.985;
 	transition-duration: 0.08s !important;
 }
 

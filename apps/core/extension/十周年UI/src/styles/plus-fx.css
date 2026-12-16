@@ -3,8 +3,10 @@
  * 全部只动画 transform / opacity，不使用 filter。
  */
 
-/* 复位本体全局 div 规则（见 plus-lobby.css） */
+/* 复位本体全局 div 规则（见 plus-lobby.css），含根元素本身 */
 :where(.plus-banner, .plus-streak) div,
+.plus-banner,
+.plus-streak,
 .plus-float {
 	position: relative;
 	display: block;

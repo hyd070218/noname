@@ -2,7 +2,7 @@
  * @fileoverview 战绩与战功：各模式胜率、MVP、连杀、官阶进度、段位、战功徽章、最近战报
  */
 import { lib } from "noname";
-import { h, fmt } from "../dom.js";
+import { h, fmt, plain } from "../dom.js";
 import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS } from "../store.js";
 import { createPanel } from "./panel.js";
 
@@ -29,7 +29,7 @@ export function openRecords(ctx) {
 				OFFICIAL_RANKS.map((r, i) => h(`span${i <= rank.index ? ".on" : ""}`, { text: r.name }))
 			),
 		]),
-		h("div.plus-rec-stats", null, [stat("总场次", fmt(profile.games)), stat("总胜率", rate(profile.wins, profile.games), `${fmt(profile.wins)} 胜`), stat("MVP", fmt(profile.mvp)), stat("单局最多击杀", fmt(profile.bestKills)), stat("最高连胜", fmt(profile.bestWinStreak), `当前 ${profile.winStreak}`), stat("欢乐豆", fmt(profile.beans)), stat("欢乐成双", `${duo.name}`, `${duo.stars}/${duo.max} 星`), stat("累计击杀", fmt(profile.totalKills))]),
+		h("div.plus-rec-stats", null, [stat("总场次", fmt(profile.games)), stat("总胜率", rate(profile.wins, profile.games), `${fmt(profile.wins)} 胜`), stat("MVP", fmt(profile.mvp)), stat("单局最多击杀", fmt(profile.bestKills)), stat("最高连胜", fmt(profile.bestWinStreak), `当前 ${profile.winStreak}`), stat("欢乐豆", fmt(profile.beans)), stat("欢乐成双", `${duo.name}`, duo.unlimited ? `★ ×${duo.stars}` : `${duo.stars}/${duo.max} 星`), stat("累计击杀", fmt(profile.totalKills))]),
 	]);
 
 	const modes = h("table.plus-rec-table", null, [
@@ -49,7 +49,7 @@ export function openRecords(ctx) {
 		})
 	);
 
-	const history = h("div.plus-rec-history", null, profile.history.length ? profile.history.slice(0, 12).map(item => h(`div.plus-history-row.${item.win === true ? "win" : item.win === false ? "lose" : "tie"}`, null, [h("span.res", { text: item.win === true ? "胜" : item.win === false ? "负" : "平" }), h("span", { text: MODE_NAMES[item.mode] || item.mode }), h("span", { text: lib.translate[item.c] || item.c || "" }), h("span", { text: `击杀 ${item.k || 0}` }), item.mvp ? h("span.mvp", { text: "MVP" }) : h("span"), h("small", { text: new Date(item.t).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) })])) : [h("div.plus-empty", { text: "还没有战报，去大厅开一局吧" })]);
+	const history = h("div.plus-rec-history", null, profile.history.length ? profile.history.slice(0, 12).map(item => h(`div.plus-history-row.${item.win === true ? "win" : item.win === false ? "lose" : "tie"}`, null, [h("span.res", { text: item.win === true ? "胜" : item.win === false ? "负" : "平" }), h("span", { text: MODE_NAMES[item.mode] || item.mode }), h("span", { text: plain(lib.translate[item.c] || item.c || "") }), h("span", { text: `击杀 ${item.k || 0}` }), item.mvp ? h("span.mvp", { text: "MVP" }) : h("span"), h("small", { text: new Date(item.t).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) })])) : [h("div.plus-empty", { text: "还没有战报，去大厅开一局吧" })]);
 
 	const unlockedCount = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
 	panel.body.append(h("div.plus-rec-col", null, [overview, h("h3.plus-sub", { text: "各模式战绩" }), modes, h("h3.plus-sub", { text: "最近战报" }), history]), h("div.plus-rec-col", null, [h("h3.plus-sub", { text: `战功徽章 ${unlockedCount}/${ACHIEVEMENTS.length}` }), badges]));

@@ -32,8 +32,17 @@ const safe = fn => {
 
 const isPlayer = p => get.itemtype(p) === "player";
 
+/** 当对局已结束、大厅/结算大屏/系统设置/确认框处于前台时抑制特效，防止叠在弹层之上 */
+function isFxSuppressed() {
+	if (_status.over) return true;
+	if (ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) return true;
+	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-result.shown, .plus-ingame-layer, .plus-confirm-mask.show")) return true;
+	return false;
+}
+
 /* ---------------- 浮字 ---------------- */
 function floatText(player, text, kind) {
+	if (isFxSuppressed()) return;
 	const rect = rectOf(player);
 	if (!rect) return;
 	const node = h(`div.plus-float.${kind}`, { text });
@@ -57,7 +66,7 @@ function shake(strength = 6) {
 /* ---------------- 伤害：刀光 / 雷火 / 护甲碎裂 / 重击震屏 ---------------- */
 function onDamage(player, source) {
 	const L = level();
-	if (!L) return;
+	if (!L || isFxSuppressed()) return;
 	const rect = rectOf(player);
 	if (!rect) return;
 	const evt = _status.event?.name === "damage" ? _status.event : null;
@@ -80,7 +89,7 @@ function onDamage(player, source) {
 
 /** 浮字：十周年UI 已对 ≥2 点伤害与回复播放数字动画，这里只补它不显示的部分，避免重复 */
 function onDamagePop(player, num, nature) {
-	if (typeof num !== "number" || !num || !level()) return;
+	if (typeof num !== "number" || !num || !level() || isFxSuppressed()) return;
 	const decadeNumbers = lib.config.extension_十周年UI_newDecadeStyle && lib.config.extension_十周年UI_newDecadeStyle !== "off";
 	if (num < 0 && nature === "water") floatText(player, `失去 ${-num}`, "lose");
 	else if (num < 0 && (num === -1 || !decadeNumbers)) floatText(player, String(num), "damage");
@@ -104,7 +113,7 @@ let streakBusy = 0;
  */
 export function showKillStreak(source, count) {
 	const L = level();
-	if (!L || !isPlayer(source)) return;
+	if (!L || !isPlayer(source) || isFxSuppressed()) return;
 	const title = STREAK_TITLES[Math.min(count, STREAK_TITLES.length) - 1];
 	const [head, tail] = title.split("·");
 	const delay = Math.max(0, streakBusy - performance.now()) + 700;
@@ -112,6 +121,7 @@ export function showKillStreak(source, count) {
 	setTimeout(
 		() =>
 			safe(() => {
+				if (isFxSuppressed()) return;
 				const dragon = `url("${window.decadeUIPath || `${lib.assetURL}extension/十周年UI/`}image/ui/frame/long_gold1.png")`;
 				const node = h(`div.plus-streak.lv${Math.min(count, 7)}`, null, [h("div.plus-streak-ink"), h("div.plus-streak-dragon.left", { style: { backgroundImage: dragon } }), h("div.plus-streak-dragon.right", { style: { backgroundImage: dragon } }), h("div.plus-streak-who", { text: get.translation(source.name1 || source.name) }), h("div.plus-streak-head", { text: head }), h("div.plus-streak-tail", { text: tail })]);
 				document.documentElement.appendChild(node);
@@ -161,6 +171,7 @@ function bannerAllowed(player, skill) {
  * @param {string} skill
  */
 export function showBanner(player, skill) {
+	if (isFxSuppressed()) return;
 	const now = performance.now();
 	if (now < bannerUntil) return;
 	bannerUntil = now + 1500;
@@ -182,7 +193,7 @@ function onSkill(player, name, targets) {
 	const skill = Array.isArray(name) ? name[0] : name;
 	if (typeof skill !== "string") return;
 	const L = level();
-	if (!L) return;
+	if (!L || isFxSuppressed()) return;
 	if (skill.startsWith("mzy_chengpo")) {
 		const list = (Array.isArray(targets) ? targets : isPlayer(targets) ? [targets] : []).filter(isPlayer);
 		const self = rectOf(player);
@@ -199,7 +210,7 @@ function onSkill(player, name, targets) {
 /* ---------------- 无懈 / 铁索 ---------------- */
 function onUseCard(player, event) {
 	const L = level();
-	if (!L || !event?.card) return;
+	if (!L || !event?.card || isFxSuppressed()) return;
 	const name = get.name(event.card, player);
 	if (name === "wuxie") {
 		const arena = rectOf(ui.arena);
@@ -212,7 +223,7 @@ function onUseCard(player, event) {
 }
 
 function onLink(player) {
-	if (!level() || !_status.gameStarted) return;
+	if (!level() || !_status.gameStarted || isFxSuppressed()) return;
 	const rect = rectOf(player);
 	if (rect) chainLock(rect);
 	playSound("chain");

@@ -8,11 +8,19 @@ import { playSound } from "./audio.js";
 
 /** 体力勾玉 */
 export function hpGems(info) {
+	const finiteMax = Number.isFinite(info.maxHp);
+	const finiteHp = Number.isFinite(info.hp);
+	const hpText = `${finiteHp ? info.hp : "∞"}/${finiteMax ? info.maxHp : "∞"}`;
 	const gems = [];
-	const total = Math.min(info.maxHp, 8);
-	for (let i = 0; i < total; i++) gems.push(h(`i.plus-gem${i < info.hp ? "" : ".empty"}`));
-	const node = h("div.plus-hp", { title: `体力 ${info.hp}/${info.maxHp}` }, gems);
-	if (info.maxHp > 8) node.append(h("span.plus-hp-more", { text: `${info.hp}/${info.maxHp}` }));
+	if (finiteMax) {
+		const total = Math.min(Math.max(0, info.maxHp), 8);
+		const cur = finiteHp ? info.hp : total;
+		for (let i = 0; i < total; i++) gems.push(h(`i.plus-gem${i < cur ? "" : ".empty"}`));
+	} else {
+		gems.push(h("i.plus-gem"));
+	}
+	const node = h("div.plus-hp", { title: `体力 ${hpText}` }, gems);
+	if (!finiteMax || info.maxHp > 8) node.append(h("span.plus-hp-more", { text: hpText }));
 	if (info.hujia) node.append(h("span.plus-armor", { text: info.hujia, title: `护甲 ${info.hujia}` }));
 	return node;
 }

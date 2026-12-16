@@ -21,10 +21,10 @@ const isChooseDialog = dialog => {
 	return ui.arena.classList.contains("choose-character") || !game.me?.name1;
 };
 
-/** 按武将数量分档放大卡面：少则大卡，多则收小，保证一屏放得下不被裁切 */
+/** 按武将数量分档放大卡面：少则大卡，6将及以内保证单排横排不挤掉「选择身份」，多则收小 */
 function sizeTier(count) {
-	if (count <= 5) return "l";
-	if (count <= 8) return "m";
+	if (count <= 4) return "l";
+	if (count <= 6) return "m";
 	return "s";
 }
 
@@ -54,22 +54,43 @@ function placePair(dialog, scroll) {
 	if (!dialog.isConnected || !ui.arena) return;
 	const zoom = game.documentZoom || 1;
 	const arena = ui.arena.getBoundingClientRect();
+	const arenaW = arena.width / zoom;
+	const arenaH = arena.height / zoom;
+	// 非全宽选将窗按实际内容自适应撑高（上限留足顶栏与底部「确定出战」按钮区），彻底避免「选择身份 / 选择座位」被裁切
+	const contentEl = dialog.content || dialog.querySelector(".content");
+	if (!dialog.classList.contains("fullwidth") && !dialog.classList.contains("fullheight") && contentEl) {
+		const contentH = contentEl.scrollHeight || contentEl.offsetHeight || 0;
+		const maxH = Math.max(220, Math.floor(arenaH - 104));
+		if (contentH > 0) {
+			const fitH = Math.min(Math.ceil(contentH + 22), maxH);
+			if (fitH >= 160 && Math.abs(dialog.offsetHeight - fitH) > 4) {
+				dialog.style.height = `${fitH}px`;
+			}
+		}
+	}
 	const dialogW = dialog.offsetWidth;
 	const dialogH = dialog.offsetHeight;
-	const scrollW = scroll.offsetWidth || 328;
-	const shift = -Math.round((scrollW + PAIR_GAP) / 2);
+	const scrollW = scroll.offsetWidth || 308;
+	const margin = 12;
+	// 居中偏移量必须按可用宽度夹紧，避免自由选将（.fullwidth）左右溢出屏外
+	const idealShift = -Math.round((scrollW + PAIR_GAP) / 2);
+	const maxLeftShift = -Math.max(0, Math.floor((arenaW - dialogW) / 2) - margin);
+	const shift = Math.max(maxLeftShift, idealShift);
 	document.body.style.setProperty("--plus-choose-shift", `${shift}px`);
 	// 屏幕坐标 → body 坐标（本体缩放界面时 body 带 transform: scale）
 	const centerX = (arena.left + arena.width / 2) / zoom + shift;
 	const centerY = (arena.top + arena.height / 2) / zoom - CHOOSE_LIFT;
-	scroll.style.left = `${Math.round(centerX + dialogW / 2 + PAIR_GAP)}px`;
+	const maxLeft = Math.max(margin, Math.round((arena.right / zoom) - scrollW - margin));
+	const desiredLeft = Math.round(centerX + dialogW / 2 + PAIR_GAP);
+	scroll.style.left = `${Math.min(maxLeft, Math.max(margin, desiredLeft))}px`;
 	scroll.style.right = "auto";
-	scroll.style.top = `${Math.max(8, Math.round(centerY - dialogH / 2))}px`;
-	scroll.style.maxHeight = `${Math.max(180, Math.round(dialogH))}px`;
+	const top = Math.max(46, Math.round(centerY - dialogH / 2));
+	scroll.style.top = `${top}px`;
+	scroll.style.maxHeight = `${Math.max(180, Math.min(Math.round(dialogH), Math.round(arenaH - 104)))}px`;
 }
 
 /** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（与 CSS 里的 --plus-choose-lift 一致） */
-const CHOOSE_LIFT = 24;
+const CHOOSE_LIFT = 34;
 
 function attach(dialog) {
 	if (!plusOn(lib, "choose")) return;
@@ -91,7 +112,14 @@ function attach(dialog) {
 		const info = characterInfo(id);
 		if (!info) return;
 		scroll.dataset.group = info.group;
-		scroll.replaceChildren(h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), skillScroll(info, { voice: true, compact: true }));
+		scroll.replaceChildren(
+			...[
+				h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]),
+				info.title ? h("div.plus-choose-title", { text: info.title }) : null,
+				hpGems(info),
+				skillScroll(info, { voice: true, compact: true }),
+			].filter(Boolean)
+		);
 	};
 
 	const onOver = e => {
@@ -108,22 +136,35 @@ function attach(dialog) {
 	dialog.addEventListener("pointerover", onOver);
 	dialog.addEventListener("click", onClick, true);
 
-	const observer = new MutationObserver(() => tagButtons(dialog));
+	let placeRaf = 0;
+	const schedulePlace = () => {
+		if (placeRaf) return;
+		placeRaf = requestAnimationFrame(() => {
+			placeRaf = 0;
+			placePair(dialog, scroll);
+		});
+	};
+
+	const observer = new MutationObserver(() => {
+		tagButtons(dialog);
+		schedulePlace();
+	});
 	observer.observe(dialog, { childList: true, subtree: true });
 
 	// 选将窗与技能卷轴作为一组在牌桌上居中：尺寸变化时（ResizeObserver，非逐帧）重新排一次
 	const place = () => placePair(dialog, scroll);
-	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(schedulePlace) : null;
 	resizer?.observe(dialog);
-	window.addEventListener("resize", place);
-	requestAnimationFrame(place);
+	window.addEventListener("resize", schedulePlace);
+	schedulePlace();
 
 	active = {
 		dialog,
 		destroy() {
+			if (placeRaf) cancelAnimationFrame(placeRaf);
 			observer.disconnect();
 			resizer?.disconnect();
-			window.removeEventListener("resize", place);
+			window.removeEventListener("resize", schedulePlace);
 			document.body.style.removeProperty("--plus-choose-shift");
 			dialog.removeEventListener("pointerover", onOver);
 			dialog.removeEventListener("click", onClick, true);

@@ -37,6 +37,7 @@
 	background: rgba(20, 12, 6, 0.72);
 	border: 1px solid rgba(200, 160, 90, 0.6);
 	pointer-events: none;
+	transition: none;
 	z-index: 100000;
 }
 

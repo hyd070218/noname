@@ -14,7 +14,7 @@ import { applyPresets } from "./presets.js";
 import { setFpsMeterEnabled } from "./fpsMeter.js";
 import { registerRoster, getRoster } from "./roster.js";
 import { getProfile } from "./store.js";
-import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby } from "./lobby/host.js";
+import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby, hideBootCover, setupMenuChrome } from "./lobby/host.js";
 import { mountLobby } from "./lobby/lobby.js";
 import { setupHud } from "./hud.js";
 import { setupChoose } from "./choose.js";
@@ -22,10 +22,12 @@ import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
 import { setupTheme } from "./theme.js";
 import { setupNames } from "./names.js";
+import { setupInteract } from "./interact.js";
+import { setupSeatHover } from "./seatHover.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official"];
 let started = false;
 
 const loadStyles = () => {
@@ -42,7 +44,11 @@ const step = (name, fn) => {
 };
 
 const start = () => {
-	if (started || !window.decadeUI || !ui.arena) return;
+	if (started) return;
+	if (!window.decadeUI || !ui.arena) {
+		hideBootCover();
+		return;
+	}
 	started = true;
 	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
@@ -50,6 +56,9 @@ const start = () => {
 	step("预设应用", () => applyPresets());
 	step("帧率显示", () => setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true));
 	step("官方牌桌风格", setupTheme);
+	step("系统菜单增强", setupMenuChrome);
+	step("单选直接切牌", setupInteract);
+	step("武将悬停查技", setupSeatHover);
 	step("局内 HUD", setupHud);
 	step("龙纹选将", setupChoose);
 	step("结算大屏", setupResults);

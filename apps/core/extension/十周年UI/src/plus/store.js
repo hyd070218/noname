@@ -117,9 +117,11 @@ export function getOfficialRank(profile = getProfile()) {
 
 /** 欢乐成双段位 */
 export function getDuoRank(stars = getProfile().stars) {
-	const tierIndex = Math.min(Math.floor(stars / STARS_PER_TIER), DUO_TIERS.length - 1);
-	const inTier = tierIndex === DUO_TIERS.length - 1 ? stars - tierIndex * STARS_PER_TIER : stars % STARS_PER_TIER;
-	return { ...DUO_TIERS[tierIndex], tierIndex, stars: inTier, max: STARS_PER_TIER };
+	const safeStars = Math.max(0, Number(stars) || 0);
+	const tierIndex = Math.min(Math.floor(safeStars / STARS_PER_TIER), DUO_TIERS.length - 1);
+	const unlimited = tierIndex === DUO_TIERS.length - 1;
+	const inTier = unlimited ? safeStars - tierIndex * STARS_PER_TIER : safeStars % STARS_PER_TIER;
+	return { ...DUO_TIERS[tierIndex], tierIndex, stars: inTier, max: STARS_PER_TIER, unlimited };
 }
 
 /** 今日是否还能领取救济豆 */
@@ -191,7 +193,7 @@ export function recordGame(record) {
 	tryUnlock(record.kills >= 5, "kills5");
 	tryUnlock(profile.mvp >= 5, "mvp5");
 	tryUnlock(win && record.mode === "doudizhu" && record.identity === "zhu", "landlord");
-	tryUnlock(win && record.mode === "versus", "duo_win");
+	tryUnlock(win && record.mode === "versus" && record.duo === true, "duo_win");
 	tryUnlock(win && record.mode === "identity" && record.identity === "zhong", "loyal");
 	tryUnlock(profile.beans >= 100000, "rich");
 	tryUnlock(profile.games >= 100, "veteran");

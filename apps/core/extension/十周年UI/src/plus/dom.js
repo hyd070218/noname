@@ -61,8 +61,9 @@ export const plain = str => {
 
 /** 设置武将立绘背景（走本体 setBackground，自动处理皮肤、扩展武将、缺图回退） */
 export function setCharacterImage(el, name) {
-	if (typeof el.setBackground === "function") {
-		el.setBackground(name, "character");
+	const setBg = typeof el.setBackground === "function" ? el.setBackground : HTMLDivElement.prototype.setBackground;
+	if (typeof setBg === "function") {
+		setBg.call(el, name, "character");
 	} else {
 		el.style.backgroundImage = `url("${lib.assetURL}image/character/${name}.jpg")`;
 	}
@@ -95,23 +96,48 @@ export function toast(text, { type = "info", duration = 2200 } = {}) {
 	}, duration);
 }
 
+let activeConfirm = null;
+
 /**
- * 十周年风格确认框
+ * 十周年风格确认框（单实例防重、支持 Esc 与点暗底取消）
  * @param {string} text
  * @param {{ ok?: string, cancel?: string }} [labels]
  * @returns {Promise<boolean>}
  */
 export function confirmBox(text, { ok = "确定", cancel = "取消" } = {}) {
-	return new Promise(resolve => {
+	if (activeConfirm) return activeConfirm;
+	const promise = new Promise(resolve => {
+		let settled = false;
+		const onKey = e => {
+			if (e.key === "Escape") {
+				e.stopPropagation();
+				done(false);
+			}
+		};
 		const done = value => {
+			if (settled) return;
+			settled = true;
+			activeConfirm = null;
+			window.removeEventListener("keydown", onKey, true);
 			mask.classList.remove("show");
 			setTimeout(() => mask.remove(), 250);
 			resolve(value);
 		};
-		const mask = h("div.plus-confirm-mask", null, [h("div.plus-confirm", null, [h("div.plus-confirm-text", { html: text }), h("div.plus-confirm-btns", null, [h("button.plus-btn", { text: cancel, onclick: () => done(false) }), h("button.plus-btn.gold", { text: ok, onclick: () => done(true) })])])]);
+		const mask = h(
+			"div.plus-confirm-mask",
+			{
+				onclick: e => {
+					if (e.target === mask) done(false);
+				},
+			},
+			[h("div.plus-confirm", null, [h("div.plus-confirm-text", { html: text }), h("div.plus-confirm-btns", null, [h("button.plus-btn", { type: "button", text: cancel, onclick: () => done(false) }), h("button.plus-btn.gold", { type: "button", text: ok, onclick: () => done(true) })])])]
+		);
+		window.addEventListener("keydown", onKey, true);
 		document.body.appendChild(mask);
 		nextFrame(() => mask.classList.add("show"));
 	});
+	activeConfirm = promise;
+	return promise;
 }
 
 /**

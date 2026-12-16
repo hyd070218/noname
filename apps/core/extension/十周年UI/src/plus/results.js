@@ -84,6 +84,7 @@ function record(resultbool, rows) {
 		else if (resultbool === false) base.beanDelta = -amount;
 	} else if (mode === "versus" && (_status.mode || get.config("versus_mode")) === "two") {
 		base.starDelta = resultbool === true ? 1 : resultbool === false ? -1 : 0;
+		base.duo = true;
 		extra.duo = true;
 	}
 	return { ...recordGame(base), ...extra, base };
@@ -113,15 +114,29 @@ function rewardBlock(result) {
 		const before = getDuoRank(result.before.stars);
 		const after = getDuoRank(result.after.stars);
 		const delta = result.after.stars - result.before.stars;
+		const promotedTier = after.tierIndex > before.tierIndex;
+		const demotedTier = after.tierIndex < before.tierIndex;
+		const starSlots = after.unlimited ? Math.max(STARS_PER_TIER, after.stars) : STARS_PER_TIER;
 		const stars = h(
 			"div.plus-duo-stars.big",
 			null,
-			Array.from({ length: STARS_PER_TIER }, (_, i) => h(`i${i < before.stars ? ".on" : ""}`, { text: "★" }))
+			Array.from({ length: Math.min(starSlots, 8) }, (_, i) => h(`i${i < before.stars ? ".on" : ""}`, { text: "★" }))
 		);
 		setTimeout(() => {
-			stars.replaceChildren(...Array.from({ length: STARS_PER_TIER }, (_, i) => h(`i${i < after.stars ? ".on" : ""}${(delta > 0 && i === after.stars - 1) || (delta < 0 && i === after.stars) ? ".flip" : ""}`, { text: "★" })));
+			if (after.unlimited) {
+				stars.replaceChildren(h("i.on.flip", { text: "★" }), h("span.plus-duo-starnum", { text: `×${after.stars}` }));
+			} else {
+				stars.replaceChildren(
+					...Array.from({ length: STARS_PER_TIER }, (_, i) => {
+						const lit = promotedTier && after.stars === 0 ? true : i < after.stars;
+						const flip = promotedTier || (delta > 0 && i === after.stars - 1) || (delta < 0 && i === after.stars);
+						return h(`i${lit ? ".on" : ""}${flip ? ".flip" : ""}`, { text: "★" });
+					})
+				);
+			}
 		}, 1000);
-		return h(`div.plus-res-reward.duo${delta >= 0 ? ".up" : ".down"}`, { style: { "--tier-color": after.color } }, [h("div.plus-res-reward-title", { text: "欢乐成双 · 排位" }), h("div.plus-duo-big", null, [h("span.plus-duo-gem"), h("b", { text: after.name })]), stars, h("div.plus-res-delta", { text: delta > 0 ? "升星 +1" : delta < 0 ? "掉星 −1" : before.tierIndex !== after.tierIndex ? "段位变化" : "星数不变" })]);
+		const deltaLabel = promotedTier ? `晋级「${after.name}」！` : demotedTier ? `降级「${after.name}」` : delta > 0 ? "升星 +1" : delta < 0 ? "掉星 −1" : "星数不变";
+		return h(`div.plus-res-reward.duo${delta >= 0 ? ".up" : ".down"}`, { style: { "--tier-color": after.color } }, [h("div.plus-res-reward-title", { text: "欢乐成双 · 排位" }), h("div.plus-duo-big", null, [h("span.plus-duo-gem"), h("b", { text: after.name })]), stars, h("div.plus-res-delta", { text: deltaLabel })]);
 	}
 	const promoted = result.after.rank.index > result.before.rank.index;
 	return h("div.plus-res-reward.rank", { style: { "--rank-color": result.after.rank.color } }, [h("div.plus-res-reward-title", { text: "官阶" }), h("div.plus-rec-seal", { text: result.after.rank.name }), h("div.plus-res-delta", { text: promoted ? `晋升「${result.after.rank.name}」！` : result.after.rank.next ? `距「${result.after.rank.next.name}」还差 ${result.after.rank.next.wins - result.after.wins} 胜` : "已至最高官阶" })]);
@@ -139,7 +154,7 @@ function showScreen(resultbool, rows, result) {
 			null,
 			["武将", "身份", "伤害", "承伤", "击杀", "出牌", ""].map(text => h("span", { text }))
 		),
-		...rows.map(row => h(`div.plus-res-row${row.player === me ? ".me" : ""}${row.mvp ? ".mvp" : ""}`, null, [h("span.plus-res-who", null, [setCharacterImage(h("i.plus-res-avatar"), row.name), h("b", { text: get.translation(row.name) })]), h("span", { text: identityName(row.player) }), h("span", { text: row.damage }), h("span", { text: row.damaged }), h("span", { text: row.kill }), h("span", { text: row.cards }), h("span", null, row.mvp ? h("em.plus-mvp", { text: "MVP" }) : null)])),
+		...rows.map(row => h(`div.plus-res-row${row.player === me ? ".me" : ""}${row.mvp ? ".mvp" : ""}`, null, [h("span.plus-res-who", null, [setCharacterImage(h("div.plus-res-avatar"), row.name), h("b", { text: get.translation(row.name) })]), h("span", { text: identityName(row.player) }), h("span", { text: row.damage }), h("span", { text: row.damaged }), h("span", { text: row.kill }), h("span", { text: row.cards }), h("span", null, row.mvp ? h("em.plus-mvp", { text: "MVP" }) : null)])),
 	]);
 
 	const achievements = result.unlocked.length

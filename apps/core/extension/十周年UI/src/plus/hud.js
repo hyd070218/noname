@@ -1,9 +1,9 @@
 /**
- * @fileoverview 局内十周年 HUD
+ * @fileoverview 局内十周年官方风格 HUD
  * @description
- * - 本体顶栏（#system）改为透明且不可点（保留布局，弹窗仍能以原按钮定位），功能全部收进右上角暗金折叠菜单；
- * - 右上角只留：记牌器浮标、托管小标、折叠菜单、返回大厅；牌堆剩余与轮次沿用十周年UI左上角牌匾；
- * - 座次卡：每名角色挂一个只做合成动画的装饰层（势力金属边、稀有度斜扫流光），由 CSS 控制。
+ * - 对照官方《三国杀十周年》4K 实机牌桌：顶部采用通栏 32px 极细深褐状态条；
+ * - 左侧显示当前模式与在场人数，右侧集成「帮助 ?」「牌堆数 / 轮次」「记牌器」「托管」「菜单」「返回大厅」；
+ * - 本体顶栏（#system）与原版圆形按钮均收纳隐藏，绝不遮挡牌桌座次。
  */
 import { lib, game, ui, _status } from "noname";
 import { h, confirmBox } from "./dom.js";
@@ -11,11 +11,11 @@ import { playSound } from "./audio.js";
 import { backToLobby } from "./lobby/host.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
+import { getRoom } from "./store.js";
 
-/** 本体顶栏按钮的友好名称 */
 /** 本体顶栏按钮在折叠菜单里的叫法（贴近官方用词） */
 const LABELS = { "♫": "背景音乐", 选项: "游戏设置", 暂停: "暂停对局", 牌堆: "查看牌堆" };
-/** 右上角已有独立小标的按钮，菜单里不再重复 */
+/** 顶栏已有独立按钮的项，菜单里不再重复 */
 const SKIP = new Set(["托管", "记牌器"]);
 /** 偏调试的本体功能，收在菜单底部的「更多工具」小字区 */
 const TOOLS = new Set(["关闭其他扩展", "重来"]);
@@ -24,10 +24,11 @@ let hud = null;
 let menu = null;
 let autoObserver = null;
 let nativeObserver = null;
+let statusTimer = 0;
 let seatHookInstalled = false;
 let seatScaleInstalled = false;
 
-/** 十周年UI 皮肤自带的圆形「菜单」「?」按钮（直接挂在 body 下的 img），开启 HUD 时隐藏，功能并入折叠菜单 */
+/** 十周年UI 皮肤自带的圆形「菜单」「?」按钮（直接挂在 body 下的 img），开启 HUD 时隐藏 */
 const NATIVE_BUTTONS = [
 	{ key: "menu", match: /\/CD\/(new_)?button3\.png/ },
 	{ key: "help", match: /\/CD\/(new_)?wenhao\.png/ },
@@ -38,7 +39,6 @@ function nativeButton(key) {
 	return [...document.querySelectorAll("body > img")].find(img => rule.match.test(img.src));
 }
 
-/** 给原版圆形按钮打标记；十周年皮肤的「菜单」是图片 + 紧随其后的透明点击层，一并标记 */
 function markNativeButtons() {
 	for (const img of document.querySelectorAll("body > img:not(.plus-native-hidden)")) {
 		const rule = NATIVE_BUTTONS.find(item => item.match.test(img.src));
@@ -56,7 +56,6 @@ function watchNativeButtons() {
 	nativeObserver.observe(document.body, { childList: true });
 }
 
-/** 触发原版圆形按钮（它们用 onclick 绑定；十周年皮肤绑在后面的透明层上） */
 function pressNative(key) {
 	const img = nativeButton(key);
 	if (!img) return false;
@@ -66,7 +65,6 @@ function pressNative(key) {
 	return true;
 }
 
-/** 触发本体顶栏按钮（兼容触屏模式的 touchend 监听） */
 function pressSystemButton(node) {
 	if (lib.config.touchscreen) node.dispatchEvent(new Event("touchend", { bubbles: true }));
 	else node.click();
@@ -81,7 +79,7 @@ function closeMenu() {
 	menu.classList.remove("open");
 	const node = menu;
 	menu = null;
-	setTimeout(() => node.remove(), 200);
+	setTimeout(() => node.remove(), 180);
 	document.removeEventListener("pointerdown", outside, true);
 }
 
@@ -150,68 +148,121 @@ function openMenu(anchor) {
 		}),
 	]);
 	document.body.appendChild(menu);
+	const zoom = game.documentZoom || 1;
 	const rect = anchor.getBoundingClientRect();
-	menu.style.top = `${rect.bottom + 6}px`;
-	menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+	menu.style.top = `${Math.round(rect.bottom / zoom + 6)}px`;
+	menu.style.right = `${Math.max(8, Math.round((window.innerWidth - rect.right) / zoom))}px`;
 	requestAnimationFrame(() => menu?.classList.add("open"));
 	document.addEventListener("pointerdown", outside, true);
+}
+
+const CN_COUNT = { 2: "两人", 3: "三人", 4: "四人", 5: "五人", 6: "六人", 7: "七人", 8: "八人", 9: "九人", 10: "十人" };
+
+function modeTitle() {
+	const mode = lib.config.mode;
+	if (mode === "doudizhu") {
+		const room = getRoom();
+		return `斗地主 · ${room?.name || "经典场"}`;
+	}
+	if (mode === "versus") {
+		const sub = _status.mode || lib.config.mode_config?.versus?.versus_mode;
+		return sub === "two" ? "欢乐成双 · 2V2 排位" : "对决模式";
+	}
+	if (mode === "identity") {
+		const total = (game.players?.length || 0) + (game.dead?.length || 0) || Number(lib.config.mode_config?.identity?.player_number) || 8;
+		return `经典身份 · ${CN_COUNT[total] || `${total}人`}军争`;
+	}
+	return lib.translate?.[`${mode}_mode`] || "经典模式";
+}
+
+function updateStatusBar() {
+	if (!hud || document.hidden) return;
+	if (document.querySelector(".plus-lobby-overlay:not(.closing)")) return;
+	const modeEl = hud.querySelector(".plus-bar-mode");
+	const countEl = hud.querySelector(".plus-bar-members");
+	const deckEl = hud.querySelector(".plus-bar-deck");
+	const lobbyBtn = hud.querySelector(".plus-hud-lobby");
+	if (lobbyBtn) lobbyBtn.hidden = !plusOn(lib, "lobby");
+	const alive = game.players?.length || 0;
+	const total = alive + (game.dead?.length || 0);
+	if (modeEl) modeEl.textContent = modeTitle();
+	if (countEl) countEl.textContent = total ? `存活 ${alive}/${total}` : "";
+	const pile = ui.cardPile?.childElementCount ?? 0;
+	const round = game.roundNumber || 1;
+	if (deckEl) deckEl.textContent = `牌堆 ${pile}  ·  第${round}轮`;
 }
 
 function updateAutoState() {
 	if (!hud) return;
 	hud.querySelector(".plus-hud-auto")?.classList.toggle("on", !!_status.auto);
 	const chip = hud.querySelector(".plus-hud-counter");
-	// 本体在 arenaReady 里才显示记牌器按钮，比 HUD 晚一步，所以按配置判断而不是看按钮当前是否可见
 	if (chip) chip.hidden = !ui.deckMonitor || !lib.config.show_deckMonitor || !!_status.connectMode;
+	updateStatusBar();
 }
 
 function buildHud() {
 	if (hud || !ui.arena) return;
-	hud = h("div.plus-hud", null, [
-		h("button.plus-hud-chip.plus-hud-counter", {
-			title: "记牌器",
-			html: "<i>记</i>记牌器",
-			onclick: () => {
-				const counter = ui.deckMonitor || [...document.querySelectorAll("#system > div > div")].find(node => node.textContent.trim() === "记牌器");
-				if (counter) pressSystemButton(counter);
-			},
-		}),
-		h("button.plus-hud-chip.plus-hud-auto", {
-			title: "托管",
-			html: "<i>托</i>托管",
-			onclick: () => {
-				playSound("tick");
-				ui.click.auto?.();
-				setTimeout(updateAutoState, 50);
-			},
-		}),
-		h("button.plus-hud-chip.plus-hud-fold", {
-			title: "更多功能",
-			html: "<i>≡</i>菜单",
-			onclick: e => openMenu(e.currentTarget),
-		}),
-		plusOn(lib, "lobby")
-			? h("button.plus-hud-chip.plus-hud-lobby", {
-					title: "返回十周年大厅",
-					html: "<i>殿</i>返回大厅",
-					onclick: async () => {
-						playSound("tick");
-						const inGame = _status.gameStarted && !_status.over;
-						const ok = await confirmBox(inGame ? "确定离开本局，返回<b>十周年大厅</b>吗？<br><small>本局进度不会保存</small>" : "返回<b>十周年大厅</b>？");
-						if (ok) backToLobby();
-					},
-				})
-			: null,
+	hud = h("div.plus-hud.plus-official-topbar", null, [
+		h("div.plus-bar-left", null, [
+			h("span.plus-bar-mode", { text: modeTitle() }),
+			h("span.plus-bar-sep", { text: "|" }),
+			h("span.plus-bar-members"),
+		]),
+		h("div.plus-bar-right", null, [
+			h("span.plus-bar-deck", { text: "牌堆 161  ·  第1轮" }),
+			h("span.plus-bar-sep", { text: "|" }),
+			h("button.plus-hud-chip.plus-hud-counter", {
+				type: "button",
+				title: "记牌器",
+				text: "记牌器",
+				onclick: () => {
+					const counter = ui.deckMonitor || [...document.querySelectorAll("#system > div > div")].find(node => node.textContent.trim() === "记牌器");
+					if (counter) pressSystemButton(counter);
+				},
+			}),
+			h("button.plus-hud-chip.plus-hud-auto", {
+				type: "button",
+				title: "开启 / 取消托管",
+				text: "托管",
+				onclick: () => {
+					playSound("tick");
+					ui.click.auto?.();
+					setTimeout(updateAutoState, 50);
+				},
+			}),
+			h("button.plus-hud-chip.plus-hud-fold", {
+				type: "button",
+				title: "游戏菜单与设置",
+				text: "菜单 ▾",
+				onclick: e => openMenu(e.currentTarget),
+			}),
+			h("button.plus-hud-chip.plus-hud-lobby", {
+				type: "button",
+				hidden: !plusOn(lib, "lobby"),
+				title: "返回十周年大厅",
+				text: "返回大厅",
+				onclick: async () => {
+					playSound("tick");
+					const inGame = _status.gameStarted && !_status.over;
+					const ok = await confirmBox(inGame ? "确定离开本局，返回<b>十周年大厅</b>吗？<br><small>本局进度不会保存</small>" : "返回<b>十周年大厅</b>？");
+					if (ok) backToLobby();
+				},
+			}),
+		]),
 	]);
 	ui.window.appendChild(hud);
 	watchNativeButtons();
 	autoObserver = new MutationObserver(updateAutoState);
 	autoObserver.observe(ui.arena, { attributes: true, attributeFilter: ["class"] });
+	clearInterval(statusTimer);
+	statusTimer = setInterval(updateStatusBar, 900);
 	updateAutoState();
 }
 
 function destroyHud() {
 	closeMenu();
+	clearInterval(statusTimer);
+	statusTimer = 0;
 	autoObserver?.disconnect();
 	autoObserver = null;
 	nativeObserver?.disconnect();
@@ -224,7 +275,6 @@ function destroyHud() {
 function decorateSeat(player) {
 	if (!player || !player.classList?.contains("player")) return;
 	const name = player.name1 || player.name;
-	// 势力配色由 CSS 通过十周年UI自己的 .camp-wrap[data-camp] 兄弟选择器取得，换势力时自动跟随
 	if (name) player.dataset.plusRarity = rarityOf(name);
 	if (!player.querySelector(":scope > .plus-seat-fx")) player.appendChild(h("div.plus-seat-fx"));
 }
@@ -238,18 +288,12 @@ function installSeatHook() {
 }
 
 /* ---------------- 座次自适应缩放 ---------------- */
-/** 新版布局顶排相邻两座的中心距（占牌桌宽度的比例），见十周年UI decadeLayout.css */
 const TOP_SPACING = { 5: 0.3, 6: 0.22, 7: 0.168, 8: 0.14 };
-/** 顶排最左一座的中心位置（占牌桌宽度比例） */
 const TOP_FIRST = { 5: 0.35, 6: 0.28, 7: 0.248, 8: 0.22 };
-const SEAT_W = 130; // 座次卡实际宽度
-const CAMP_OUT = 19; // 左侧竖排名字/势力条伸出卡外的宽度
-const SEAT_GAP = 14; // 相邻两座之间至少留的空隙
+const SEAT_W = 130;
+const CAMP_OUT = 19;
+const SEAT_GAP = 14;
 
-/**
- * 按牌桌实际宽度算座次缩放：顶排相邻两座不重叠、最左一座不撞侧边座位。
- * 只在窗口尺寸或人数变化时读一次牌桌尺寸，不逐帧读取布局。
- */
 function updateSeatScale() {
 	const arena = ui.arena;
 	if (!arena) return;
@@ -259,7 +303,6 @@ function updateSeatScale() {
 	if (spacing && arena.dataset.layout === "nova" && document.body.classList.contains("dui-plus-hud")) {
 		const width = arena.offsetWidth;
 		const byGap = (spacing * width) / (SEAT_W + CAMP_OUT + SEAT_GAP);
-		// 侧边座位右缘 25 + 130s，顶排最左一座左缘 first·W − (65 + 19)s，两者至少隔 8px
 		const bySide = (TOP_FIRST[count] * width - 33) / (SEAT_W + SEAT_W / 2 + CAMP_OUT);
 		scale = Math.max(0.7, Math.min(1, byGap, bySide));
 	}
@@ -282,10 +325,6 @@ function installSeatScale() {
 	updateSeatScale();
 }
 
-/**
- * 开关局内 HUD
- * @param {boolean} enabled
- */
 export function setHudEnabled(enabled) {
 	document.body.classList.toggle("dui-plus-hud", enabled);
 	if (!ui.arena) return;

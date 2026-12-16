@@ -1,0 +1,2680 @@
+/**
+ * @fileoverview 十周年官方 1:1 视觉精修层（独立文件，零上游冲突）
+ * @description
+ * 全面对照《三国杀十周年》（《三国杀：一将成名》）官方实机界面重建：
+ * - 主字体：方正北魏楷书（PlusBeiWei，WOFF2 压缩加速加载），严格限定在开启体验增强时生效；
+ * - 主大厅：全幅大气看板舞台、极细黑金顶栏、非重叠左侧名匾与标签、官方烫金六角模式切换带、矢量图标黑金导航坞；
+ * - 武将图鉴 / 详情：暖宣纸云纹画布、左贴边武将卡、威吕布同款详情竖卡（龙纹角饰 + 右下竖排体力）、半透可可技能卷轴与配音页；
+ * - 官阶战绩 / 体验设置：高对比暗金木匾、八角古铜/鎏金战功章、十周年金属质感拨动开关；
+ * - 选将舞台：6 将单排横排展开不裁切「选择身份 / 选择座位」、暗底防炫字条、官方六角确定/取消牌匾；
+ * - 战斗牌桌：34px 通栏极细顶栏 + 全布局顶排让位、技能键紧贴自己卡面不撞手牌数、主动技选中亮态、清晰金色目标高亮、零滑屏悬停/右键详情窗。
+ * 性能：全程仅动画 transform/opacity/scale，不使用持续动画 filter/drop-shadow，且禁止全局 div transition 拖慢弹窗与菜单。
+ */
+
+/* ===================== 0. 主字体体系（方正北魏楷书）与系统设置菜单增强 ===================== */
+
+body.dui-plus-theme,
+body.dui-plus-theme #window,
+body.dui-plus-theme #arena,
+body.dui-plus-theme .dialog,
+body.dui-plus-theme .dialog *,
+body.dui-plus-theme .control,
+body.dui-plus-theme .control *,
+body.dui-plus-theme #arena .hand-tip,
+body.dui-plus-theme #arena .hand-tip *,
+body.dui-plus-theme #arena .hand-tip-info,
+body.dui-plus-theme #arena .handcardNumber,
+body.dui-plus-theme #arena .handcardNumber *,
+body.dui-plus-theme #arena .handcardNumber1,
+body.dui-plus-theme #arena .handcardNumber1 *,
+body.dui-plus-theme #arena .skill-control,
+body.dui-plus-theme #arena .skill-control *,
+body.dui-plus-theme #arena .skill-controlzuoshou,
+body.dui-plus-theme #arena .skill-controlzuoshou *,
+body.dui-plus-theme #arena .gskill-control,
+body.dui-plus-theme #arena .gskill-control *,
+body.dui-plus-theme #nodeintro,
+body.dui-plus-theme #nodeintro *,
+body.dui-plus-theme .shizhounian-character-dialog,
+body.dui-plus-theme .shizhounian-character-dialog *,
+body.dui-plus-theme .character-dialog,
+body.dui-plus-theme .character-dialog *,
+body.dui-plus-theme .skill-button-tooltip,
+body.dui-plus-theme .skill-button-tooltip *,
+body.dui-plus-theme .menu-container,
+body.dui-plus-theme .menu-container *,
+body.dui-plus-theme .popupContainer.deckMonitor,
+body.dui-plus-theme .popupContainer.deckMonitor *,
+.plus-lobby,
+.plus-lobby *,
+.plus-panel,
+.plus-panel *,
+.plus-hud,
+.plus-hud *,
+.plus-hud-menu,
+.plus-hud-menu *,
+.plus-choose-scroll,
+.plus-choose-scroll *,
+.plus-result,
+.plus-result *,
+.plus-confirm,
+.plus-confirm *,
+.plus-toast,
+.plus-toast * {
+	font-family: var(--plus-main) !important;
+}
+
+/* 大厅或牌局内点击「系统设置」：固定 z-index: 85，禁止继承全局 div { transition: all 0.5s } 动画 z-index */
+body #window > .menu-container {
+	z-index: 85 !important;
+	transition: opacity 0.16s ease, background-color 0.16s ease !important;
+}
+
+body #window > .menu-container > .menu.main {
+	transition: transform 0.16s ease, opacity 0.16s ease !important;
+}
+
+body.plus-lobby-menu-open > .plus-lobby-overlay {
+	pointer-events: none !important;
+}
+
+body.plus-lobby-menu-open #window > .menu-container:not(.hidden) {
+	background: rgba(8, 5, 3, 0.58);
+	pointer-events: auto !important;
+}
+
+body.plus-lobby-menu-open #window > .popup-container {
+	z-index: 90 !important;
+	transition: none !important;
+}
+
+.menu-container > .menu.main > .plus-menu-close {
+	position: absolute !important;
+	top: 12px !important;
+	right: 14px !important;
+	z-index: 8 !important;
+	width: 36px !important;
+	height: 36px !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border-radius: 6px !important;
+	border: 1px solid rgba(226, 190, 124, 0.72) !important;
+	background: linear-gradient(180deg, rgba(132, 46, 30, 0.95), rgba(78, 22, 14, 0.97)) !important;
+	color: #ffedc2 !important;
+	font-size: 22px !important;
+	line-height: 1 !important;
+	cursor: pointer !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 226, 198, 0.3),
+		0 2px 8px rgba(0, 0, 0, 0.48) !important;
+	transition: background 0.14s, border-color 0.14s, scale 0.06s !important;
+}
+
+.menu-container > .menu.main > .plus-menu-close:hover {
+	background: linear-gradient(180deg, #b83c24, #822010) !important;
+	border-color: #ffe5a4 !important;
+}
+
+.menu-container > .menu.main > .plus-menu-close:active {
+	scale: 0.94;
+}
+
+.menu-container > .menu.main > .menu-content > div > .left.pane,
+.menu-container > .menu.main > .menu-content > div > .right.pane {
+	padding-bottom: 32px !important;
+	box-sizing: border-box !important;
+}
+
+/* 自定义根容器禁用全局 div 500ms 过渡，防止弹窗、浮层与提示缓慢漂移 */
+.plus-ingame-layer,
+.plus-lobby-preview-text {
+	transition: none;
+}
+
+/* ===================== 1. 现代官方主大厅（对照一将成名实机 01_lobby_modern.png） ===================== */
+
+.plus-lobby.plus-lobby-official .plus-lobby-vignette {
+	background:
+		linear-gradient(180deg, rgba(14, 9, 6, 0.62) 0%, rgba(14, 9, 6, 0.1) 16%, rgba(14, 9, 6, 0.04) 58%, rgba(12, 7, 4, 0.88) 100%),
+		radial-gradient(ellipse 62% 72% at 50% 42%, rgba(255, 220, 152, 0.08) 0%, transparent 52%, rgba(12, 7, 4, 0.68) 100%);
+}
+
+/* 顶部 52px 极细半透黑金状态条 */
+.plus-lobby.plus-lobby-official .plus-lobby-top {
+	height: 52px;
+	padding: 0 20px;
+	justify-content: space-between;
+	background: linear-gradient(180deg, rgba(28, 19, 13, 0.94), rgba(18, 12, 8, 0.84));
+	box-shadow:
+		inset 0 -1px 0 rgba(220, 184, 120, 0.44),
+		0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.plus-lobby.plus-lobby-official .plus-profile {
+	gap: 11px;
+	min-width: 0;
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar {
+	width: 40px;
+	height: 40px;
+	cursor: pointer;
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar-img {
+	inset: 2px;
+	border-radius: 4px;
+}
+
+.plus-lobby.plus-lobby-official .plus-avatar-ring {
+	border-radius: 5px;
+	border: 1.5px solid #e2be78;
+	box-shadow:
+		0 0 0 1px rgba(18, 10, 5, 0.92),
+		0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.plus-avatar-lv {
+	position: absolute;
+	left: -3px;
+	right: -3px;
+	bottom: -5px;
+	height: 15px;
+	line-height: 15px;
+	text-align: center;
+	font-size: 11.5px;
+	color: #fff3d0;
+	background: linear-gradient(90deg, rgba(24, 13, 6, 0.94), rgba(74, 38, 14, 0.96), rgba(24, 13, 6, 0.94));
+	border: 1px solid rgba(224, 184, 114, 0.7);
+	border-radius: 2px;
+}
+
+.plus-lobby.plus-lobby-official .plus-id {
+	gap: 4px;
+}
+
+.plus-id-row {
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+}
+
+.plus-lobby.plus-lobby-official .plus-nick {
+	font-size: 18px;
+	color: #faf0d8;
+	letter-spacing: 0.6px;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.plus-lobby.plus-lobby-official .plus-official {
+	height: 22px;
+	font-size: 13.5px;
+	padding: 0 9px 0 3px;
+	border-radius: 3px;
+	background: linear-gradient(90deg, rgba(118, 36, 22, 0.92), rgba(62, 18, 12, 0.88));
+	border: 1px solid rgba(228, 184, 108, 0.72);
+}
+
+.plus-series-medals {
+	display: flex !important;
+	align-items: center;
+	gap: 6px;
+	padding-bottom: 1px;
+}
+
+.plus-series-medal {
+	width: 21px;
+	height: 21px;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid rgba(244, 218, 158, 0.88);
+	background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.36), var(--medal-c, #b87e30) 58%, rgba(22, 11, 5, 0.94) 100%);
+	color: #fff8e2;
+	font-family: var(--plus-brush);
+	font-size: 12.5px;
+	line-height: 19px;
+	text-align: center;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+	transition: scale 0.14s, box-shadow 0.14s;
+}
+
+.plus-series-medal:hover {
+	scale: 1.18;
+	box-shadow: 0 0 10px rgba(255, 226, 148, 0.9);
+}
+
+.plus-top-right {
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+}
+
+.plus-lobby.plus-lobby-official .plus-beans,
+.plus-lobby.plus-lobby-official .plus-duo {
+	height: 30px;
+	padding: 0 12px 0 5px;
+	border-radius: 15px;
+	background: linear-gradient(180deg, rgba(22, 15, 10, 0.82), rgba(14, 9, 6, 0.9));
+	border: 1px solid rgba(214, 178, 118, 0.42);
+	box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+	cursor: pointer;
+}
+
+.plus-lobby.plus-lobby-official .plus-bean-icon {
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+	font-size: 13px;
+}
+
+.plus-lobby.plus-lobby-official .plus-bean-num {
+	font-size: 17px;
+	min-width: 58px;
+	color: #f8e3b2;
+}
+
+.plus-lobby.plus-lobby-official .plus-duo-gem {
+	width: 15px;
+	height: 15px;
+}
+
+.plus-lobby.plus-lobby-official .plus-duo-name {
+	font-size: 16px;
+}
+
+.plus-lobby.plus-lobby-official .plus-duo-stars i {
+	font-size: 14px;
+}
+
+.plus-duo-starnum {
+	font-style: normal;
+	font-size: 14px;
+	color: #ffe392;
+	margin-left: 2px;
+}
+
+.plus-lobby.plus-lobby-official .plus-icon-btn {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	font-size: 15px;
+	border-radius: 50%;
+	background: linear-gradient(180deg, rgba(44, 30, 19, 0.88), rgba(24, 16, 10, 0.94));
+	box-shadow: 0 0 0 1px rgba(212, 178, 118, 0.48);
+	color: #f0d8a8;
+}
+
+.plus-lobby.plus-lobby-official .plus-icon-btn:hover {
+	transform: none;
+	scale: 1.06;
+	background: rgba(78, 52, 30, 0.92);
+	color: #fff4d2;
+}
+
+/* 中央全幅看板大将舞台（解除 plus-lobby.css 的 535px 与 aspect-ratio 锁定，全屏呼吸感呈现） */
+.plus-lobby.plus-lobby-official .plus-hero {
+	left: 0;
+	right: 0;
+	top: 52px;
+	bottom: 52px;
+	width: 100%;
+	pointer-events: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-glow {
+	left: 50%;
+	top: 44%;
+	width: 620px;
+	height: 620px;
+	translate: -50% -50%;
+	opacity: 0.42;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-stage {
+	position: absolute !important;
+	left: 50%;
+	top: 0;
+	bottom: 6%;
+	height: auto !important;
+	aspect-ratio: auto !important;
+	width: min(620px, 56%);
+	translate: -50% 0;
+	-webkit-mask-image: none !important;
+	mask-image: none !important;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-img {
+	width: 100%;
+	height: 100%;
+	background-size: cover !important;
+	background-position: center 14% !important;
+	-webkit-mask-image: radial-gradient(ellipse 48% 82% at 50% 45%, #000 54%, rgba(0, 0, 0, 0.72) 74%, transparent 99%);
+	mask-image: radial-gradient(ellipse 48% 82% at 50% 45%, #000 54%, rgba(0, 0, 0, 0.72) 74%, transparent 99%);
+	filter: none !important;
+}
+
+/* 左侧飘逸书法竖名匾（摒弃沉重红框盒，还原官方悬浮金楷气质 + 朱红印章副标题） */
+.plus-lobby.plus-lobby-official .plus-hero-seal {
+	left: 34px;
+	top: 24px;
+	pointer-events: auto;
+	padding: 12px 10px 14px 12px;
+	border-radius: 2px;
+	background: linear-gradient(180deg, rgba(28, 16, 10, 0.68), rgba(20, 11, 7, 0.32) 78%, transparent 100%);
+	border: 0;
+	border-left: 2px solid rgba(232, 194, 118, 0.85);
+	box-shadow: none;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-name {
+	font-size: 42px;
+	letter-spacing: 5px;
+	color: #fff2c6;
+	text-shadow:
+		0 2px 0 #5a2708,
+		0 4px 16px rgba(0, 0, 0, 0.92),
+		0 0 22px rgba(242, 186, 78, 0.42);
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-title {
+	margin-top: 8px;
+	padding: 4px 3px;
+	border-radius: 2px;
+	background: linear-gradient(180deg, rgba(142, 34, 22, 0.88), rgba(92, 18, 12, 0.88));
+	border: 1px solid rgba(236, 194, 122, 0.6);
+	color: #ffedc4;
+	font-size: 13.5px;
+	letter-spacing: 3px;
+}
+
+/* 看板系列 / 品质 / 更换按钮紧随名匾下方左对齐，与底部模式配置条零重叠 */
+.plus-lobby.plus-lobby-official .plus-hero-tags {
+	left: 34px;
+	top: 248px;
+	bottom: auto;
+	pointer-events: auto;
+	display: flex !important;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-plates {
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+}
+
+.plus-hero-switch {
+	height: 30px;
+	padding: 0 14px;
+	border-radius: 15px;
+	border: 1px solid rgba(224, 186, 120, 0.56);
+	background: linear-gradient(180deg, rgba(46, 30, 18, 0.82), rgba(24, 15, 9, 0.88));
+	color: #f3deb0;
+	font-size: 15px;
+	letter-spacing: 1px;
+	cursor: pointer;
+	transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.plus-hero-switch:hover {
+	background: linear-gradient(180deg, rgba(96, 62, 32, 0.92), rgba(58, 36, 18, 0.94));
+	border-color: #f6dc96;
+	color: #fff8e2;
+}
+
+/* 看板语音台词气泡：高对比象牙暖字配暗栗金边（修复 P1-1 黑底黑字） */
+.plus-lobby.plus-lobby-official .plus-hero-bubble {
+	left: auto;
+	right: 36px;
+	top: 30px;
+	bottom: auto;
+	max-width: 340px;
+	font-size: 17px;
+	line-height: 1.65;
+	color: #fbf0d6 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
+	background:
+		linear-gradient(180deg, rgba(255, 232, 184, 0.07), transparent 30%),
+		linear-gradient(180deg, rgba(44, 29, 19, 0.94), rgba(22, 14, 9, 0.96)) !important;
+	border: 1px solid rgba(224, 188, 124, 0.72) !important;
+	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.58) !important;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-bubble::before {
+	color: rgba(242, 206, 134, 0.45) !important;
+}
+
+/* 官方标志性横向金丝模式切换带（对照 01_lobby_modern.png，使用 % 适配 body 缩放） */
+.plus-mode-ribbon-wrap {
+	position: absolute !important;
+	left: 50%;
+	bottom: 62px;
+	translate: -50% 0;
+	z-index: 4;
+	display: flex !important;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: min(840px, 92%);
+}
+
+.plus-ribbon-sub {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 7px 16px;
+	border-radius: 22px;
+	background: linear-gradient(90deg, rgba(24, 16, 10, 0.65), rgba(42, 28, 18, 0.9) 14%, rgba(42, 28, 18, 0.9) 86%, rgba(24, 16, 10, 0.65));
+	border: 1px solid rgba(222, 186, 122, 0.45);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 238, 198, 0.14),
+		0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+.plus-ribbon-group {
+	display: flex !important;
+	align-items: center;
+	gap: 6px;
+}
+
+.plus-rsep {
+	width: 1px;
+	height: 18px;
+	background: rgba(220, 184, 120, 0.35);
+}
+
+.plus-rchip {
+	height: 30px;
+	padding: 0 12px;
+	border-radius: 15px;
+	border: 1px solid rgba(204, 170, 114, 0.36);
+	background: rgba(20, 13, 8, 0.62);
+	color: #e6d6b8;
+	font-size: 15.5px;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.plus-rchip em {
+	margin-left: 5px;
+	font-style: normal;
+	font-size: 13px;
+	color: rgba(232, 212, 174, 0.78);
+}
+
+.plus-rchip:hover {
+	border-color: rgba(240, 206, 140, 0.78);
+	color: #fff6dc;
+}
+
+.plus-rchip.on {
+	border-color: #f0cb7e;
+	background: linear-gradient(180deg, rgba(176, 122, 48, 0.88), rgba(110, 68, 24, 0.94));
+	color: #fff8e2;
+	box-shadow: inset 0 1px 0 rgba(255, 244, 204, 0.4);
+}
+
+.plus-rchip.on em {
+	color: #ffebb0;
+}
+
+.plus-rchip.locked {
+	opacity: 0.42;
+}
+
+.plus-ribbon-duo-info {
+	display: flex !important;
+	align-items: center;
+	gap: 8px;
+	padding: 0 6px;
+	color: #f6e6c2;
+	font-size: 16.5px;
+}
+
+.plus-ribbon-duo-info b {
+	font-weight: 600;
+	color: var(--tier-color, #f4cf7a);
+}
+
+.plus-ribbon-go {
+	height: 32px;
+	padding: 0 22px;
+	border: 1px solid #f8dfa2;
+	border-radius: 16px;
+	background: linear-gradient(180deg, #f8e1a4 0%, #dda84c 52%, #b57a24 100%);
+	color: #3d1804;
+	font-size: 16.5px;
+	font-weight: 700;
+	letter-spacing: 2px;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 252, 232, 0.75),
+		0 3px 12px rgba(0, 0, 0, 0.48);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background 0.15s, scale 0.08s;
+}
+
+.plus-ribbon-go:hover {
+	background: linear-gradient(180deg, #ffecb8 0%, #e8b65c 52%, #c48830 100%);
+}
+
+.plus-ribbon-go:active {
+	scale: 0.96;
+}
+
+.plus-mode-ribbon {
+	position: relative;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	gap: 0;
+	height: 60px;
+	padding: 0 28px;
+	background:
+		linear-gradient(90deg, transparent 0%, rgba(246, 214, 146, 0.7) 14%, rgba(246, 214, 146, 0.7) 86%, transparent 100%) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 0%, rgba(246, 214, 146, 0.5) 14%, rgba(246, 214, 146, 0.5) 86%, transparent 100%) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent 0%, rgba(118, 70, 28, 0.76) 10%, rgba(148, 92, 38, 0.9) 50%, rgba(118, 70, 28, 0.76) 90%, transparent 100%);
+}
+
+.plus-ribbon-tab {
+	position: relative;
+	display: flex !important;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 192px;
+	height: 54px;
+	padding: 0 26px;
+	border: 0;
+	background: transparent;
+	color: #f8e9c8;
+	cursor: pointer;
+	transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.plus-ribbon-tab:hover:not(.on) {
+	color: #fff8e2;
+	background: rgba(255, 226, 156, 0.14);
+}
+
+.plus-ribbon-title {
+	font-family: var(--plus-brush);
+	font-size: 30px;
+	line-height: 1.1;
+	letter-spacing: 3px;
+	text-shadow: 0 2px 5px rgba(28, 12, 3, 0.9);
+}
+
+.plus-ribbon-cap {
+	margin-top: 2px;
+	font-family: var(--plus-serif);
+	font-size: 13px;
+	letter-spacing: 0.5px;
+	color: rgba(252, 238, 206, 0.88);
+}
+
+/* 居中浮起鎏金六角主牌匾（对照 01_lobby_modern.png「排位赛」） */
+.plus-ribbon-tab.on {
+	min-width: 260px;
+	height: 76px;
+	z-index: 2;
+	isolation: isolate;
+	background: linear-gradient(180deg, #fff6d2 0%, #e7be6a 50%, #b8812e 100%);
+	color: #461c04;
+	clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0 50%);
+}
+
+.plus-ribbon-tab.on::before {
+	content: "";
+	position: absolute;
+	inset: 2.5px;
+	z-index: -1;
+	clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
+	background:
+		linear-gradient(180deg, rgba(255, 252, 236, 0.55) 0%, transparent 45%),
+		linear-gradient(180deg, #f8e8b8 0%, #e8bf6a 52%, #cf953a 100%);
+}
+
+.plus-ribbon-tab.on .plus-ribbon-title {
+	font-size: 36px;
+	color: #4c1b04;
+	text-shadow: 0 1px 0 rgba(255, 250, 228, 0.78);
+}
+
+.plus-ribbon-tab.on .plus-ribbon-cap {
+	color: #6b320e;
+	font-weight: 600;
+}
+
+/* 底部通栏 52px 官方极简黑金导航坞（矢量图标 + 竖细金分隔线） */
+.plus-lobby.plus-lobby-official .plus-lobby-nav {
+	left: 0;
+	right: 0;
+	bottom: 0;
+	transform: none;
+	width: 100%;
+	height: 52px;
+	padding: 0 10%;
+	gap: 0;
+	justify-content: center;
+	align-items: stretch;
+	border-radius: 0;
+	background: linear-gradient(180deg, rgba(24, 16, 11, 0.88), rgba(13, 8, 5, 0.97));
+	box-shadow:
+		inset 0 1px 0 rgba(220, 184, 120, 0.38),
+		0 -8px 24px rgba(0, 0, 0, 0.48);
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn {
+	position: relative;
+	flex: 1;
+	max-width: 210px;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	gap: 9px;
+	padding: 0 16px;
+	color: #ead8b6;
+	cursor: pointer;
+	transition: background 0.15s, color 0.15s;
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn + .plus-nav-btn::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 14px;
+	bottom: 14px;
+	width: 1px;
+	background: linear-gradient(180deg, transparent, rgba(220, 184, 120, 0.32), transparent);
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn:hover {
+	transform: none;
+	background: linear-gradient(180deg, rgba(232, 194, 118, 0.16), rgba(232, 194, 118, 0.04));
+	color: #fff6dc;
+	box-shadow: inset 0 2px 0 rgba(244, 206, 126, 0.85);
+}
+
+.plus-nav-glyph {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	color: #e8c376;
+	transition: color 0.15s, scale 0.15s;
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-btn:hover .plus-nav-glyph {
+	color: #ffe49c;
+	scale: 1.08;
+}
+
+.plus-lobby.plus-lobby-official .plus-nav-text {
+	font-size: 18px;
+	letter-spacing: 2px;
+}
+
+/* ===================== 2. 官方暖宣纸织锦全屏面板 + 稳态返回/关闭键 ===================== */
+
+.plus-panel {
+	inset: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	background:
+		radial-gradient(ellipse 74% 58% at 62% 55%, rgba(255, 246, 224, 0.34), transparent 68%),
+		radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(44, 26, 12, 0.42) 100%),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%235a3b1e' stroke-opacity='0.06' stroke-width='1.2'%3E%3Ccircle cx='120' cy='120' r='96'/%3E%3Ccircle cx='120' cy='120' r='68' stroke-dasharray='6 6'/%3E%3Cpath d='M0 120 Q60 92 120 120 T240 120M0 40 Q60 12 120 40 T240 40M0 200 Q60 172 120 200 T240 200'/%3E%3C/g%3E%3C/svg%3E"),
+		linear-gradient(180deg, #8a6a4b 0%, #ad8e6c 34%, #cfb998 74%, #e2d3bc 100%) !important;
+	color: #3d2412 !important;
+}
+
+.plus-panel-head {
+	height: 54px !important;
+	padding: 0 16px 0 0;
+	justify-content: space-between !important;
+	background: linear-gradient(180deg, rgba(48, 32, 20, 0.96), rgba(32, 21, 13, 0.92)) !important;
+	box-shadow:
+		inset 0 -1px 0 rgba(224, 188, 124, 0.5),
+		0 4px 16px rgba(0, 0, 0, 0.36) !important;
+}
+
+/* 左上角斜切暗棕鎏金返回牌匾（对照 03_codex_detail_weilvbu.jpg） */
+.plus-panel-back {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 10px;
+	height: 48px;
+	min-width: 204px;
+	padding: 0 42px 0 22px;
+	border: 0;
+	background: linear-gradient(180deg, #644226 0%, #3d2513 100%);
+	color: #fae6bc;
+	font-family: var(--plus-serif);
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: 2px;
+	clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+	box-shadow: inset 0 -2px 0 rgba(232, 194, 122, 0.72);
+	cursor: pointer;
+	transition: background 0.15s, color 0.15s;
+}
+
+.plus-panel-back:hover {
+	background: linear-gradient(180deg, #7d5431 0%, #4f3119 100%);
+	color: #fff8e2;
+}
+
+.plus-panel-back-arrow {
+	font-size: 18px;
+	color: #f6d27c;
+}
+
+.plus-panel-head-right {
+	display: flex !important;
+	align-items: center;
+	gap: 12px;
+	height: 100%;
+}
+
+.plus-panel-head-right .plus-panel-extras {
+	position: static !important;
+	transform: none !important;
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+}
+
+.plus-panel-close {
+	position: relative !important;
+	right: auto !important;
+	top: auto !important;
+	transform: none !important;
+	flex: none;
+	width: 40px !important;
+	height: 40px !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	border-radius: 6px !important;
+	border: 1px solid rgba(226, 190, 124, 0.7) !important;
+	background: linear-gradient(180deg, rgba(128, 44, 28, 0.94), rgba(76, 22, 14, 0.96)) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 224, 198, 0.3),
+		0 2px 6px rgba(0, 0, 0, 0.42) !important;
+	color: #fff3da !important;
+	font-size: 18px !important;
+	line-height: 1 !important;
+	cursor: pointer !important;
+	z-index: 20;
+	transition: background 0.14s, border-color 0.14s, scale 0.06s;
+}
+
+.plus-panel-close:hover {
+	background: linear-gradient(180deg, #b83c24, #802010) !important;
+	border-color: #ffe4a2 !important;
+}
+
+.plus-panel-close:active {
+	transform: none !important;
+	scale: 0.94;
+}
+
+.plus-panel .plus-search {
+	width: 260px;
+	height: 36px;
+	font-size: 16px;
+	border-radius: 4px;
+	border: 1px solid rgba(214, 178, 120, 0.55);
+	background: rgba(20, 13, 8, 0.7);
+	color: #f8ebd0;
+}
+
+/* 暖宣纸画布上的空状态提示高对比度深栗色（修复 P1-15 低对比） */
+.plus-panel .plus-empty {
+	color: rgba(68, 40, 18, 0.78) !important;
+	font-size: 17px;
+}
+
+.plus-panel-codex .plus-dp-voices .plus-empty {
+	color: rgba(243, 230, 200, 0.65) !important;
+}
+
+/* ===================== 3. 官方风格武将图鉴列表 & 威吕布同款详情页 ===================== */
+
+.plus-panel-codex .plus-panel-body {
+	position: relative !important;
+	padding: 0 !important;
+	gap: 0 !important;
+	overflow: hidden !important;
+}
+
+.plus-panel-codex .plus-codex-list,
+.plus-panel-codex .plus-codex-page {
+	position: absolute !important;
+	inset: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	box-sizing: border-box !important;
+}
+
+.plus-panel-codex[data-view="detail"] .plus-codex-list,
+.plus-panel-codex[data-view="list"] .plus-codex-page {
+	display: none !important;
+}
+
+.plus-panel-codex .plus-codex-list {
+	display: flex !important;
+	gap: 0 !important;
+}
+
+/* 左侧深胡桃木势力栏（对照 04_codex_grid.jpg） */
+.plus-panel-codex .plus-faction-rail {
+	flex: none !important;
+	width: 142px !important;
+	padding: 12px 0 !important;
+	gap: 4px !important;
+	box-sizing: border-box !important;
+	background: linear-gradient(180deg, rgba(44, 29, 18, 0.94), rgba(28, 18, 11, 0.97)) !important;
+	border-right: 1px solid rgba(214, 178, 120, 0.34) !important;
+	border-radius: 0 !important;
+	box-shadow: 4px 0 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+.plus-panel-codex .plus-rail-btn {
+	width: 100% !important;
+	height: 48px !important;
+	padding: 0 12px !important;
+	box-sizing: border-box !important;
+	border-radius: 0 !important;
+	border: 0 !important;
+	background: transparent !important;
+	color: #e6d4b2 !important;
+	flex-direction: row !important;
+	justify-content: flex-start !important;
+	align-items: center !important;
+	gap: 8px !important;
+	cursor: pointer;
+}
+
+.plus-panel-codex .plus-rail-label {
+	white-space: nowrap !important;
+	font-size: 16.5px !important;
+}
+
+.plus-panel-codex .plus-rail-btn .plus-emblem {
+	--es: 28px !important;
+}
+
+.plus-panel-codex .plus-rail-btn:hover {
+	background: rgba(232, 198, 136, 0.14) !important;
+}
+
+.plus-panel-codex .plus-rail-btn.on {
+	background: linear-gradient(90deg, #f8e8ba 0%, #e4c17a 72%, rgba(212, 168, 92, 0.85) 100%) !important;
+	color: #4a2106 !important;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35) !important;
+}
+
+.plus-panel-codex .plus-rail-btn.on .plus-rail-label,
+.plus-panel-codex .plus-rail-btn.on small {
+	color: #4a2106 !important;
+	font-weight: 700;
+}
+
+.plus-panel-codex .plus-rail-btn small {
+	position: static !important;
+	right: auto !important;
+	top: auto !important;
+	margin-left: auto !important;
+	padding: 2px 6px !important;
+	border-radius: 8px !important;
+	font-size: 12.5px !important;
+	line-height: 15px !important;
+	background: rgba(0, 0, 0, 0.34) !important;
+	color: #ebd9b8 !important;
+}
+
+.plus-panel-codex .plus-rail-btn.on small {
+	background: rgba(74, 33, 6, 0.16) !important;
+	color: #4a2106 !important;
+}
+
+.plus-panel-codex .plus-codex-main {
+	padding: 14px 22px 12px !important;
+	gap: 12px !important;
+}
+
+/* 顶部系列筛选条：清除 plus-codex.css 旧黑底阴影与 ::before 竖线冲突（P1-15） */
+.plus-panel-codex .plus-tabs {
+	gap: 8px !important;
+	height: auto !important;
+	padding: 2px 0 10px !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	border: 0 !important;
+	border-bottom: 1px solid rgba(68, 42, 20, 0.26) !important;
+	border-radius: 0 !important;
+}
+
+.plus-panel-codex .plus-tab + .plus-tab::before {
+	display: none !important;
+}
+
+.plus-panel-codex .plus-tab {
+	height: 36px !important;
+	padding: 0 15px !important;
+	border-radius: 4px !important;
+	border: 1px solid rgba(72, 46, 24, 0.42) !important;
+	background: rgba(48, 31, 18, 0.68) !important;
+	color: #f6ead2 !important;
+	font-size: 17px !important;
+	cursor: pointer;
+}
+
+.plus-panel-codex .plus-tab small {
+	font-size: 13px !important;
+	margin-left: 5px;
+	opacity: 0.82;
+}
+
+.plus-panel-codex .plus-tab:hover {
+	background: rgba(68, 44, 24, 0.85) !important;
+	border-color: rgba(226, 190, 124, 0.65) !important;
+}
+
+.plus-panel-codex .plus-tab.on {
+	border-color: #c89442 !important;
+	background: linear-gradient(180deg, #fae8b6, #d9a850) !important;
+	color: #441d05 !important;
+	font-weight: 700;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 250, 230, 0.72),
+		0 2px 8px rgba(40, 20, 6, 0.3) !important;
+}
+
+.plus-panel-codex .plus-tab.on small {
+	color: #6b330e !important;
+	opacity: 1;
+}
+
+.plus-panel-codex .plus-codex-source {
+	color: rgba(58, 35, 16, 0.86) !important;
+	font-size: 14.5px !important;
+}
+
+/* 图鉴列表卡片（对照 04_codex_grid.jpg） */
+.plus-panel-codex .plus-card {
+	border-radius: 6px !important;
+	box-shadow:
+		0 0 0 1.5px rgba(214, 178, 114, 0.72),
+		0 6px 16px rgba(34, 18, 6, 0.38) !important;
+	transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.plus-panel-codex .plus-card:hover {
+	transform: translateY(-3px) !important;
+	box-shadow:
+		0 0 0 2px #f6d88c,
+		0 10px 22px rgba(34, 18, 6, 0.5) !important;
+}
+
+.plus-panel-codex .plus-card-img {
+	background-position: 66% 10% !important;
+}
+
+.plus-panel-codex .plus-card-strip {
+	width: 27% !important;
+	background: linear-gradient(90deg, rgba(var(--fd), 0.96) 0%, rgba(var(--fc), 0.88) 56%, rgba(var(--fc), 0.3) 80%, rgba(var(--fc), 0) 100%) !important;
+}
+
+.plus-panel-codex .plus-card > .plus-emblem {
+	left: 1px !important;
+	top: 2px !important;
+	--es: 23px !important;
+}
+
+.plus-panel-codex .plus-card-name {
+	left: 1px !important;
+	top: 26px !important;
+	width: 22px !important;
+	max-height: 118px !important;
+	line-height: 20.5px !important;
+	font-family: var(--plus-main) !important;
+	font-size: 16.5px !important;
+	font-weight: 500 !important;
+	letter-spacing: 0.5px !important;
+	text-align: center !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.96),
+		0 0 4px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* 网格卡片右下体力：5 勾玉内正常竖排；超过 5 体力时呈现官方竖排「4 / 7 💚」紧凑标识，绝不重叠 SS 徽章 */
+.plus-panel-codex .plus-card-hp.compact {
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	gap: 0 !important;
+	right: 3px !important;
+	bottom: 4px !important;
+	padding: 2px 3px 3px !important;
+	border-radius: 6px !important;
+	background: rgba(14, 9, 5, 0.72) !important;
+	border: 1px solid rgba(214, 178, 118, 0.4) !important;
+}
+
+.plus-panel-codex .plus-card-hp.compact .plus-hp-num,
+.plus-panel-codex .plus-card-hp.compact .plus-hp-slash {
+	font-size: 11.5px !important;
+	line-height: 1.05 !important;
+	color: #9ff078 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+}
+
+.plus-panel-codex .plus-card-hp.compact .plus-gem {
+	width: 11px !important;
+	height: 11px !important;
+	margin-top: 2px !important;
+}
+
+.plus-panel-codex .plus-card > .plus-rarity-badge {
+	position: absolute !important;
+	left: 52% !important;
+	bottom: 4px !important;
+	translate: -50% 0 !important;
+	z-index: 3 !important;
+	pointer-events: none !important;
+}
+
+.plus-panel-codex .plus-card-rarity {
+	display: none !important;
+}
+
+/* 详情页（1:1 复刻威吕布官方实机 03_codex_detail_weilvbu.jpg） */
+.plus-panel-codex .plus-codex-page {
+	display: flex !important;
+	padding: 18px 28px 20px !important;
+	gap: 32px !important;
+	align-items: center !important;
+	justify-content: center !important;
+}
+
+.plus-panel-codex .plus-dp-stage {
+	flex: none !important;
+	width: 292px !important;
+	height: auto !important;
+	min-height: 0 !important;
+	container-type: normal !important;
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	justify-content: center !important;
+	gap: 14px !important;
+}
+
+/* 清除 plus-codex.css 的 ::before/::after 暗梯形底座残留（P1-15 #6） */
+.plus-panel-codex .plus-dp-stand {
+	position: static !important;
+	left: auto !important;
+	bottom: auto !important;
+	translate: none !important;
+	transform: none !important;
+	margin: 0 !important;
+	display: flex !important;
+	justify-content: center !important;
+}
+
+.plus-panel-codex .plus-dp-stand::before,
+.plus-panel-codex .plus-dp-stand::after {
+	display: none !important;
+}
+
+.plus-dp-card {
+	position: relative;
+	width: 282px;
+	height: 394px;
+	border-radius: 6px;
+	overflow: hidden;
+	background: #22150c;
+	box-shadow:
+		0 0 0 2px rgba(220, 184, 118, 0.86),
+		0 16px 38px rgba(30, 16, 6, 0.56);
+	cursor: pointer;
+}
+
+/* 详情大卡左上角官方金龙纹角饰（来自十周年UI 自带 long_gold1.png） */
+.plus-dp-card::after {
+	content: "";
+	position: absolute;
+	left: -4px;
+	top: -4px;
+	width: 58px;
+	height: 58px;
+	z-index: 4;
+	pointer-events: none;
+	background: url("../../image/ui/frame/long_gold1.png") left top / contain no-repeat;
+	opacity: 0.92;
+}
+
+.plus-dp-card .plus-dp-img {
+	position: absolute !important;
+	inset: 0;
+	background-size: cover !important;
+	background-position: 62% 10% !important;
+}
+
+.plus-dp-strip {
+	position: absolute !important;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 42px;
+	z-index: 3;
+	display: flex !important;
+	flex-direction: column;
+	align-items: center;
+	padding: 10px 0 12px;
+	background: linear-gradient(180deg, rgba(var(--fc, 92, 68, 46), 0.94), rgba(var(--fd, 34, 24, 16), 0.95) 72%, rgba(24, 15, 10, 0.96));
+	box-shadow: 2px 0 12px rgba(0, 0, 0, 0.48);
+}
+
+.plus-dp-vname {
+	margin-top: 8px;
+	writing-mode: vertical-rl;
+	text-orientation: upright;
+	font-family: var(--plus-main);
+	font-size: 25px;
+	letter-spacing: 2px;
+	color: #fff6de;
+	text-shadow: 0 2px 4px rgba(0, 0, 0, 0.92);
+}
+
+.plus-dp-tier {
+	margin-top: auto;
+	writing-mode: vertical-rl;
+	font-size: 14.5px;
+	letter-spacing: 2px;
+	color: #f5d996;
+}
+
+.plus-dp-card-rarity {
+	position: absolute !important;
+	left: 54%;
+	bottom: 36px;
+	translate: -50% 0;
+	z-index: 3;
+	pointer-events: none;
+}
+
+/* 详情卡右下官方竖排体力标识（对照威吕布 5 / 5 勾玉，绝不撞 SS 徽章） */
+.plus-dp-card-hp {
+	position: absolute !important;
+	right: 8px;
+	bottom: 38px;
+	z-index: 3;
+	padding: 5px 5px 6px;
+	border-radius: 10px;
+	background: rgba(16, 10, 6, 0.72);
+	border: 1px solid rgba(214, 178, 118, 0.42);
+}
+
+.plus-dp-hp-stack {
+	display: flex !important;
+	flex-direction: column !important;
+	align-items: center !important;
+	gap: 1px !important;
+}
+
+.plus-dp-hp-cur,
+.plus-dp-hp-sep,
+.plus-dp-hp-max {
+	font-size: 15px !important;
+	line-height: 1.05 !important;
+	font-weight: 700 !important;
+	color: #9ff078 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+}
+
+.plus-dp-hp-sep {
+	font-size: 12px !important;
+	opacity: 0.78;
+}
+
+.plus-dp-hp-stack .plus-gem {
+	width: 14px !important;
+	height: 14px !important;
+	margin-top: 2px !important;
+}
+
+.plus-dp-hp-armor {
+	margin-top: 2px;
+	font-size: 12px;
+	color: #9fd8ff;
+}
+
+.plus-dp-card-foot {
+	position: absolute !important;
+	left: 42px;
+	right: 0;
+	bottom: 0;
+	height: 32px;
+	line-height: 32px;
+	text-align: center;
+	z-index: 3;
+	font-size: 15px;
+	letter-spacing: 1px;
+	color: #f6ebd4;
+	background: linear-gradient(90deg, rgba(18, 11, 7, 0.8), rgba(32, 20, 12, 0.9), rgba(18, 11, 7, 0.8));
+}
+
+/* 详情页与底部操作按钮：统一官方「武将特权」深胡桃鎏金牌匾风格（告别廉价亮黄网页按钮） */
+.plus-plaque {
+	position: relative;
+	height: 40px !important;
+	min-width: 126px !important;
+	padding: 0 22px !important;
+	border-radius: 3px !important;
+	border: 1px solid rgba(220, 184, 120, 0.62) !important;
+	background: linear-gradient(180deg, #5d3e24 0%, #3d2614 100%) !important;
+	color: #f8e5b8 !important;
+	font-size: 18px !important;
+	letter-spacing: 3px !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 198, 0.22),
+		0 4px 12px rgba(0, 0, 0, 0.36) !important;
+	cursor: pointer;
+	transition: background 0.14s, border-color 0.14s, color 0.14s, scale 0.06s !important;
+}
+
+.plus-plaque::before,
+.plus-plaque::after {
+	display: none !important;
+}
+
+.plus-plaque:hover:not(.disabled) {
+	background: linear-gradient(180deg, #7c5431 0%, #52331a 100%) !important;
+	border-color: #f6dc96 !important;
+	color: #fff8e4 !important;
+}
+
+.plus-plaque:active:not(.disabled) {
+	scale: 0.96;
+}
+
+.plus-plaque.disabled {
+	opacity: 0.56 !important;
+	cursor: default !important;
+}
+
+.plus-plaque.red {
+	border-color: rgba(236, 152, 124, 0.72) !important;
+	background: linear-gradient(180deg, #983220 0%, #631b10 100%) !important;
+	color: #ffefd6 !important;
+}
+
+.plus-dp-sheet-wrap {
+	flex: 1;
+	min-width: 0;
+	max-width: 700px;
+	height: min(474px, calc(100% - 14px));
+	display: flex !important;
+	align-items: stretch;
+}
+
+/* 右侧半透暖可可信息板（对照 03_codex_detail_weilvbu.jpg 半透棕卷气质） */
+.plus-panel-codex .plus-dp-sheet {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	display: flex !important;
+	flex-direction: column;
+	padding: 0 !important;
+	border-radius: 4px !important;
+	border: 1px solid rgba(102, 70, 40, 0.52) !important;
+	background: linear-gradient(180deg, rgba(66, 46, 29, 0.76), rgba(48, 33, 21, 0.82)) !important;
+	box-shadow: 0 12px 32px rgba(42, 24, 10, 0.32) !important;
+	color: #fbf3e2 !important;
+	overflow: hidden;
+}
+
+.plus-dp-headbar {
+	display: flex !important;
+	align-items: center;
+	flex-wrap: nowrap;
+	gap: 8px;
+	padding: 10px 14px;
+	background: rgba(46, 30, 17, 0.86);
+	border-bottom: 1px solid rgba(216, 182, 122, 0.3);
+}
+
+.plus-dp-rec-tag {
+	flex: none;
+	white-space: nowrap;
+	padding: 3px 10px;
+	border-radius: 3px;
+	background: linear-gradient(90deg, #bc3e24, #872312);
+	color: #fff3da;
+	font-size: 14.5px;
+	letter-spacing: 1px;
+}
+
+/* 清除 plus-codex.css 的 margin-left: auto 与多余阴影（修复 P1-15 #8） */
+.plus-dp-headbar .plus-dp-series {
+	flex: none;
+	margin-left: 0 !important;
+	white-space: nowrap;
+	padding: 2px 10px !important;
+	border-radius: 3px !important;
+	background: rgba(214, 174, 98, 0.24) !important;
+	border: 1px solid rgba(234, 196, 118, 0.56) !important;
+	box-shadow: none !important;
+	font-size: 14.5px;
+	color: #ffe6a2 !important;
+}
+
+.plus-dp-headbar .plus-dp-grade {
+	flex: none;
+	white-space: nowrap;
+	font-size: 14.5px;
+	color: #f3dfb4;
+}
+
+/* 清除 plus-codex.css 的 40px 暗槽与 ::before 竖分隔线，准确区分启用/禁用态（修复 P1-15 #5） */
+.plus-dp-headbar .plus-dp-modes {
+	margin-left: auto !important;
+	height: auto !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	display: flex !important;
+	flex-wrap: nowrap;
+	gap: 5px;
+}
+
+.plus-dp-headbar .plus-dp-mode {
+	flex: none;
+	white-space: nowrap;
+	padding: 2px 8px !important;
+	border-radius: 3px !important;
+	font-size: 13.5px !important;
+	background: rgba(24, 14, 8, 0.45) !important;
+	border: 1px solid rgba(212, 178, 118, 0.2) !important;
+	color: rgba(230, 212, 178, 0.44) !important;
+	text-decoration: line-through;
+}
+
+.plus-dp-headbar .plus-dp-mode::before {
+	display: none !important;
+}
+
+.plus-dp-headbar .plus-dp-mode.on {
+	background: rgba(154, 106, 42, 0.34) !important;
+	border-color: rgba(232, 194, 118, 0.58) !important;
+	color: #f8e6bc !important;
+	text-decoration: none;
+}
+
+.plus-panel-codex .plus-dp-skills,
+.plus-dp-voices {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 14px 18px;
+}
+
+/* 清除 plus-codex.css 3 层 inset 阴影与裁切 clip-path（修复 P1-15 #7） */
+.plus-panel-codex .plus-dp-skills .plus-skill {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 1px solid rgba(238, 216, 178, 0.18) !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 10px 4px 13px !important;
+}
+
+.plus-panel-codex .plus-dp-skills .plus-skill-name {
+	clip-path: none !important;
+	height: auto !important;
+	line-height: 1.35 !important;
+	background: linear-gradient(90deg, rgba(124, 70, 26, 0.88), rgba(78, 42, 16, 0.18)) !important;
+	border-left: 3px solid #f2c86e !important;
+	border-radius: 0 3px 3px 0 !important;
+	padding: 2px 12px 3px 10px !important;
+	color: #ffe8a2 !important;
+	font-size: 19.5px !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88) !important;
+}
+
+.plus-panel-codex .plus-dp-skills .plus-skill-desc {
+	color: #fcf4e4 !important;
+	font-size: 16.5px !important;
+	line-height: 1.72 !important;
+}
+
+.plus-dp-voice-row {
+	width: 100%;
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	margin-bottom: 8px;
+	border: 1px solid rgba(226, 198, 146, 0.28);
+	border-radius: 4px;
+	background: rgba(38, 24, 14, 0.52);
+	color: #faf0dc;
+	text-align: left;
+	font-size: 16px;
+	cursor: pointer;
+	transition: background 0.14s, border-color 0.14s;
+}
+
+.plus-dp-voice-row:hover {
+	background: rgba(74, 48, 26, 0.78);
+	border-color: rgba(242, 210, 142, 0.72);
+}
+
+.plus-dp-voice-tag {
+	flex: none;
+	min-width: 56px;
+	text-align: center;
+	padding: 2px 8px;
+	border-radius: 3px;
+	background: rgba(214, 172, 98, 0.28);
+	border: 1px solid rgba(232, 194, 118, 0.4);
+	color: #ffe49c;
+	font-size: 14px;
+}
+
+.plus-dp-voice-row.die .plus-dp-voice-tag {
+	background: rgba(158, 42, 28, 0.45);
+	border-color: rgba(240, 134, 112, 0.55);
+	color: #ffd0c4;
+}
+
+.plus-dp-voice-text {
+	flex: 1;
+	line-height: 1.55;
+}
+
+.plus-dp-voice-icon {
+	flex: none;
+	opacity: 0.88;
+}
+
+.plus-panel-codex .plus-dp-actions {
+	padding: 12px 20px;
+	display: flex !important;
+	justify-content: center;
+	gap: 16px;
+	background: rgba(42, 26, 15, 0.5);
+	border-top: 1px solid rgba(216, 182, 122, 0.24);
+}
+
+/* 右侧竖排「技能 / 配音」金书签页签（1:1 复刻威吕布官方图） */
+.plus-dp-bookmarks {
+	display: flex !important;
+	flex-direction: column;
+	gap: 8px;
+	padding-top: 52px;
+	margin-left: 4px;
+}
+
+.plus-dp-bookmark {
+	width: 44px;
+	height: 96px;
+	border: 1px solid rgba(98, 68, 40, 0.58);
+	border-radius: 0 4px 4px 0;
+	background: linear-gradient(180deg, rgba(72, 49, 30, 0.9), rgba(50, 33, 19, 0.94));
+	color: #e6d1aa;
+	writing-mode: vertical-rl;
+	text-orientation: upright;
+	font-size: 18px;
+	letter-spacing: 6px;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background 0.15s, color 0.15s;
+}
+
+.plus-dp-bookmark:hover {
+	color: #fff8e2;
+}
+
+.plus-dp-bookmark.on {
+	border-color: #f5d896;
+	background: linear-gradient(180deg, #fceab6 0%, #e5b75c 52%, #c68c32 100%);
+	color: #4a1e04;
+	font-weight: 700;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+}
+
+/* ===================== 4. 官阶战绩 & 体验设置（高对比暗金木匾 + 八角战功印 + 金属开关） ===================== */
+
+.plus-panel-records .plus-panel-body,
+.plus-panel-settings .plus-panel-body {
+	padding: 20px 30px 24px !important;
+}
+
+.plus-panel-records .plus-rec-col {
+	overflow-x: hidden !important;
+}
+
+.plus-panel-records .plus-rec-overview {
+	flex-direction: column !important;
+	gap: 12px !important;
+}
+
+.plus-panel-records .plus-rec-rank {
+	width: 100% !important;
+	box-sizing: border-box !important;
+	padding: 12px 18px !important;
+}
+
+.plus-panel-records .plus-rec-stats {
+	width: 100% !important;
+	grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.plus-panel-records .plus-rec-rank,
+.plus-panel-records .plus-stat,
+.plus-panel-records .plus-rec-table,
+.plus-panel-records .plus-history-row {
+	background: linear-gradient(180deg, rgba(48, 31, 19, 0.88), rgba(34, 21, 13, 0.92)) !important;
+	border: 1px solid rgba(216, 182, 122, 0.4) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 196, 0.14),
+		0 6px 16px rgba(32, 16, 6, 0.25) !important;
+	color: #faf0da !important;
+}
+
+.plus-panel-records .plus-stat {
+	padding: 10px 8px !important;
+}
+
+.plus-panel-records .plus-stat b {
+	font-size: 20px !important;
+	color: #ffe298 !important;
+}
+
+.plus-panel-records .plus-stat span {
+	font-size: 14px !important;
+	white-space: nowrap;
+	color: #e9d7b6 !important;
+}
+
+.plus-panel-records .plus-stat small {
+	font-size: 12.5px !important;
+	color: rgba(235, 216, 178, 0.78) !important;
+}
+
+.plus-panel-records .plus-sub {
+	color: #482108 !important;
+	border-left: 4px solid #964816 !important;
+	padding-left: 10px !important;
+	font-size: 19px !important;
+	font-weight: 700;
+}
+
+.plus-panel-records .plus-rec-table {
+	font-size: 16px !important;
+}
+
+/* 战功徽章：淘汰暗灰圆饼，升级为高对比八角古铜/鎏金战功印，未解锁也能清晰阅读 */
+.plus-panel-records .plus-badge {
+	background: linear-gradient(180deg, rgba(50, 33, 20, 0.86), rgba(34, 22, 13, 0.9)) !important;
+	border: 1px solid rgba(214, 178, 120, 0.34) !important;
+	border-radius: 6px !important;
+	opacity: 1 !important;
+	filter: none !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 196, 0.1),
+		0 4px 12px rgba(28, 14, 5, 0.24) !important;
+}
+
+.plus-panel-records .plus-badge .plus-badge-medal {
+	width: 44px !important;
+	height: 44px !important;
+	line-height: 44px !important;
+	border-radius: 0 !important;
+	clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+	background: linear-gradient(180deg, #6e5842 0%, #443426 100%) !important;
+	color: #e9d7b4 !important;
+	font-size: 20px !important;
+	box-shadow: none !important;
+}
+
+.plus-panel-records .plus-badge b {
+	color: #f3e2be !important;
+	font-size: 16.5px !important;
+}
+
+.plus-panel-records .plus-badge small {
+	color: rgba(235, 218, 186, 0.78) !important;
+	font-size: 13px !important;
+}
+
+.plus-panel-records .plus-badge.on {
+	border-color: rgba(242, 204, 124, 0.82) !important;
+	background: linear-gradient(180deg, rgba(84, 52, 24, 0.92), rgba(48, 28, 14, 0.94)) !important;
+}
+
+.plus-panel-records .plus-badge.on .plus-badge-medal {
+	background: linear-gradient(180deg, #fce8a8 0%, #d89c38 60%, #986214 100%) !important;
+	color: #3d1804 !important;
+}
+
+/* 体验设置：双列古风暗金配置卡 + 真实 DOM 选择器（修复 P2-5 死选择器） */
+.plus-panel-settings .plus-set-list {
+	display: grid !important;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+	gap: 12px !important;
+}
+
+.plus-panel-settings .plus-set-row {
+	background: linear-gradient(180deg, rgba(48, 31, 19, 0.88), rgba(34, 21, 13, 0.92)) !important;
+	border: 1px solid rgba(216, 182, 122, 0.4) !important;
+	border-radius: 6px !important;
+	padding: 14px 16px !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 196, 0.14),
+		0 4px 12px rgba(28, 14, 5, 0.22) !important;
+	color: #faf0da !important;
+}
+
+.plus-panel-settings .plus-set-row:last-child {
+	grid-column: 1 / -1 !important;
+}
+
+.plus-panel-settings .plus-set-text b {
+	font-size: 18px !important;
+	color: #ffe49e !important;
+}
+
+.plus-panel-settings .plus-set-text small {
+	font-size: 14.5px !important;
+	line-height: 1.55 !important;
+	color: rgba(244, 232, 206, 0.82) !important;
+}
+
+.plus-panel-settings .plus-switch {
+	width: 54px !important;
+	height: 28px !important;
+	border-radius: 4px !important;
+	border: 1px solid rgba(214, 178, 120, 0.5) !important;
+	background: linear-gradient(180deg, #2b1d13, #1a110b) !important;
+}
+
+.plus-panel-settings .plus-switch::after {
+	border-radius: 3px !important;
+	background: linear-gradient(180deg, #c8b698, #8e7b5e) !important;
+}
+
+.plus-panel-settings .plus-switch.on {
+	border-color: #f5d484 !important;
+	background: linear-gradient(180deg, #b87e28, #784b10) !important;
+}
+
+.plus-panel-settings .plus-switch.on::after {
+	background: linear-gradient(180deg, #fff5d0, #e5b858) !important;
+}
+
+.plus-panel-settings .plus-set-foot {
+	color: rgba(58, 34, 15, 0.84) !important;
+	font-size: 14.5px !important;
+}
+
+/* ===================== 5. 官方 4K 战斗牌桌：通栏 34px 极细深褐顶栏（对照 07_battle_4k.jpg） ===================== */
+
+.plus-hud.plus-official-topbar {
+	position: fixed !important;
+	left: 0 !important;
+	right: 0 !important;
+	top: 0 !important;
+	height: 34px !important;
+	padding: 0 14px !important;
+	display: flex !important;
+	align-items: center !important;
+	justify-content: space-between !important;
+	gap: 12px !important;
+	z-index: 12 !important;
+	background: linear-gradient(180deg, rgba(32, 21, 14, 0.94), rgba(20, 13, 8, 0.88)) !important;
+	border-bottom: 1px solid rgba(208, 174, 118, 0.36) !important;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.44);
+	font-family: var(--plus-main);
+	transition: none !important;
+}
+
+.plus-bar-left,
+.plus-bar-right {
+	display: flex !important;
+	align-items: center;
+	gap: 9px;
+}
+
+.plus-bar-mode,
+.plus-bar-members,
+.plus-bar-deck {
+	font-size: 15.5px;
+	color: #ead8b8;
+	letter-spacing: 0.5px;
+	white-space: nowrap;
+}
+
+.plus-bar-deck {
+	color: #f6da98;
+}
+
+.plus-bar-sep {
+	color: rgba(212, 178, 120, 0.32);
+	font-size: 13px;
+}
+
+.plus-official-topbar .plus-hud-chip {
+	height: 24px !important;
+	padding: 0 11px !important;
+	border-radius: 12px !important;
+	border: 1px solid rgba(210, 176, 120, 0.34) !important;
+	background: rgba(50, 33, 20, 0.62) !important;
+	color: #eedcc0 !important;
+	font-size: 14.5px !important;
+	letter-spacing: 0.5px !important;
+	box-shadow: none !important;
+	cursor: pointer;
+}
+
+.plus-official-topbar .plus-hud-chip:hover {
+	transform: none !important;
+	background: rgba(104, 68, 36, 0.82) !important;
+	border-color: rgba(240, 206, 138, 0.78) !important;
+	color: #fff8e2 !important;
+	box-shadow: none !important;
+}
+
+.plus-official-topbar .plus-hud-auto.on {
+	background: linear-gradient(180deg, #bf8428, #7c4d10) !important;
+	border-color: #f6d88c !important;
+	color: #fff8e2 !important;
+}
+
+.plus-official-topbar .plus-hud-lobby {
+	background: rgba(118, 36, 22, 0.8) !important;
+	border-color: rgba(238, 156, 128, 0.56) !important;
+	color: #ffeed6 !important;
+}
+
+.plus-official-topbar .plus-hud-lobby:hover {
+	background: rgba(156, 46, 28, 0.94) !important;
+	border-color: #ffd2ba !important;
+}
+
+/* 局内折叠菜单精致古风卷轴样式 */
+.plus-hud-menu {
+	min-width: 158px !important;
+	padding: 6px !important;
+	border-radius: 6px !important;
+	border: 1px solid rgba(220, 186, 124, 0.6) !important;
+	background: linear-gradient(180deg, rgba(44, 29, 18, 0.96), rgba(24, 15, 9, 0.98)) !important;
+	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65) !important;
+}
+
+.plus-hud-item {
+	font-size: 15.5px !important;
+	padding: 6px 12px !important;
+	border-radius: 4px !important;
+}
+
+/* 全布局顶部给 34px 顶栏 + 顶排武将凸出势力徽章留足 52px 安全空间（杜绝顶排武将压顶栏） */
+body.dui-plus-hud #arena {
+	top: 52px !important;
+	height: calc(100% - 52px) !important;
+}
+
+/* 局内操作按钮条（出牌/弃牌阶段）：单排清爽横排，绝不撞上提示条与倒计时 */
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls {
+	height: auto !important;
+	min-height: 44px !important;
+	bottom: calc(20% + 28px) !important;
+	flex-wrap: wrap !important;
+	align-items: center !important;
+	justify-content: center !important;
+	row-gap: 6px !important;
+	column-gap: 8px !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control {
+	height: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div,
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.primary,
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div.primary2 {
+	min-width: 112px !important;
+	height: 42px !important;
+	line-height: 40px !important;
+	padding: 0 20px !important;
+	margin: 0 6px !important;
+	font-size: 22px !important;
+	letter-spacing: 3px !important;
+	text-indent: 3px !important;
+	box-sizing: border-box !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled span {
+	height: 34px !important;
+	line-height: 34px !important;
+	font-size: 20px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption {
+	font-size: 20px !important;
+	line-height: 26px !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > #time,
+body.dui-plus-hud #arena.decadeUI > .card-pile-num,
+body.dui-plus-hud .lbtn-card-pile {
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+
+/* ===================== 6. 官方暖砂金选将舞台 & 技能卷轴（6 将单排展开、选择身份完全不裁切） ===================== */
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-choose-dialog,
+body.dui-plus-choose #arena.decadeUI > .dialog.plus-group-dialog.plus-group-dialog {
+	--plus-choose-lift: 34px;
+	background:
+		radial-gradient(ellipse 80% 55% at 50% 10%, rgba(255, 232, 184, 0.08), transparent 65%),
+		linear-gradient(180deg, rgba(58, 42, 28, 0.96) 0%, rgba(42, 30, 20, 0.97) 100%) !important;
+	border: 1.5px solid rgba(226, 190, 124, 0.72) !important;
+	border-radius: 8px !important;
+	box-shadow:
+		0 0 0 1px rgba(18, 10, 5, 0.9),
+		0 22px 54px rgba(0, 0, 0, 0.68),
+		0 0 0 200vmax rgba(10, 6, 3, 0.62) !important;
+}
+
+/* 6 名以内候选将拉宽窗体并收成 1 排横排，配合 choose.js 自适应高度，显式 50% 居中且为右侧技能卷轴预留完整宽度，杜绝任何重叠与裁切 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog:not(.fullwidth) {
+	left: 50% !important;
+	right: auto !important;
+	translate: calc(-50% + var(--plus-choose-shift, 0px)) -50% !important;
+	max-height: calc(100% - 96px) !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="m"]:not(.fullwidth) {
+	width: min(636px, calc(100% - 316px)) !important;
+	min-width: 0 !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="l"]:not(.fullwidth) {
+	width: min(560px, calc(100% - 316px)) !important;
+	min-width: 0 !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .content > div {
+	--contentdiv-margin-top: 4px;
+	--contentdiv-margin-bottom: 4px;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"] .buttons > .button.character.decadeUI {
+	width: 98px !important;
+	height: 134px !important;
+	margin: 4px 6px 6px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character.decadeUI {
+	width: 90px !important;
+	height: 122px !important;
+	margin: 4px 5px 6px !important;
+}
+
+/* 选将候选卡左竖名条加暗墨渐变压底，让浅色背景上的武将名清晰锐利 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .name {
+	left: 2px !important;
+	padding: 4px 2px 6px !important;
+	border-radius: 3px !important;
+	background: linear-gradient(180deg, rgba(16, 10, 6, 0.78), rgba(16, 10, 6, 0.56) 75%, transparent) !important;
+	color: #fff6dc !important;
+	font-size: 16px !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.98),
+		0 0 4px rgba(0, 0, 0, 0.9) !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption {
+	margin: 2px 0 !important;
+	padding: 0 !important;
+	font-size: 20px !important;
+	line-height: 1.35 !important;
+	letter-spacing: 4px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption::before,
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption::after {
+	width: 44px !important;
+	height: 18px !important;
+	margin: 0 8px !important;
+}
+
+.plus-choose-scroll {
+	width: clamp(248px, 26%, 296px) !important;
+	box-sizing: border-box !important;
+	border-radius: 8px !important;
+	border: 1.5px solid rgba(224, 188, 124, 0.68) !important;
+	background: linear-gradient(180deg, rgba(56, 40, 26, 0.96), rgba(36, 24, 15, 0.98)) !important;
+	box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62) !important;
+}
+
+.plus-choose-scroll .plus-skill-name {
+	clip-path: none !important;
+	height: auto !important;
+	border-left: 3px solid #f2c86e !important;
+	padding: 2px 10px !important;
+	background: linear-gradient(90deg, rgba(124, 70, 26, 0.85), rgba(78, 42, 16, 0.16)) !important;
+	color: #ffe8a2 !important;
+	font-size: 18px !important;
+}
+
+.plus-choose-scroll .plus-skill-desc {
+	font-size: 15.5px !important;
+	line-height: 1.65 !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-group-dialog {
+	width: max-content !important;
+	min-width: min(640px, 84%) !important;
+	max-width: 90% !important;
+	padding-left: 16px !important;
+	padding-right: 16px !important;
+}
+
+/* 选将阶段底部「更换 / 自由选将 / 确定出战 / 取消」：统一官方六角鎏金青铜牌匾（告别亮黄网页按钮） */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls {
+	gap: 12px !important;
+	align-items: center !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div,
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control:not(.primary) {
+	position: relative !important;
+	isolation: isolate;
+	height: 42px !important;
+	min-width: 118px !important;
+	line-height: 40px !important;
+	padding: 0 24px !important;
+	margin: 0 4px !important;
+	box-sizing: border-box !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background-image: none !important;
+	background-color: #6a381a !important;
+	clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%) !important;
+	box-shadow: none !important;
+	color: #461c06 !important;
+	-webkit-text-stroke: 0 !important;
+	font-family: var(--plus-main) !important;
+	font-size: 20px !important;
+	font-weight: 700 !important;
+	letter-spacing: 2px !important;
+	text-shadow: 0 1px 0 rgba(255, 246, 224, 0.65) !important;
+	filter: none !important;
+	-webkit-filter: none !important;
+	cursor: pointer !important;
+	transition: scale 0.08s !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div::before,
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control:not(.primary)::before {
+	content: "";
+	position: absolute;
+	inset: 2px;
+	z-index: -1;
+	clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+	background-image:
+		linear-gradient(180deg, rgba(255, 248, 228, 0.52) 0, rgba(255, 248, 228, 0) 45%),
+		linear-gradient(180deg, #f2cf9e 0%, #dfa670 50%, #d1905e 51%, #e5af7d 100%);
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div:hover::before,
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control:not(.primary):hover::before {
+	background-image:
+		linear-gradient(180deg, rgba(255, 252, 238, 0.68) 0, rgba(255, 252, 238, 0) 50%),
+		linear-gradient(180deg, #f8d9ac 0%, #e9b47f 50%, #dc9d6a 51%, #eebc8b 100%);
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div:active,
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control:not(.primary):active {
+	scale: 0.95;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary {
+	height: 44px !important;
+	min-width: 146px !important;
+	line-height: 42px !important;
+	padding: 0 28px !important;
+	margin: 0 6px !important;
+	box-sizing: border-box !important;
+	border: 1.5px solid #96642a !important;
+	border-radius: 4px !important;
+	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%) !important;
+	background-image: linear-gradient(180deg, #cfc0aa 0%, #a8967e 100%) !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary:not(.disabled) {
+	border-color: #f6d88c !important;
+	background-image:
+		linear-gradient(180deg, rgba(255, 228, 152, 0.28), transparent 46%),
+		linear-gradient(180deg, #b5381f, #72180a 58%, #480c04) !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary > span::after {
+	font-family: var(--plus-main) !important;
+	font-size: 22px !important;
+	letter-spacing: 3px !important;
+}
+
+/* 选择身份 / 选择座位 .tdnode 统一暗金暖棕（消灭默认网页蓝） */
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode {
+	background-image: none !important;
+	background: linear-gradient(180deg, rgba(72, 52, 34, 0.9), rgba(44, 30, 19, 0.94)) !important;
+	border: 1px solid rgba(212, 178, 120, 0.48) !important;
+	border-radius: 4px !important;
+	color: #f2e2c2 !important;
+	font-family: var(--plus-serif) !important;
+	font-size: 16.5px !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
+	box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.14) !important;
+	cursor: pointer;
+	transition: background 0.14s, border-color 0.14s, color 0.14s !important;
+}
+
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode:hover {
+	background: linear-gradient(180deg, rgba(114, 80, 46, 0.94), rgba(74, 50, 26, 0.96)) !important;
+	border-color: #f0d494 !important;
+	color: #fff8e2 !important;
+}
+
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode.bluebg,
+body.dui-plus-choose #arena.decadeUI > .dialog .tdnode.selected {
+	background-image: none !important;
+	background: linear-gradient(180deg, #fae5ae 0%, #e0b056 54%, #c2882e 100%) !important;
+	border-color: #fff2c2 !important;
+	color: #421a04 !important;
+	font-weight: 700 !important;
+	text-shadow: 0 1px 0 rgba(255, 250, 228, 0.68) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 252, 232, 0.72),
+		0 0 10px rgba(242, 198, 102, 0.56) !important;
+}
+
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
+	border: 1px solid rgba(220, 186, 126, 0.7) !important;
+	border-radius: 6px !important;
+	background: linear-gradient(180deg, rgba(58, 41, 27, 0.97), rgba(36, 24, 15, 0.98)) !important;
+}
+
+/* ===================== 7. 局内 1:1 官方细节精修（严格限定 data-style="on"，绝不污染其他皮肤） ===================== */
+
+/* 7.1 技能按钮悬停提示框（通透暗金、紧凑行距） */
+body.dui-plus-theme #arena > .skill-button-tooltip,
+body.dui-plus-theme .skill-button-tooltip {
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 26%),
+		linear-gradient(180deg, rgba(46, 32, 20, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
+	color: #f8eed8 !important;
+	border: 1px solid rgba(224, 190, 128, 0.62) !important;
+	border-radius: 6px !important;
+	padding: 9px 13px 10px !important;
+	max-width: 360px !important;
+	font-family: var(--plus-main) !important;
+	font-size: 15.5px !important;
+	line-height: 1.38 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92) !important;
+	box-shadow:
+		0 0 0 1px rgba(22, 12, 6, 0.65),
+		inset 0 1px 0 rgba(255, 236, 196, 0.16),
+		0 10px 26px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-theme #arena > .skill-button-tooltip strong,
+body.dui-plus-theme .skill-button-tooltip strong {
+	display: inline-block !important;
+	margin-bottom: 4px !important;
+	padding: 1px 9px 1px 7px !important;
+	border-left: 3px solid #f2c86e !important;
+	background: linear-gradient(90deg, rgba(128, 74, 28, 0.68), rgba(74, 42, 16, 0.12)) !important;
+	color: #ffe69e !important;
+	font-size: 17.5px !important;
+	font-weight: 700 !important;
+	letter-spacing: 1px !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* 7.2 隐藏左上角冗余牌堆卡片 */
+body.dui-plus-hud #arena > .cardRoundNumber,
+body.dui-plus-hud .cardRoundNumber {
+	display: none !important;
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+
+/* 7.3 自己技能按钮区：严格置于「手牌区右侧与自己武将卡左侧」专属空槽（right: 180px..312px），
+   绝不覆盖自己武将卡上的血量勾玉、护甲、势力名条、座次号、标记与立绘，且与 5/5 手牌数、整理键和手牌完全零重叠 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control {
+	display: flex !important;
+	flex-direction: column-reverse !important;
+	align-items: stretch !important;
+	gap: 4px !important;
+	box-sizing: border-box !important;
+	z-index: 6 !important;
+}
+
+/* 右手布局（默认 PC 桌面）：自己卡占 right: 25..155px（含势力条至 174px），手牌区止于 right: 320px */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control {
+	right: 180px !important;
+	left: auto !important;
+	bottom: 52px !important;
+	width: 132px !important;
+	max-width: 132px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control {
+	right: 180px !important;
+	left: auto !important;
+	bottom: 148px !important;
+	width: 132px !important;
+	max-width: 132px !important;
+}
+
+/* 左手布局镜像：自己卡占 left: 25..155px，手牌区始于 left: 300px */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > .skill-control,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou {
+	left: 170px !important;
+	right: auto !important;
+	bottom: 52px !important;
+	width: 122px !important;
+	max-width: 122px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > .gskill-control {
+	left: 170px !important;
+	right: auto !important;
+	bottom: 148px !important;
+	width: 122px !important;
+	max-width: 122px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .trigger,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .trigger,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .trigger {
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: wrap !important;
+	gap: 4px !important;
+	width: 100% !important;
+	justify-content: flex-end !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .trigger > .skillitem,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .locked,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .trigger > .skillitem,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .locked,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .trigger > .skillitem {
+	flex: 1 1 calc(50% - 2px) !important;
+	width: auto !important;
+	min-width: 56px !important;
+	max-width: 100% !important;
+	height: 28px !important;
+	line-height: 26px !important;
+	margin: 0 !important;
+	padding: 0 6px !important;
+	text-indent: 0 !important;
+	text-align: center !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	box-sizing: border-box !important;
+	border-radius: 3px !important;
+	border: 1px solid rgba(214, 180, 122, 0.56) !important;
+	background-image: linear-gradient(180deg, rgba(64, 54, 46, 0.92), rgba(36, 30, 26, 0.95)) !important;
+	background-color: transparent !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 240, 210, 0.18),
+		0 2px 6px rgba(0, 0, 0, 0.48) !important;
+	font-family: var(--plus-main) !important;
+	font-size: 15.5px !important;
+	font-weight: 600 !important;
+	letter-spacing: 1px !important;
+	color: #ece0c8 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92) !important;
+	filter: none !important;
+	-webkit-filter: none !important;
+	cursor: pointer !important;
+	transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, scale 0.06s !important;
+}
+
+/* 压过上游 ui/styles/skill/window/shizhounian.css 的 flex: 0 0 104px !important，确保单数末项整行整齐撑满容器 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem:last-child:nth-child(odd),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji:last-child:nth-child(odd),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji:last-child:nth-child(odd),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked:last-child:nth-child(odd),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .trigger > .skillitem:last-child:nth-child(odd) {
+	flex: 1 1 100% !important;
+}
+
+/* 可发动主动技：暖鎏金亮态 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.usable {
+	border-color: #ecc674 !important;
+	background-image: linear-gradient(180deg, #be8834 0%, #805418 100%) !important;
+	color: #fff8e2 !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 246, 210, 0.48),
+		0 0 10px rgba(238, 192, 94, 0.48),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 限定技可发动：朱漆金边 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.usable {
+	border-color: #f6c076 !important;
+	background-image: linear-gradient(180deg, #ba3c24 0%, #781c0e 100%) !important;
+	color: #fff3d6 !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 224, 190, 0.4),
+		0 0 10px rgba(232, 96, 56, 0.52),
+		0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 转换技可发动：青金渐变 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.usable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.usable {
+	border-color: #a2dcc6 !important;
+	background-image: linear-gradient(180deg, #2e806a 0%, #185042 100%) !important;
+	color: #ebfff7 !important;
+}
+
+/* 技能按钮选中激活态：显式匹配 .usable.select 确保压过 .usable（修复 P1-2 选中不可见） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.select,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable.select {
+	border-color: #fff4c2 !important;
+	background-image: linear-gradient(180deg, #fae094 0%, #d49630 100%) !important;
+	color: #3d1804 !important;
+	text-shadow: 0 1px 0 rgba(255, 250, 224, 0.72) !important;
+	box-shadow:
+		0 0 0 1px #fff4c2,
+		0 0 16px rgba(255, 214, 102, 0.88),
+		0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .skillitem:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .xiandingji:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .zhuanhuanji:hover {
+	border-color: #ffe29a !important;
+	filter: brightness(1.1) !important;
+}
+
+/* 7.4 手牌数显示：与「整理」键齐平排布在技能区正下方（bottom: 16px，绝不撞上自己卡或技能键） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 {
+	bottom: 16px !important;
+	width: auto !important;
+	height: 29px !important;
+	min-width: 56px !important;
+	padding: 0 10px !important;
+	box-sizing: border-box !important;
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	border-radius: 4px !important;
+	border: 1px solid rgba(214, 180, 122, 0.56) !important;
+	background: linear-gradient(180deg, rgba(46, 31, 20, 0.9), rgba(24, 16, 10, 0.94)) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 198, 0.18),
+		0 3px 10px rgba(0, 0, 0, 0.48) !important;
+	font-family: var(--plus-main) !important;
+	z-index: 7 !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber {
+	right: 180px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 {
+	left: 170px !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber > .cardPicture,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardPicture {
+	display: none !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber > .cardNumber,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardNumber {
+	position: static !important;
+	display: inline-block !important;
+	left: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	line-height: 1.25 !important;
+	font-family: var(--plus-main) !important;
+	font-size: 17px !important;
+	font-weight: 600 !important;
+	letter-spacing: 1px !important;
+	color: #f8e6c2 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber > .cardNumber span,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber > .cardNumber font,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber > .cardNumber sp,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardNumber span,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardNumber font,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardNumber sp {
+	font-family: var(--plus-main) !important;
+	font-size: 17px !important;
+}
+
+/* 7.5 右键/点击卡牌弹出的原生详情窗（通透暖栗底 + 紧凑行距，严格排除 .menu） */
+body.dui-plus-theme #nodeintro,
+body.dui-plus-theme #window > .dialog.popped:not(.menu) {
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 20%),
+		linear-gradient(180deg, rgba(48, 33, 21, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
+	border: 1px solid rgba(220, 186, 126, 0.64) !important;
+	border-radius: 6px !important;
+	box-shadow:
+		0 0 0 1px rgba(22, 13, 6, 0.65),
+		0 12px 30px rgba(0, 0, 0, 0.52) !important;
+	color: #f8eed8 !important;
+	font-family: var(--plus-main) !important;
+	font-size: 15.5px !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+body.dui-plus-theme #nodeintro .caption,
+body.dui-plus-theme #window > .dialog.popped:not(.menu) .caption {
+	color: #ffe298 !important;
+	font-size: 17.5px !important;
+	font-weight: 700 !important;
+	border-bottom: 1px solid rgba(212, 178, 118, 0.24) !important;
+	padding-bottom: 3px !important;
+	margin-bottom: 4px !important;
+}
+
+body.dui-plus-theme #nodeintro .text,
+body.dui-plus-theme #window > .dialog.popped:not(.menu) .text {
+	color: #f5ead2 !important;
+	font-size: 15px !important;
+	line-height: 1.38 !important;
+}
+
+/* 7.6 左下 5 槽装备栏：官方克制低饱和半透石褐槽（空槽低调不抢戏，装上装备后亮起金边） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .equips-wrap > .equips-back,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .equips-wrap > .equips {
+	background: transparent !important;
+	box-shadow: none !important;
+	border: 0 !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .equips-wrap > .equips-back > div {
+	border-radius: 3px !important;
+	border: 1px solid rgba(206, 174, 122, 0.22) !important;
+	background-color: rgba(24, 16, 11, 0.44) !important;
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.36) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .equips-wrap > .equips > div {
+	border-radius: 3px !important;
+	border: 1px solid rgba(226, 190, 124, 0.56) !important;
+	background-color: rgba(46, 31, 20, 0.9) !important;
+	box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* 7.7 手牌高亮 + 清晰明确的合法目标金色指向反馈（解决选中杀后看不清可杀目标的问题） */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > #me .card.selectable {
+	box-shadow:
+		0 0 0 1.5px rgba(244, 208, 128, 0.94),
+		0 0 12px rgba(235, 186, 84, 0.5),
+		0 6px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > #me .card.selected {
+	box-shadow:
+		0 0 0 2px #ffea9e,
+		0 0 20px rgba(255, 212, 96, 0.84),
+		0 10px 24px rgba(0, 0, 0, 0.58) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.selectable,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.plus-switchable {
+	box-shadow:
+		0 0 0 2.5px rgba(255, 216, 116, 0.92),
+		0 0 18px rgba(255, 194, 68, 0.65) !important;
+	cursor: pointer !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.selected {
+	box-shadow:
+		0 0 0 3px #ff6e4a,
+		0 0 24px rgba(255, 108, 64, 0.85) !important;
+}
+
+/* 7.8 局内多行换牌/观星/五谷/拆顺弹窗：暖栗金边卷轴 + 防裁切滚动 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog):not(.nobutton) {
+	background-image: none !important;
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 22%),
+		linear-gradient(180deg, rgba(60, 42, 27, 0.96) 0%, rgba(36, 24, 15, 0.98) 100%) !important;
+	border: 1px solid rgba(220, 186, 126, 0.72) !important;
+	border-radius: 8px !important;
+	box-shadow:
+		0 0 0 1px rgba(20, 11, 5, 0.9),
+		0 18px 46px rgba(0, 0, 0, 0.65) !important;
+	padding: 10px 16px 14px !important;
+	box-sizing: border-box !important;
+	max-height: calc(100% - 210px) !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) > .content-container {
+	overflow-y: auto !important;
+	overscroll-behavior: contain;
+	padding-bottom: 6px;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .caption {
+	color: #ffe49c !important;
+	font-size: 19px !important;
+	letter-spacing: 1px !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+/* ===================== 8. 单选直接切牌 / 切目标 / 切将亮态交互 ===================== */
+
+#arena.selecting:not(.video) .handcards > .card.plus-switchable {
+	cursor: pointer !important;
+	box-shadow:
+		0 0 0 1px rgba(234, 198, 126, 0.65),
+		0 4px 12px rgba(0, 0, 0, 0.42) !important;
+}
+
+#arena.selecting:not(.video) .handcards > .card.plus-switchable > .card-mask {
+	opacity: 0 !important;
+}
+
+#arena.selecting:not(.video) > .dialog:not(.noselect) .buttons > .card.button.plus-switchable,
+#arena.selecting:not(.video) > .dialog:not(.noselect) .buttons > .button.character.plus-switchable {
+	opacity: 1 !important;
+	cursor: pointer !important;
+}
+
+#arena.selecting:not(.video) > .dialog:not(.noselect) .buttons > .card.button.plus-switchable > .card-mask {
+	opacity: 0 !important;
+}
+
+#arena.selecting:not(.video) > .player.plus-switchable {
+	cursor: pointer !important;
+}
+
+#arena.selecting:not(.video) > .player.plus-switchable > .mask {
+	opacity: 0 !important;
+}
+
+/* ===================== 9. 牌桌 0.5 秒悬停 & 右键单击同源武将详情弹窗（紧贴武将、通透半透、紧凑行距） ===================== */
+
+#window > .popup-container:has(> .plus-compact-char-dialog):not(.plus-hover-intro) {
+	background: rgba(8, 5, 3, 0.22) !important;
+}
+
+#window > .popup-container.plus-hover-intro {
+	background: transparent !important;
+	pointer-events: none !important;
+	z-index: 80 !important;
+	transition: none !important;
+}
+
+#window > .popup-container.plus-hover-intro > [class*="-character-dialog"],
+#window > .popup-container.plus-hover-intro > .character-dialog {
+	pointer-events: auto !important;
+}
+
+/* 悬停快查隐藏左侧超宽重复立绘与稀有图标（保留占位高度确保 .name/.pack 零偏移），让弹窗紧凑贴近所指武将 */
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.skin1,
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.skin2,
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.pe1,
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.pe1 * {
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+
+/* 禁用全局 div { transition: all 0.5s } 滑屏，干脆落位在目标武将近侧；伪元素独立控透明度，底板通透文字锐利 */
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog {
+	transform-origin: top left !important;
+	scale: 0.66 !important;
+	margin: 0 !important;
+	transition: none !important;
+	isolation: isolate;
+	filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.plus-translucent-bg {
+	background-color: transparent !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
+	display: block;
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: 6px;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	background-position: center;
+	opacity: 0.72;
+	pointer-events: none;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
+	opacity: 0.72 !important;
+	z-index: -1;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name {
+	font-size: 24px !important;
+	letter-spacing: 1px !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.pack {
+	font-size: 20px !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right {
+	padding: 48px 16px 10px 22px !important;
+	box-sizing: border-box !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xcaption {
+	font-size: 20px !important;
+	padding: 4px 0 3px !important;
+	line-height: 1.2 !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill {
+	line-height: 1.28 !important;
+	margin-top: 0 !important;
+	margin-bottom: 4px !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill + .xskill {
+	margin-top: 7px !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill > div {
+	font-size: 18px !important;
+	line-height: 1.28 !important;
+	margin-top: 0 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96) !important;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .underlinenode {
+	font-size: 17px !important;
+	line-height: 1.24 !important;
+}
+
+/* 回退原生右键弹窗（用户关掉武将详情插件时） */
+#window > .dialog.popped.plus-hover-intro-fallback {
+	max-width: 340px !important;
+	max-height: 55% !important;
+	z-index: 80 !important;
+	transition: none !important;
+}

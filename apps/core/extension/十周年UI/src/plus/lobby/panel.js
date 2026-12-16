@@ -1,5 +1,6 @@
 /**
  * @fileoverview 大厅全屏面板外壳（武将图鉴 / 战绩与战功 / 体验设置共用）
+ * @description 对照官方《三国杀十周年》面板顶栏：左上斜切暗棕「← 返回标题」大牌匾 + 右侧扩展控件 + 右上大热区稳态关闭键。
  */
 import { h } from "../dom.js";
 import { playSound } from "../audio.js";
@@ -13,9 +14,14 @@ import { playSound } from "../audio.js";
 export function createPanel(ctx, title, kind, headerExtras = []) {
 	const body = h("div.plus-panel-body");
 	let closed = false;
+	const titleSpan = h("span.plus-panel-back-title", { text: title });
+
 	const api = {
 		root: null,
 		body,
+		setTitle(nextTitle) {
+			titleSpan.textContent = nextTitle;
+		},
 		close() {
 			if (closed) return;
 			closed = true;
@@ -24,18 +30,40 @@ export function createPanel(ctx, title, kind, headerExtras = []) {
 			ctx.onClose?.();
 		},
 	};
+
+	const onBackClick = e => {
+		e.stopPropagation();
+		playSound("tick");
+		if (!api.back?.()) api.close();
+	};
+
+	const onCloseClick = e => {
+		e.stopPropagation();
+		playSound("tick");
+		api.close();
+	};
+
+	const isInGame = ctx.host?.context === "game";
 	const root = h(`div.plus-panel.plus-panel-${kind}`, null, [
 		h("div.plus-panel-head", null, [
-			h("div.plus-panel-title", null, [h("span.plus-panel-dragon.left"), h("b", { text: title }), h("span.plus-panel-dragon.right")]),
-			h("div.plus-panel-extras", null, headerExtras),
-			h("button.plus-panel-close", {
-				title: "返回大厅",
-				text: "✕",
-				onclick: () => {
-					playSound("tick");
-					api.close();
+			h(
+				"button.plus-panel-back",
+				{
+					type: "button",
+					title: isInGame ? "关闭并返回牌局" : "返回上一级 / 返回大厅",
+					onclick: onBackClick,
 				},
-			}),
+				[h("span.plus-panel-back-arrow", { text: "↩" }), titleSpan]
+			),
+			h("div.plus-panel-head-right", null, [
+				headerExtras.length ? h("div.plus-panel-extras", null, headerExtras) : null,
+				h("button.plus-panel-close", {
+					type: "button",
+					title: isInGame ? "关闭 (Esc)" : "关闭并返回大厅 (Esc)",
+					text: "✕",
+					onclick: onCloseClick,
+				}),
+			]),
 		]),
 		body,
 	]);

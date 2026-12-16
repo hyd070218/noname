@@ -67,6 +67,7 @@ function tone(c, { type = "sine", freq, endFreq, t, attack = 0.005, peak = 0.6, 
 function noise(c, { t, attack = 0.005, peak = 0.4, decay = 0.3, filter = "bandpass", freq = 1000, endFreq, q = 1, dest = master }) {
 	const src = c.createBufferSource();
 	src.buffer = noiseBuffer;
+	src.loop = true;
 	const f = c.createBiquadFilter();
 	f.type = filter;
 	f.frequency.setValueAtTime(freq, t);

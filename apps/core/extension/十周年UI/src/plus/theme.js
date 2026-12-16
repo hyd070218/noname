@@ -107,7 +107,59 @@ const hookEndButton = () => {
 	if (!hooks || typeof hooks.push !== "function") return;
 	hooks.push(function plusTheme_markEndButton() {
 		markEndButton();
+		syncControlBarClearance();
 	});
+};
+
+let controlSyncQueued = false;
+
+/**
+ * 动态测量 #dui-controls 顶部相对牌桌底边的位置，把出牌提示条与倒计时始终托举在其上方，
+ * 彻底根治弃牌阶段出现「确定/取消 + 反选/AI代选」等双排按钮时遮挡提示条与倒计时的问题。
+ */
+const syncControlBarClearance = () => {
+	if (controlSyncQueued) return;
+	controlSyncQueued = true;
+	queueMicrotask(() => {
+		controlSyncQueued = false;
+		const arena = ui.arena;
+		const controls = document.getElementById("dui-controls");
+		if (!arena || !controls || !plusOn(lib, "theme")) return;
+		if (document.body.classList.contains("plus-choosing")) return;
+		const zoom = game.documentZoom || 1;
+		const arenaRect = arena.getBoundingClientRect();
+		if (!arenaRect.height) return;
+		const arenaH = arenaRect.height / zoom;
+		const baseCountdown = Math.round(arenaH * 0.2 + 82);
+		const baseBar = baseCountdown + 12;
+
+		let topFromBottom = 0;
+		for (const child of controls.children) {
+			if (child.nodeType !== 1 || child.offsetHeight === 0) continue;
+			const rect = child.getBoundingClientRect();
+			if (!rect.height) continue;
+			const dist = (arenaRect.bottom - rect.top) / zoom;
+			if (dist > topFromBottom) topFromBottom = dist;
+		}
+
+		const cdBottom = topFromBottom > 0 ? Math.max(baseCountdown, Math.round(topFromBottom + 10)) : baseCountdown;
+		const barBottom = cdBottom + 12;
+		arena.style.setProperty("--plus-countdown-bottom", `${cdBottom}px`);
+		arena.style.setProperty("--plus-bar-bottom", `${barBottom}px`);
+	});
+};
+
+const watchControls = () => {
+	const controls = document.getElementById("dui-controls");
+	if (!controls) return;
+	if (typeof ResizeObserver === "function") {
+		new ResizeObserver(syncControlBarClearance).observe(controls);
+	}
+	new MutationObserver(syncControlBarClearance).observe(controls, {
+		childList: true,
+	});
+	window.addEventListener("resize", syncControlBarClearance);
+	syncControlBarClearance();
 };
 
 /** 牌桌建好时调用一次 */
@@ -118,4 +170,5 @@ export function setupTheme() {
 	hookHandTip();
 	hookCountdown();
 	hookEndButton();
+	watchControls();
 }
