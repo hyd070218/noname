@@ -6,17 +6,18 @@
  *
  * 这里不改任何上游默认值，只调用上游自己的配置处理函数，保证行为与玩家手动点选完全一致。
  */
-import { lib, game } from "noname";
-import { onCardGhostEffectClick } from "../config/handlers/card-handlers.js";
+import { lib, game, ui } from "noname";
+import { onCardGhostEffectClick, onCardPrettifyClick } from "../config/handlers/card-handlers.js";
 import { onMeanPrettifyClick } from "../config/handlers/appearance-handlers.js";
 import { onLoadingStyleUpdate } from "../config/handlers/component-handlers.js";
 import { PLUS_KEYS } from "./keys.js";
 import { adoptLobbySplash } from "./lobby/host.js";
 import { setHudEnabled } from "./hud.js";
 import { setThemeEnabled } from "./theme.js";
+import { setHandEnabled } from "./hand/index.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 4;
+const PRESET_VERSION = 5;
 
 /** 官方十周年牌桌是米黄色云纹石桌，本体自带的 ol_bg 最接近（image/background/ol_bg.jpg） */
 const DECADE_BACKGROUND = "ol_bg";
@@ -75,12 +76,13 @@ const presetBackground = (force, replaceable = ["default"]) => {
  */
 const presetLobby = force => {
 	if (force) {
-		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish", "theme"]) game.saveConfig(PLUS_KEYS[key], true);
+		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish", "theme", "hand", "cardPreview", "shortcuts", "dblPlay"]) game.saveConfig(PLUS_KEYS[key], true);
 		game.saveConfig(PLUS_KEYS.fx, "mid");
 		document.body.classList.add("dui-plus", "dui-plus-choose");
 		document.documentElement.dataset.plusFx = "mid";
 		setHudEnabled(true);
 		setThemeEnabled(true);
+		setHandEnabled(true);
 	}
 	if (lib.config[PLUS_KEYS.lobby] !== false) adoptLobbySplash(true);
 };
@@ -93,6 +95,36 @@ const presetLobby = force => {
 const presetSkillQuoteOff = force => {
 	if (force || cfg("skillDieAudio") !== false) game.saveConfig("extension_十周年UI_skillDieAudio", false);
 };
+
+/**
+ * 第七期（v5）：手牌换成十周年UI 自带、与官方牌桌同款的「online」水墨牌面（缺的牌由 cardFace.js 补齐）。
+ * 只替换默认的「decade」，玩家自己选过别的牌面就不动。
+ * @param {boolean} force
+ */
+const presetCardFace = force => {
+	const current = cfg("cardPrettify");
+	if (force || !current || current === "decade") onCardPrettifyClick("online");
+};
+
+/**
+ * 第七期（v5）：双击出牌改为默认打开。本体第一次载入扩展时就把当时的默认值（关）写进了存档，
+ * 老玩家不补这一次就一直是关着的；补完以后以玩家自己的选择为准。
+ */
+const presetDoublePlay = () => {
+	if (lib.config[PLUS_KEYS.dblPlay] === false) game.saveConfig(PLUS_KEYS.dblPlay, true);
+};
+
+/**
+ * 第一次进牌桌不再弹“欢迎来到无名杀，是否进入新手向导”，本体升级后也不再插一屏更新日志，直接开局。
+ * 新手向导仍可在「选项 → 其它」里重置后重看；更新日志在「选项 → 其它 → 更新」里。
+ */
+export function quietStart() {
+	if (!lib.config.new_tutorial) game.saveConfig("new_tutorial", true);
+	if (lib.config.version !== lib.version) game.saveConfig("version", lib.version);
+	// 全新存档第一次载入时，牌桌比「历史记录栏：关闭」这个默认值先建好，整局都会在桌面中间滚动文字
+	if (lib.config.show_log === "off" && ui.arenalog) ui.arenalog.style.display = "none";
+	ui.arena?.classList.remove("only_dialog");
+}
 
 /**
  * 应用十周年官方体验预设
@@ -116,6 +148,10 @@ export function applyPresets({ force = false } = {}) {
 	}
 	if (force || applied < 4) {
 		presetSkillQuoteOff(force);
+	}
+	if (force || applied < 5) {
+		presetCardFace(force);
+		presetDoublePlay();
 	}
 
 	game.saveConfig(PLUS_KEYS.presetVersion, PRESET_VERSION);

@@ -6,48 +6,44 @@
  *   直接点击另一张合法手牌 / 另一个合法目标 / 另一名候选武将即可一步无缝切换，无需先取消当前已选项；
  * - 兼容本体 enable_drag 开启时在 mousedown 阶段选牌的机制（在 window 捕获阶段先完成切换，使本体 windowmousedown 与拖拽出牌无缝衔接），
  *   同时也兼容关闭拖拽与触屏模式（click / touchend）；
- * - 修正上游 cardDragSort 在极快点击（<16ms 抬起）后因异步 rAF 残留的幽灵拖拽监听，避免点第二张牌时误把第一张牌拖走重排；
  * - 多选场景（如弃牌 2+ 张、制衡、丈八蛇矛需 2 张牌、国战双将等上限 > 1）完全保持原有累加多选行为；
  * - 同步给其余可切换的合法项加上 .plus-switchable 类，保持亮态与手型光标（与官方《三国杀十周年》一致）。
- * - 双击出牌（可选，默认关）：双击一张能直接使用的手牌，选中后若「确定」已可用就立即出牌；
+ * - 弹窗里“一张牌 + 一项”这类各组各选一个的，点同组的另一个也直接换；
+ * - 多选时收回一项，其余的保持选中（本体会一起清掉，点错一张就得从头选）；
+ * - 双击出牌（可关）：快速双击一张能直接使用的手牌立即出牌；第二下不会先把牌放回去再提起来；
+ *   弹窗里（拆牌、顺牌、五谷、多选一……）双击一项等于选中并确定；
+ * - 按下就是点：点座位、弹窗选项时手还在移动、带出了边缘，也只算点了它，不会当成“拖出去”直接打出或把选好的清掉；
  * - 手牌自动整理（可选，默认关）：手牌变化后按十周年UI「整理」按钮同一规则排序，正在选牌时不动。
+ * 手牌的让位、提牌动画与拖拽在 hand/ 目录。
  * 完全通过自定义模块与钩子实现，不修改任何上游文件。
  */
 import { lib, game, ui, get, _status } from "noname";
 import { plusOn } from "./keys.js";
+import { optionAt, optionGroup } from "./dialogs.js";
+import { clearDrag } from "./hand/aim.js";
+import { clearManualOrder, hasManualOrder } from "./hand/drag.js";
+import { clearSelectedButtons, clearSelectedCards, clearSelectedTargets, dropOne, isProbing, makeRoom, quietCheck, restoreSelectedButtons, restoreSelectedCards, restoreSelectedTargets, selectRange, pointOf, TAP_PX } from "./selection.js";
 
 const SWITCHABLE_CLASS = "plus-switchable";
 const markedNodes = new Set();
 const legalCache = new WeakMap();
 
 let installed = false;
-let probing = false;
 
-/** 追踪主按键按下状态，修复上游 cardDragSort 快点残留拖拽监听，以及实现 mousedown 即时选/取消零延迟 */
-let handDownAt = 0;
-let pointerDown = false;
+/** 两次按下间隔在这以内算双击（与浏览器 dblclick 的常见阈值接近，略短，免得慢点两下也被当成双击） */
+const DOUBLE_MS = 360;
+/** 最近一次由按下选中的手牌与时间：紧接着的第二下当作双击，不把牌放回去 */
+let pickedCard = null;
+let pickedAt = 0;
+
+/** 只有一个合法目标时，十周年UI 会替玩家选好；记下是哪张牌的哪个目标 */
+let autoTarget = null;
+
+/** 实现 mousedown 即时选 / 取消零延迟 */
 let wasSelectedOnDown = null;
 let switchedCardOnDown = null;
+/** 按下时就已经点过的牌：紧跟着松手的那次 click 不能再算一次，按得再久也一样 */
 let suppressClickCard = null;
-let suppressClickUntil = 0;
-let hoverLeaveTimer = 0;
-let hoverUpdateRaf = 0;
-
-/**
- * 读取当前事件某类选择的 [min, max] 区间
- * @param {unknown} select
- * @returns {[number, number]}
- */
-function selectRange(select) {
-	if (select === undefined) return [1, 1];
-	try {
-		const range = get.select(select);
-		if (Array.isArray(range) && range.length >= 2) return [range[0], range[1]];
-	} catch {
-		/* 部分动态 select 函数在非预期时机可能抛错，安全回退为不可切换 */
-	}
-	return [0, 0];
-}
 
 function getCache(event) {
 	let entry = legalCache.get(event);
@@ -75,66 +71,6 @@ function markSwitchable(node) {
 	if (node.classList.contains("selected") || node.classList.contains("selectable")) return;
 	node.classList.add(SWITCHABLE_CLASS);
 	markedNodes.add(node);
-}
-
-/** 在不触发自动选牌的前提下运行一次本体合法性检测 */
-function runQuietCheck(event) {
-	const prevNoAuto = event.noAutoSelect;
-	const prevProbing = probing;
-	event.noAutoSelect = true;
-	probing = true;
-	try {
-		game.check();
-	} finally {
-		probing = prevProbing;
-		if (prevNoAuto === undefined) delete event.noAutoSelect;
-		else event.noAutoSelect = prevNoAuto;
-	}
-}
-
-function clearSelectedTargets(list) {
-	for (const target of list) {
-		target.unprompt?.();
-		target.classList.remove("selected");
-		ui.selected.targets.remove(target);
-	}
-}
-
-function restoreSelectedTargets(list) {
-	for (const target of list) {
-		ui.selected.targets.add(target);
-		target.classList.add("selected");
-	}
-}
-
-function clearSelectedCards(list) {
-	for (const card of list) {
-		card.classList.remove("selected");
-		ui.selected.cards.remove(card);
-		card.updateTransform?.();
-	}
-}
-
-function restoreSelectedCards(list) {
-	for (const card of list) {
-		ui.selected.cards.add(card);
-		card.classList.add("selected");
-		card.updateTransform?.(true);
-	}
-}
-
-function clearSelectedButtons(list) {
-	for (const button of list) {
-		button.classList.remove("selected");
-		ui.selected.buttons.remove(button);
-	}
-}
-
-function restoreSelectedButtons(list) {
-	for (const button of list) {
-		ui.selected.buttons.add(button);
-		button.classList.add("selected");
-	}
 }
 
 /** 计算当前状态下（清空已选牌时）哪些手牌/装备牌可合法切换，用于兼容 autoSelect 首选即已选中的情形 */
@@ -171,9 +107,40 @@ function computeLegalCards(event) {
 	return result;
 }
 
+/** 某一组里只选了一项时，如果把它换掉，这组里还有哪些能选。只读判断，不动界面 */
+function computeGroupSwap(event, picked) {
+	const { buttons } = ui.selected;
+	const saved = buttons.slice();
+	const group = optionGroup(picked);
+	const result = [];
+	buttons.remove(picked);
+	try {
+		for (const button of event.dialog.buttons) {
+			if (button === picked || saved.includes(button) || optionGroup(button) !== group || button.classList.contains("unselectable")) continue;
+			if (lib.filter.buttonIncluded(button) && event.filterButton(button, event.player)) result.push(button);
+		}
+	} catch {
+		/* 过滤器异常时不阻断正常流程 */
+	} finally {
+		buttons.length = 0;
+		buttons.push(...saved);
+	}
+	return result;
+}
+
+/** 弹窗里各组分别选了几项：只有一项的那些组可以直接换 */
+function swappable(event) {
+	const groups = new Map();
+	for (const button of ui.selected.buttons) {
+		const group = optionGroup(button);
+		groups.set(group, groups.has(group) ? null : button);
+	}
+	return [...groups.values()].filter(Boolean);
+}
+
 /** 同步 .plus-switchable 视觉标记（挂在 lib.hooks.checkEnd） */
 function syncSwitchableVisuals(event) {
-	if (probing) return;
+	if (isProbing()) return;
 	clearSwitchableMarks();
 	if (!plusOn(lib, "switchPick")) return;
 	if (!event || _status.event !== event || !event.isMine?.() || _status.auto) return;
@@ -208,74 +175,56 @@ function syncSwitchableVisuals(event) {
 		}
 	}
 
-	// 3. 单选按钮（如开局单将选将、势力选择、五谷丰登等）
-	if (event.filterButton && typeof event.custom?.replace?.button !== "function" && selectRange(event.selectButton)[1] === 1 && event.dialog?.buttons) {
+	// 3. 弹窗选项：单选（选将、选势力、五谷丰登、多选一等）；或者几组里各选一个，同组可换
+	if (event.filterButton && typeof event.custom?.replace?.button !== "function" && event.dialog?.buttons) {
+		const max = selectRange(event.selectButton)[1];
 		const buttonKey = `${event.skill || ""}|${event.dialog.buttons.length}`;
-		if (ui.selected.buttons.length === 0) {
+		if (max > 1) {
+			for (const picked of swappable(event)) for (const b of computeGroupSwap(event, picked)) markSwitchable(b);
+		} else if (max === 1 && ui.selected.buttons.length === 0) {
 			entry.buttonKey = buttonKey;
 			entry.buttons = new Set(event.dialog.buttons.filter(b => b.classList.contains("selectable")));
-		} else if (ui.selected.buttons.length === 1 && entry.buttonKey === buttonKey) {
+		} else if (max === 1 && ui.selected.buttons.length === 1 && entry.buttonKey === buttonKey) {
 			for (const b of entry.buttons) markSwitchable(b);
 		}
 	}
 }
 
-/** 尝试直接切换手牌 / 装备牌 */
+/** 尝试直接切换手牌 / 装备牌；空出了位置就放行，由本体接着选上这张 */
 function trySwitchCard(card, event) {
-	if (card.classList.contains("selected") || card.classList.contains("selectable")) return;
-	if (card.parentNode?.classList.contains("judges") || card.parentNode?.classList.contains("marks")) return;
-	if (!card.closest(".handcards, .equips, .hand-special")) return;
-	if (!event.filterCard || typeof event.custom?.replace?.card === "function") return;
-	if (!ui.selected.cards?.length) return;
-	if (selectRange(event.selectCard)[1] !== 1) return;
+	if (card.classList.contains("selected") || card.classList.contains("selectable")) return false;
+	if (card.parentNode?.classList.contains("judges") || card.parentNode?.classList.contains("marks")) return false;
+	if (!card.closest(".handcards, .equips, .hand-special")) return false;
 
 	// 快速短路：若已缓存本阶段合法牌集且点击的是不可出牌（如出牌阶段点「闪」），直接忽略，避免反复取消/恢复导致牌面闪烁
 	const entry = legalCache.get(event);
 	const cardKey = `${event.skill || ""}|${(ui.selected.buttons || []).map(b => b.buttonid ?? "").join(",")}`;
-	if (entry && entry.cardKey === cardKey && entry.cards.size > 0 && !entry.cards.has(card)) {
-		return;
-	}
-
-	const prevCards = [...ui.selected.cards];
-	const prevTargets = [...ui.selected.targets];
-	clearSelectedTargets(prevTargets);
-	clearSelectedCards(prevCards);
-	runQuietCheck(event);
-
-	if (card.classList.contains("selectable")) {
-		// 牌已被本体判定为合法：继续放行事件给 windowmousedown / ui.click.card 完成一步选中与目标刷新
-		return true;
-	}
-
-	// 点到不可出的牌（如出牌阶段点「闪」）：无损恢复原选牌与目标
-	restoreSelectedCards(prevCards);
-	restoreSelectedTargets(prevTargets);
-	runQuietCheck(event);
-	return false;
+	if (entry && entry.cardKey === cardKey && entry.cards.size > 0 && !entry.cards.has(card)) return false;
+	return makeRoom(card, event);
 }
 
-/** 尝试直接切换弹窗选项（如选将、选势力、五谷丰登） */
+/** 尝试直接切换弹窗选项（如选将、选势力、五谷丰登；“一张牌 + 一项”时换同组的那个） */
 function trySwitchButton(button, event) {
 	if (button.classList.contains("selected") || button.classList.contains("selectable")) return;
-	if (!button.closest(".dialog")) return;
-	if (!event.filterButton || typeof event.custom?.replace?.button === "function") return;
+	if (typeof event.custom?.replace?.button === "function") return;
 	if (!ui.selected.buttons?.length) return;
-	if (selectRange(event.selectButton)[1] !== 1) return;
-
-	const prevButtons = [...ui.selected.buttons];
+	const max = selectRange(event.selectButton)[1];
+	// 同组已经选了好几项的，本来就是多选，照旧要先收回一项
+	const prevButtons = max === 1 ? [...ui.selected.buttons] : max > 1 ? swappable(event).filter(b => optionGroup(b) === optionGroup(button)) : [];
+	if (!prevButtons.length) return;
 	const prevCards = [...ui.selected.cards];
 	const prevTargets = [...ui.selected.targets];
 	clearSelectedTargets(prevTargets);
 	clearSelectedCards(prevCards);
 	clearSelectedButtons(prevButtons);
-	runQuietCheck(event);
+	quietCheck(event);
 
 	if (button.classList.contains("selectable")) return;
 
 	restoreSelectedButtons(prevButtons);
 	restoreSelectedCards(prevCards);
 	restoreSelectedTargets(prevTargets);
-	runQuietCheck(event);
+	quietCheck(event);
 }
 
 /** 尝试直接切换单目标（如已选杀+A，直接点B一步切换目标） */
@@ -287,37 +236,66 @@ function trySwitchTarget(player, event) {
 
 	const prevTargets = [...ui.selected.targets];
 	clearSelectedTargets(prevTargets);
-	runQuietCheck(event);
+	quietCheck(event);
 
 	if (player.classList.contains("selectable")) return;
 
 	restoreSelectedTargets(prevTargets);
-	runQuietCheck(event);
+	quietCheck(event);
+}
+
+/** 十周年UI 刚替玩家选好了唯一的目标 */
+export function noteAutoTarget(event) {
+	autoTarget = { event, card: ui.selected.cards[0], target: ui.selected.targets[0] };
+}
+
+/** 系统已经选好的人，玩家照习惯再点他一下是在确认，不能当成取消；再点第二下才取消 */
+function confirmAutoTarget(player, event) {
+	const mine = autoTarget?.target === player && autoTarget.event === event && autoTarget.card === ui.selected.cards[0] && player.classList.contains("selected");
+	if (mine) autoTarget = null;
+	return mine;
+}
+
+/** 文字选项、分行的选项要到松手才算点到。记下按的是哪个 @type {null | { node: HTMLElement, was: boolean, x: number, y: number }} */
+let pressedOption = null;
+
+/** 松手时已经带出了边缘，浏览器就不认这次点击；走得不远的，补点给按下的那一个 */
+function clickStray(e) {
+	const from = pressedOption;
+	pressedOption = null;
+	if (!from || from.node.contains(e.target) || optionAt(from.node) !== from.node) return false;
+	if (from.node.classList.contains("selected") !== from.was || Math.hypot(e.clientX - from.x, e.clientY - from.y) > TAP_PX) return false;
+	e.stopImmediatePropagation();
+	e.preventDefault();
+	from.node.click();
+	return true;
 }
 
 function onSwitchCapture(e) {
+	if (e.type === "click" && clickStray(e)) return;
 	if (e.type === "click" && suppressClickCard) {
-		const clickedCard = e.target?.closest?.(".card");
-		if (clickedCard === suppressClickCard && performance.now() < suppressClickUntil) {
-			suppressClickCard = null;
+		const again = e.target?.closest?.(".card") === suppressClickCard;
+		suppressClickCard = null;
+		if (again) {
 			_status.clicked = false;
 			e.stopImmediatePropagation();
 			e.preventDefault();
 			return;
 		}
-		suppressClickCard = null;
 	}
 
-	if (!plusOn(lib, "switchPick")) return;
 	// mousedown 在左键按下时抢先切换（配合本体 windowmousedown 在按下时立即选牌；未开拖拽时也在 bubble 阶段即时选中）
 	if (e.type === "mousedown") {
 		if (lib.config.touchscreen || e.button !== 0) return;
 		const hitCard = e.target?.closest?.(".card");
 		wasSelectedOnDown = hitCard && hitCard.parentNode === ui.handcards1 && hitCard.classList.contains("selected") ? hitCard : null;
 		switchedCardOnDown = null;
+		suppressClickCard = null;
+		pressedOption = null;
 		// 本体 windowmouseup 不清 _status.clicked（依赖后续 click 冒泡到 window 才清）；按下新键时必须清掉残留标记，否则会静默吞掉单选直接切牌
 		_status.clicked = false;
 	}
+	if (!plusOn(lib, "switchPick")) return;
 	if (_status.dragged || (e.type !== "mousedown" && _status.clicked) || ui.intro || _status.auto) return;
 	const event = _status.event;
 	if (!event || !event.isMine?.()) return;
@@ -325,9 +303,17 @@ function onSwitchCapture(e) {
 	const target = e.target;
 	if (!target || target.nodeType !== 1 || !ui.arena?.contains(target)) return;
 
-	// 弹窗里的按钮（含 .card.button / .button.character）优先走按钮切换
-	const button = target.closest?.(".dialog .button");
+	// 松手时才算点到；标成“已处理”，本体这次就不再理会，随后自己清掉
+	const release = e.type !== "mousedown";
+	const drop = node => {
+		if (release && dropOne(node, event)) _status.clicked = true;
+	};
+
+	// 弹窗里的选项（牌、武将、文字、花色小牌）优先走选项切换
+	const button = optionAt(target, event);
 	if (button) {
+		if (!release) pressedOption = { node: button, was: button.classList.contains("selected"), x: e.clientX, y: e.clientY };
+		if (typeof event.custom?.replace?.button !== "function") drop(button);
 		trySwitchButton(button, event);
 		return;
 	}
@@ -336,10 +322,9 @@ function onSwitchCapture(e) {
 	const card = target.closest?.(".card");
 	if (card) {
 		const ownerSeat = card.closest("#arena > .player");
-		const isOwnCard =
-			Boolean(ui.me?.contains(card) || ui.equipSolts?.contains(card) || card.closest("#me, .hand-wrap, #arena > .equips-wrap, .hand-special")) ||
-			(ownerSeat && ownerSeat === game.me);
+		const isOwnCard = Boolean(ui.me?.contains(card) || ui.equipSolts?.contains(card) || card.closest("#me, .hand-wrap, #arena > .equips-wrap, .hand-special")) || (ownerSeat && ownerSeat === game.me);
 		if (isOwnCard) {
+			if (typeof event.custom?.replace?.card !== "function") drop(card);
 			if (trySwitchCard(card, event) && e.type === "mousedown" && card.parentNode === ui.handcards1) {
 				switchedCardOnDown = card;
 			}
@@ -349,7 +334,10 @@ function onSwitchCapture(e) {
 
 	// 牌桌目标座位切换
 	const player = target.closest?.("#arena > .player");
-	if (player) {
+	if (!player) return;
+	if (release && confirmAutoTarget(player, event)) _status.clicked = true;
+	else {
+		if (typeof event.custom?.replace?.target !== "function") drop(player);
 		trySwitchTarget(player, event);
 	}
 }
@@ -378,9 +366,13 @@ function onHandImmediateMouseDown(e) {
 	if (wasSelectedOnDown === card && card.classList.contains("selected") && card.classList.contains("selectable") && !card.classList.contains("noclick")) {
 		wasSelectedOnDown = null;
 		_status.clicked = false;
-		ui.click?.card?.call(card);
 		suppressClickCard = card;
-		suppressClickUntil = performance.now() + 450;
+		// detail 是浏览器数的连击次数；数字键补发的点击没有它，连按两下仍是选中再收回
+		const second = e.detail === 2 && pickedCard === card && e.timeStamp - pickedAt < DOUBLE_MS;
+		pickedCard = null;
+		// 双击的第二下：牌留在手里不放回，由 dblclick 直接打出
+		if (second && canDoublePlay(event)) return;
+		if (!plusOn(lib, "switchPick") || !dropOne(card, event)) ui.click?.card?.call(card);
 		return;
 	}
 	wasSelectedOnDown = null;
@@ -390,157 +382,78 @@ function onHandImmediateMouseDown(e) {
 		_status.clicked = false;
 		ui.click?.card?.call(card);
 		suppressClickCard = card;
-		suppressClickUntil = performance.now() + 450;
+	}
+	if (card.classList.contains("selected")) {
+		pickedCard = card;
+		// 用事件自己的时间：卡了一下的时候，两次按下会挤在一起处理
+		pickedAt = e.timeStamp;
 	}
 }
+
+/* ---------------- 按下就是点 ---------------- */
+
+/** 本体按下时记着的拖拽状态，松手前替它收着 @type {null | { node: HTMLElement, event: object, native: { clientX: number, clientY: number } }} */
+let press = null;
 
 /**
- * 手牌悬停与展开动画精修（不改动任何上游文件）：
- * 1. 悬停抬起与选中抬起统一交给 GPU 合成层 CSS `translate`（悬停 -10px、选中 -22px），
- *    消除上游 `cardUpdateTransform` 在 mousedown 时忽略抬起导致的“按下反而下沉、松手后慢爬 300ms”卡顿感；
- * 2. 折叠手牌悬停展开做 rAF 合并与 55ms 离开防抖，且只让右侧牌平滑让位、悬停牌本身绝不横移逃离光标。
+ * 按在座位或弹窗选项上，本体随时准备当成“拖”：带出边缘再松手，选全了就直接打出，没选全就全部清掉，
+ * 点得快一点、靠边一点就会误出牌。手牌由 hand/drag.js 管；自己装备区里的牌能拖到目标身上，走远了交还给本体
  */
-function installHandcardFeelHooks() {
-	// 1. 包装 card.updateTransform：十周年HUD手牌区只维护水平排布 transform，纵向抬起全交由 CSS translate 单一真源
-	if (lib.element?.card && typeof lib.element.card.updateTransform === "function" && !lib.element.card.updateTransform._plusFeelWrapped) {
-		const rawUpdateTransform = lib.element.card.updateTransform;
-		const wrappedUpdateTransform = function (...args) {
-			if (document.body.classList.contains("dui-plus-hud") && this.parentNode === ui.handcards1) {
-				if (this._transform && this.style.transform !== this._transform) {
-					this.style.transform = this._transform;
-				}
-				return;
-			}
-			return rawUpdateTransform.apply(this, args);
-		};
-		wrappedUpdateTransform._plusFeelWrapped = true;
-		lib.element.card.updateTransform = wrappedUpdateTransform;
-	}
-
-	// 2. 包装 ui.getSpreadOffset：仅平滑让开右侧遮挡牌，当前悬停牌与左侧牌稳如磐石，绝不在光标下左右乱窜
-	if (typeof ui.getSpreadOffset === "function" && !ui.getSpreadOffset._plusFeelWrapped) {
-		const rawGetSpread = ui.getSpreadOffset;
-		const wrappedGetSpread = function (cards, options = {}) {
-			if (!document.body.classList.contains("dui-plus-hud") || lib.config.touchscreen) {
-				return rawGetSpread.call(this, cards, options);
-			}
-			const result = { spreadIndex: -1, spreadLeft: 0, spreadRight: 0 };
-			if (!lib.config.spread_card || !ui._handcardHover) return result;
-			const cardWidth = options.cardWidth || 112;
-			const currentMargin = options.currentMargin || cardWidth;
-			if (currentMargin >= cardWidth - 2) return result;
-			const idx = cards.indexOf(ui._handcardHover);
-			if (idx === -1 || idx === cards.length - 1) return result;
-			const spreadOffset = Math.max(0, cardWidth - currentMargin);
-			result.spreadIndex = idx;
-			result.spreadLeft = 0;
-			result.spreadRight = Math.min(spreadOffset, Math.round(cardWidth * 0.56));
-			return result;
-		};
-		wrappedGetSpread._plusFeelWrapped = true;
-		ui.getSpreadOffset = wrappedGetSpread;
-	}
-
-	// 3. 包装 cardmouseenter / cardmouseleave：合并同帧布局 + 55ms 离开防抖，横向滑过手牌丝滑无折叠抖动
-	const scheduleHandLayout = () => {
-		if (hoverUpdateRaf) return;
-		hoverUpdateRaf = requestAnimationFrame(() => {
-			hoverUpdateRaf = 0;
-			if (window.decadeUI?.layout?.updateHand) {
-				window.decadeUI.layout.updateHand();
-			} else {
-				ui.updatehl?.();
-			}
-		});
-	};
-
-	if (ui.click && typeof ui.click.cardmouseenter === "function" && !ui.click.cardmouseenter._plusFeelWrapped) {
-		const wrappedEnter = function () {
-			if (!lib.config.spread_card) return;
-			if (this.parentNode !== ui.handcards1) return;
-			clearTimeout(hoverLeaveTimer);
-			hoverLeaveTimer = 0;
-			if (ui._handcardHover === this) return;
-			ui._handcardHover = this;
-			scheduleHandLayout();
-		};
-		wrappedEnter._plusFeelWrapped = true;
-		ui.click.cardmouseenter = wrappedEnter;
-	}
-
-	if (ui.click && typeof ui.click.cardmouseleave === "function" && !ui.click.cardmouseleave._plusFeelWrapped) {
-		const wrappedLeave = function () {
-			if (ui._handcardHover !== this) return;
-			const leavingCard = this;
-			clearTimeout(hoverLeaveTimer);
-			hoverLeaveTimer = setTimeout(() => {
-				hoverLeaveTimer = 0;
-				if (ui._handcardHover === leavingCard) {
-					ui._handcardHover = null;
-					scheduleHandLayout();
-				}
-			}, 55);
-		};
-		wrappedLeave._plusFeelWrapped = true;
-		ui.click.cardmouseleave = wrappedLeave;
-	}
+function holdPress(e) {
+	const node = press?.node ?? _status.mousedragorigin;
+	if (!node || node.parentNode === ui.handcards1 || !plusOn(lib, "switchPick")) return;
+	const native = press?.native ?? _status.mousedragging;
+	const { clientX, clientY } = pointOf(e);
+	const drag = get.itemtype(node) === "card" && Math.hypot(clientX - native.clientX, clientY - native.clientY) > TAP_PX;
+	if (drag) return releasePress();
+	press = { node, event: press?.event ?? _status.event, native };
+	clearDrag();
 }
 
-/**
- * 防护上游 cardDragSort.js 的异步 rAF 泄漏：
- * 当玩家快速点击手牌（pointerup 在 1 帧 rAF 内完成）时，cardDragSort.onStart 会在按键已抬起后才把 pointermove/pointerup 挂到 document，
- * 导致随后移动鼠标去点第二张牌时误触发拖拽排序并清空选牌。此处仅在确认主按键已松开的快点结束后重置一次拖拽状态。
- */
-function resetStaleCardDrag() {
-	if (pointerDown) return;
-	const dui = window.decadeUI;
-	if (typeof dui?.destroyCardDragSwap === "function" && typeof dui?.initCardDragSwap === "function") {
-		dui.destroyCardDragSwap();
-		dui.initCardDragSwap();
+/** 还给本体：松手时它照常收尾（「自动确认」就在那一步） */
+function releasePress() {
+	if (press?.event === _status.event && press.node.classList.contains("selected")) {
+		_status.mousedragging = press.native;
+		_status.mousedragorigin = press.node;
 	}
-	if (_status.dragged) _status.dragged = false;
+	press = null;
 }
 
-function onHandPointerDown(e) {
-	if (e.pointerType === "mouse" && e.button !== 0) return;
-	pointerDown = true;
-	const card = e.target?.closest?.(".card");
-	handDownAt = card && card.parentNode === ui.handcards1 ? performance.now() : 0;
+function onPressMove(e) {
+	if (e.buttons === 0) press = null;
+	else holdPress(e);
 }
 
-function onHandPointerUp() {
-	pointerDown = false;
-	if (!handDownAt) return;
-	const elapsed = performance.now() - handDownAt;
-	handDownAt = 0;
-	if (elapsed < 60) {
-		requestAnimationFrame(() => {
-			requestAnimationFrame(resetStaleCardDrag);
-		});
-	}
-}
-
-function onPointerMoveGuard(e) {
-	if (e.pointerType === "mouse" && e.buttons === 0 && !pointerDown && _status.dragged) {
-		resetStaleCardDrag();
-	}
+function onPressEnd(e) {
+	// 触屏上本体到第一次移动时才记下，可能紧接着就松手了
+	holdPress(e);
+	releasePress();
 }
 
 /* ---------------- 双击出牌 ---------------- */
 
-function onDoubleClick(e) {
-	if (!plusOn(lib, "dblPlay", false) || e.button !== 0) return;
-	const card = e.target?.closest?.(".card");
-	if (!card || !ui.handcards1 || card.parentNode !== ui.handcards1) return;
+/** 只在“选一张牌”的场合支持双击；弃牌、制衡这类要选多张的，双击仍是选中再收回 */
+const canDoublePlay = event => plusOn(lib, "dblPlay") && !!event.filterCard && selectRange(event.selectCard)[1] === 1;
+
+/** 弹窗里的双击：第一下已选中，第二下按本体规则会取消选中，这里补选回来再确定 */
+function confirmButton(button) {
 	const event = _status.event;
-	if (!event?.isMine?.() || _status.auto || _status.dragged) return;
-	// 两次单击会先选中再取消，这里按“最终想选它”处理
-	if (!card.classList.contains("selected")) {
-		if (!card.classList.contains("selectable") || typeof ui.click?.card !== "function") return;
-		ui.click.card.call(card);
-	}
+	if (!event?.isMine?.() || _status.auto || !plusOn(lib, "dblPlay") || selectRange(event.selectButton)[1] !== 1) return;
+	if (!button.classList.contains("selected") && button.classList.contains("selectable")) ui.click.button.call(button);
 	const ok = ui.confirm?.node?.ok;
-	if (card.classList.contains("selected") && ok && !ok.classList.contains("disabled")) ui.click.ok(ok);
+	if (button.classList.contains("selected") && ok && !ok.classList.contains("disabled")) ui.click.ok(ok);
+}
+
+function onDoubleClick(e) {
+	if (e.button !== 0) return;
+	const button = optionAt(e.target);
+	if (button) return confirmButton(button);
+	const card = e.target?.closest?.(".card");
+	if (!card || !ui.handcards1 || card.parentNode !== ui.handcards1 || !card.classList.contains("selected")) return;
+	const event = _status.event;
+	if (!event?.isMine?.() || _status.auto || _status.dragged || !canDoublePlay(event)) return;
+	const ok = ui.confirm?.node?.ok;
+	if (ok && !ok.classList.contains("disabled")) ui.click.ok(ok);
 }
 
 /* ---------------- 手牌自动整理 ---------------- */
@@ -592,8 +505,14 @@ function bindAutoSort() {
 	if (!box || box === sortTarget) return;
 	sortObserver?.disconnect();
 	sortTarget = box;
+	let known = new Set(box.children);
 	sortObserver = new MutationObserver(() => {
+		const grew = [...box.children].some(node => !known.has(node));
+		known = new Set(box.children);
 		if (!plusOn(lib, "autoSort", false)) return;
+		// 玩家自己拖过顺序：摸到新牌之前按他的排法来
+		if (grew) clearManualOrder();
+		else if (hasManualOrder()) return;
 		clearTimeout(sortTimer);
 		sortTimer = setTimeout(autoSortNow, 260);
 	});
@@ -603,27 +522,22 @@ function bindAutoSort() {
 export function setupInteract() {
 	if (installed || !ui.arena) return;
 	installed = true;
-
-	installHandcardFeelHooks();
+	const touch = lib.config.touchscreen;
 
 	// 在 window 捕获阶段介入：mousedown 优先于本体 windowmousedown，click/touchend 优先于节点监听
 	window.addEventListener("mousedown", onSwitchCapture, true);
 	window.addEventListener("mousedown", onHandImmediateMouseDown, false);
-	window.addEventListener(lib.config.touchscreen ? "touchend" : "click", onSwitchCapture, true);
+	window.addEventListener(touch ? "touchend" : "click", onSwitchCapture, true);
 
-	// 守护上游手牌拖拽排序模块，杜绝快点后移鼠标误拖手牌（bubble 阶段确保在 cardDragSort 之后纠正）
-	window.addEventListener("pointerdown", onHandPointerDown, true);
-	window.addEventListener("pointerup", onHandPointerUp, true);
-	window.addEventListener("pointercancel", onHandPointerUp, true);
-	window.addEventListener("pointermove", onPointerMoveGuard, false);
 	window.addEventListener("blur", () => {
-		pointerDown = false;
-		handDownAt = 0;
 		wasSelectedOnDown = null;
 		switchedCardOnDown = null;
+		press = null;
 	});
 
 	window.addEventListener("dblclick", onDoubleClick, true);
+	window.addEventListener(touch ? "touchmove" : "mousemove", onPressMove, { capture: true, passive: true });
+	window.addEventListener(touch ? "touchend" : "mouseup", onPressEnd, true);
 
 	const hooks = lib.hooks?.checkEnd;
 	if (hooks && typeof hooks.push === "function") {

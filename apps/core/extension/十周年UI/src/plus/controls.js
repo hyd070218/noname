@@ -18,13 +18,20 @@
  */
 import { lib, game, ui, _status } from "noname";
 import { playSound } from "./audio.js";
+import { dressBottom, dressDialog, fitDialog, keepInside, markFit } from "./dialogs.js";
+import { askerOf } from "./guide.js";
+import { settleInfo } from "./infoBar.js";
+import { flushControlBar } from "./theme.js";
+import { arrangeZones, layZones } from "./zones.js";
 
 const MIN_GAP = 18;
+/** 叠着两块弹窗时，它们之间留多宽 */
+const STACK_GAP = 10;
 const CN_DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
 let installed = false;
 
-const hasSelection = () => !!(ui.selected?.buttons?.length || ui.selected?.cards?.length || ui.selected?.targets?.length);
+export const hasSelection = () => !!(ui.selected?.buttons?.length || ui.selected?.cards?.length || ui.selected?.targets?.length);
 
 const toggle = (node, cls, on) => {
 	if (node && node.classList.contains(cls) !== on) node.classList.toggle(cls, on);
@@ -52,7 +59,9 @@ const scheduleSync = () => {
 	queueMicrotask(() => {
 		confirmQueued = false;
 		syncConfirm();
+		arrangeZones();
 		syncChoiceRows();
+		if (_status.event?.dialog?.isConnected) dressDialog(_status.event.dialog);
 		syncControlTip();
 		scheduleClearance();
 	});
@@ -60,7 +69,11 @@ const scheduleSync = () => {
 
 /* ---------------- 选项事件的提示条 ---------------- */
 
-/** 本体 chooseControl 不走 game.check，十周年UI 的出牌提示条会一直停在上一句（如“出牌阶段，请选择一张卡牌”） */
+/**
+ * 本体 chooseControl 不走 game.check，十周年UI 的出牌提示条会一直停在上一句（如“出牌阶段，请选择一张卡牌”），要替它换掉：
+ * - 技能写了问题时，本体会建一个只有文字的提示框（“是否发动【保驾】？ 废除一个装备栏……”），收起旧提示条它就露出来；
+ * - 选项在上方弹窗里、或技能什么也没写时，由这里补一句。
+ */
 let tipOwner = null;
 let tipNode = null;
 
@@ -72,17 +85,22 @@ function syncControlTip() {
 		const dui = window.decadeUI;
 		if (typeof dui?.showHandTip !== "function") return;
 		ui.cardDialog?.close?.();
+		delete ui.cardDialog;
+		tipOwner = event;
+		tipNode = null;
+		if (event.dialog?.classList?.contains("prompt")) return;
 		const tip = dui.showHandTip();
-		tip.appendText(event.dialog?.dataset.plusChoice ? "请点选上方的一个选项" : "请作出选择");
+		const asker = askerOf(event);
+		if (asker) tip.appendText(`【${asker}】`, "phase");
+		tip.appendText(event.dialog?.dataset?.plusChoice ? "请点选上方的一个选项" : "请选择一项");
 		tip.strokeText?.();
 		tip.show();
 		ui.cardDialog = tip;
-		tipOwner = event;
 		tipNode = tip;
 		return;
 	}
 	if (!tipOwner) return;
-	if (ui.cardDialog === tipNode) {
+	if (tipNode && ui.cardDialog === tipNode) {
 		tipNode.close?.();
 		delete ui.cardDialog;
 	}
@@ -91,7 +109,7 @@ function syncControlTip() {
 }
 
 /** 取消当前选择：与点击牌桌空白处的本体逻辑一致（ui.click.window） */
-function deselectAll() {
+export function deselectAll() {
 	const event = _status.event;
 	if (!event?.isMine?.()) return;
 	if (typeof event.custom?.replace?.window === "function") {
@@ -117,28 +135,27 @@ function onCancelCapture(e) {
 
 /* ---------------- 分支选项：弹窗内直接点选 ---------------- */
 
-const pressNode = node => {
+export const pressNode = node => {
+	// 上一次拖牌、松手可能留下“已点过”的标记，本体会因此吞掉这一下
+	_status.clicked = false;
 	if (lib.config.touchscreen) node.dispatchEvent(new Event("touchend", { bubbles: true }));
 	else node.click();
 };
 
-/** 选项序号：优先取文字里的“选项X：”，否则按顺序 */
+/** 选项序号：优先取文字里的“选项X：”，否则按顺序。写成阿拉伯数字，和数字键对得上 */
 function takeIndexLabel(item, index) {
 	const match = item.innerHTML.match(/^\s*选项([一二三四五六七八九十]+)[：:]\s*/);
-	if (match) {
-		item.innerHTML = item.innerHTML.slice(match[0].length);
-		return match[1];
-	}
-	return CN_DIGITS[index + 1] || String(index + 1);
+	if (!match) return String(index + 1);
+	item.innerHTML = item.innerHTML.slice(match[0].length);
+	const digit = CN_DIGITS.indexOf(match[1]);
+	return digit > 0 ? String(digit) : match[1];
 }
 
 function decorateRow(item, label, onPick) {
 	if (item.classList.contains("plus-choice-row")) return;
-	item.classList.add("plus-choice-row");
-	const badge = document.createElement("span");
-	badge.className = "plus-choice-no";
-	badge.textContent = label;
-	item.prepend(badge);
+	item.classList.add("plus-choice-row", "plus-option");
+	item.dataset.plusNo = label;
+	item.parentElement?.classList.add("plus-option-wrap");
 	if (!onPick) {
 		item.classList.add("plus-choice-off");
 		return;
@@ -165,7 +182,7 @@ function syncChoiceRows() {
 		if (!items.length) return;
 		dialog.dataset.plusChoice = "inline";
 		dialog.classList.add("plus-choice-dialog");
-		items.forEach((item, i) => decorateRow(item, CN_DIGITS[i + 1] || String(i + 1), null));
+		items.forEach((item, i) => decorateRow(item, String(i + 1), null));
 		for (const item of items) item.classList.remove("plus-choice-off");
 		if (ui.dialog === dialog) ui.update?.();
 		return;
@@ -239,7 +256,7 @@ function boxInArena(node) {
 /** 底部障碍物（按钮条里每个可见按钮、出牌提示条、倒计时）的最高点 */
 function obstacleTop(dialogBox) {
 	const nodes = [];
-	const controls = document.getElementById("dui-controls");
+	const controls = ui.control;
 	if (controls) {
 		for (const control of controls.children) {
 			if (control.offsetHeight === 0) continue;
@@ -260,50 +277,86 @@ function obstacleTop(dialogBox) {
 	return top;
 }
 
+function setLift(dialog, lift) {
+	if (Number(dialog.dataset.plusLift || 0) === lift) return;
+	if (lift > 0) {
+		dialog.dataset.plusLift = String(lift);
+		dialog.style.setProperty("--plus-dialog-lift", `${lift}px`);
+		dialog.classList.add("plus-lifted");
+	} else {
+		delete dialog.dataset.plusLift;
+		dialog.style.removeProperty("--plus-dialog-lift");
+		dialog.classList.remove("plus-lifted");
+	}
+}
+
+/**
+ * 五谷的牌还摊在桌上，本体又问了一句别的（要不要无懈、自己的技能怎么发动）：
+ * 问话是一条文字的，摊着的牌收起说明栏、往上让出位置；问话自己也是一块大弹窗的，摊着的先隐去，问完再回来
+ */
+function stepBack(dialog, kind, front) {
+	const asking = front ? dialog === front : _status.event?.dialog === dialog || !ui.arena.querySelector(":scope > .hand-tip.plus-tip-filled");
+	const covered = !!kind && !asking && !!front && !front.classList.contains("prompt");
+	toggle(dialog, "plus-covered", covered);
+	toggle(dialog, "plus-behind", !!kind && !asking && !covered);
+	return covered;
+}
+
 function applyClearance() {
 	if (!ui.arena || document.body.classList.contains("plus-choosing")) return;
-	const dialogs = [...ui.arena.querySelectorAll(":scope > .dialog")].filter(d => !d.classList.contains("hidden") && !d.classList.contains("plus-choose-dialog") && d.offsetHeight > 0);
+	// 先只看类名：没有弹窗时不碰任何会触发排版的属性。提示条亮着时，本体那条同样内容的文字框是看不见的，不算
+	const prompt = ui.arena.classList.contains("plus-tip-on") ? ":not(.prompt)" : "";
+	const dialogs = [...ui.arena.querySelectorAll(`:scope > .dialog:not(.hidden):not(.removing):not(.plus-choose-dialog)${prompt}`)];
+	const front = dialogs.length > 1 ? ui.dialogs.find(dialog => dialogs.includes(dialog)) : null;
+	// 最前面那块先定位置，后面的才知道要让到哪
+	if (front) dialogs.sort((a, b) => (b === front) - (a === front));
+	let ceiling = Infinity;
 	for (const dialog of dialogs) {
-		const box = boxInArena(dialog);
+		const kind = markFit(dialog);
+		// 隐去的那块留在原处，回来时不用再挪
+		if (stepBack(dialog, kind, front) || dialog.offsetHeight === 0) continue;
+		dressBottom(dialog, kind);
+		flushControlBar();
+		let box = boxInArena(dialog);
 		if (!box) continue;
-		const limit = obstacleTop(box);
-		let lift = 0;
-		if (Number.isFinite(limit)) {
-			const overlap = box[1] + MIN_GAP - limit;
-			// 最多上提到离牌桌顶 8px，不把弹窗推出牌桌
-			if (overlap > 0) lift = Math.min(overlap, Math.max(0, box[0] - 8));
+		const floor = () => Math.min(obstacleTop(box) - MIN_GAP, dialog.classList.contains("plus-behind") ? ceiling : Infinity);
+		if (kind || dialog._plusZones) {
+			const bottom = Math.min(box[1], floor());
+			if (kind) fitDialog(dialog, kind, bottom);
+			else layZones(dialog, bottom);
+			box = boxInArena(dialog);
 		}
-		lift = Math.round(lift);
-		const current = Number(dialog.dataset.plusLift || 0);
-		if (current === lift) continue;
-		if (lift > 0) {
-			dialog.dataset.plusLift = String(lift);
-			dialog.style.setProperty("--plus-dialog-lift", `${lift}px`);
-			dialog.classList.add("plus-lifted");
-		} else {
-			delete dialog.dataset.plusLift;
-			dialog.style.removeProperty("--plus-dialog-lift");
-			dialog.classList.remove("plus-lifted");
-		}
+		if (!kind && dialog._plusInfo) settleInfo(dialog);
+		// 最多上提到离牌桌顶 8px，不把弹窗推出牌桌
+		const lift = Math.round(Math.min(Math.max(0, box[1] - floor()), Math.max(0, box[0] - 8)));
+		setLift(dialog, lift);
+		if (dialog === front) ceiling = box[0] - lift - STACK_GAP;
+		keepInside(dialog);
 	}
 }
 
 /* ---------------- 安装 ---------------- */
 
+/** 打出的牌、指向线、飘字也都是 #arena 的直接子元素，每秒进出几十次；只有这几样进出才和按钮、留距有关 */
+const isOperateNode = node => node.nodeType === 1 && (node.id === "dui-controls" || node.id === "jindutiaopl" || node.classList.contains("dialog") || node.classList.contains("hand-tip"));
+
 function watch() {
 	const arenaObserver = new MutationObserver(records => {
+		let relevant = false;
 		for (const record of records) {
 			for (const node of record.addedNodes) {
-				if (node.nodeType === 1 && (node.classList.contains("dialog") || node.id === "dui-controls")) {
-					resizer?.observe(node);
-				}
+				if (!isOperateNode(node)) continue;
+				relevant = true;
+				if (node.id === "dui-controls" || node.classList.contains("dialog")) resizer?.observe(node);
 			}
+			for (const node of record.removedNodes) relevant ||= isOperateNode(node);
 		}
-		scheduleSync();
+		if (relevant) scheduleSync();
 	});
 	arenaObserver.observe(ui.arena, { childList: true });
 	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(scheduleClearance) : null;
-	const controls = document.getElementById("dui-controls");
+	// 这时十周年UI 还没给它起 id（#dui-controls），不能按 id 找
+	const controls = ui.control;
 	if (controls) {
 		resizer?.observe(controls);
 		// 确认条的禁用状态由十周年UI 直接改类名，跟着类名变化同步

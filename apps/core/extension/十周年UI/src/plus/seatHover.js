@@ -33,7 +33,7 @@ let lastRightClickPlayer = null;
 let lastRightClickAt = 0;
 
 function isBlockedUI() {
-	if (_status.dragged || document.body.classList.contains("plus-choosing")) return true;
+	if (_status.dragged || _status.mousedragging || document.body.classList.contains("plus-choosing")) return true;
 	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-panel-layer > .plus-panel, .plus-result.shown, .plus-sys-layer")) return true;
 	if (ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) return true;
 	return false;
@@ -304,7 +304,8 @@ function onPointerMove(e) {
 		// 兜底：没有跟踪却留着悬停框（例如被其他逻辑清掉了跟踪），鼠标一动就收起
 		closeHoverPopup();
 	}
-	if (isBlockedUI()) return;
+	// 按着鼠标多半是在拖牌
+	if (e.buttons || isBlockedUI()) return;
 	const target = e.target;
 	if (target?.closest?.(".handcards, .skill-control, .gskill-control, #dui-controls, .dialog")) return;
 	const player = target?.closest?.("#arena > .player");

@@ -337,21 +337,43 @@ function pagePlay() {
 				sw(lib.config.auto_confirm !== false, on => game.saveConfig("auto_confirm", on))
 			),
 		]),
+		group("手牌", [
+			row(
+				"涟漪手牌",
+				"指到哪张牌，两侧的牌像水波一样让开；点一下牌才提起选中，横着拖可以排顺序",
+				sw(getToggle("hand"), on => setToggle("hand", on))
+			),
+			row(
+				"悬停看大牌",
+				"在一张手牌上稍停，牌的上方浮出放大的牌面与说明",
+				sw(getToggle("cardPreview"), on => setToggle("cardPreview", on))
+			),
+			row(
+				"手牌自动整理",
+				"摸牌后按类别、花色、点数自动排好；自己拖过顺序后，摸到新牌之前不会打乱",
+				sw(getToggle("autoSort"), on => setToggle("autoSort", on))
+			),
+			row(
+				"响应时自动提牌",
+				"别人对你出杀、问你要牌时，先替你提起一张能用的牌；默认只提你自己点的牌",
+				sw(getToggle("autoLift"), on => setToggle("autoLift", on))
+			),
+		]),
 		group("选牌与操作", [
 			row(
-				"单选直接切牌 / 切目标",
-				"只能选一张牌或一个目标时，直接点另一张即可换选",
+				"直接换选，收回不连坐",
+				"只能选一个时，直接点另一个就换过去；选多项时，再点一下只收回那一项",
 				sw(getToggle("switchPick"), on => setToggle("switchPick", on))
 			),
 			row(
 				"双击出牌",
-				"双击一张能直接使用的手牌立即打出",
+				"双击一张能直接使用的手牌立即打出；弹窗里双击一项等于选中并确定",
 				sw(getToggle("dblPlay"), on => setToggle("dblPlay", on))
 			),
 			row(
-				"手牌自动整理",
-				"摸牌后按类别、花色、点数自动排好",
-				sw(getToggle("autoSort"), on => setToggle("autoSort", on))
+				"快捷键与右键取消",
+				"空格 / 回车确定，Esc 或右键空白处收回，数字键选第几张牌、第几项",
+				sw(getToggle("shortcuts"), on => setToggle("shortcuts", on))
 			),
 			row(
 				"悬停 0.5 秒查技能",

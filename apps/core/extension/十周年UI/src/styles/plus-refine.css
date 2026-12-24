@@ -1982,12 +1982,15 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 		opacity 0.2s !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selectable:hover {
-	translate: 0 -4px;
+/* 与手牌一致：指到只亮边，点了才提起 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selectable:not(.selected):hover {
+	box-shadow:
+		0 0 0 2px rgba(255, 224, 138, 0.85),
+		0 0 10px rgba(255, 200, 80, 0.45) !important;
 }
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selected {
-	translate: 0 -6px;
+	translate: 0 -8px;
 	box-shadow:
 		0 0 0 2px #ffe08a,
 		0 0 16px rgba(255, 200, 80, 0.75) !important;

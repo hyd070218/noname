@@ -1075,7 +1075,7 @@
 .plus-btn.gold {
 	color: #3a1f05;
 	border-color: #5a3a12;
-	background: linear-gradient(180deg, #fff1c2, #f2c14e 50%, #b8822a 51%, #f0cc72);
+	background: linear-gradient(180deg, #fff0c4 0, #f7d27c 46%, #e6ad4a);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .plus-btn.red {
@@ -1376,6 +1376,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-
 .plus-badge small {
 	font-size: 11px;
 	color: rgba(243, 230, 200, 0.65);
+	text-wrap: balance;
 }
 
 /* ============ 体验设置 ============ */

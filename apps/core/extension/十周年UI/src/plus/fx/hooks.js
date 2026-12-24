@@ -88,7 +88,26 @@ function onDamage(player, source) {
 }
 
 /** 浮字：十周年UI 已对 ≥2 点伤害与回复播放数字动画，这里只补它不显示的部分，避免重复 */
+/* ---------------- 技能名弹字 ---------------- */
+/** 两行弹字之间隔多高 */
+const POPUP_ROW = 46;
+/** 座位 → 还在显示的技能名弹字，先弹的在前 */
+const popups = new WeakMap();
+
+/** 同一个人接连弹出几个技能名（“回合开始”紧跟着“权谋”），十周年UI 都写在同一处，字叠成一团：先弹的往上让一行 */
+function stackPopups(player) {
+	const node = ui.arena?.lastElementChild;
+	if (!node?.classList.contains("skill-popup")) return;
+	const alive = (popups.get(player) ?? []).filter(item => item.isConnected && !item.classList.contains("removing"));
+	alive.forEach((item, i) => (item.style.translate = `0 ${-POPUP_ROW * (alive.length - i)}px`));
+	popups.set(player, [...alive, node]);
+	// 五个字以上（“青龙偃月刀”）按座位宽度缩小，不伸到旁边座位上
+	const count = node.textContent.length;
+	if (count > 4) node.style.fontSize = `${Math.max(20, Math.floor((parseFloat(node.style.width) * 1.15) / count) - 2)}px`;
+}
+
 function onDamagePop(player, num, nature) {
+	if (typeof num === "string") return stackPopups(player);
 	if (typeof num !== "number" || !num || !level() || isFxSuppressed()) return;
 	const decadeNumbers = lib.config.extension_十周年UI_newDecadeStyle && lib.config.extension_十周年UI_newDecadeStyle !== "off";
 	if (num < 0 && nature === "water") floatText(player, `失去 ${-num}`, "lose");

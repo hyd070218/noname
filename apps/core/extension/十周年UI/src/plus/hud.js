@@ -182,6 +182,11 @@ function modeTitle() {
 	return lib.translate?.[`${mode}_mode`] || "经典模式";
 }
 
+/** 每 0.9 秒来一次，字没变就不碰，免得白白触发排版 */
+const putText = (el, text) => {
+	if (el && el.textContent !== text) el.textContent = text;
+};
+
 function updateStatusBar() {
 	if (!hud || document.hidden) return;
 	if (document.querySelector(".plus-lobby-overlay:not(.closing)")) return;
@@ -192,11 +197,16 @@ function updateStatusBar() {
 	if (lobbyBtn) lobbyBtn.hidden = !plusOn(lib, "lobby");
 	const alive = game.players?.length || 0;
 	const total = alive + (game.dead?.length || 0);
-	if (modeEl) modeEl.textContent = modeTitle();
-	if (countEl) countEl.textContent = total ? `存活 ${alive}/${total}` : "";
+	putText(modeEl, modeTitle());
+	putText(countEl, total ? `存活 ${alive}/${total}` : "");
 	const pile = ui.cardPile?.childElementCount ?? 0;
 	const round = game.roundNumber || 1;
-	if (deckEl) deckEl.textContent = `牌堆 ${pile}  ·  第${round}轮`;
+	putText(deckEl, `牌堆 ${pile}  ·  第${round}轮`);
+	// 自己阵亡后只剩观战：技能键、装备槽、托管都用不上了（plus-guide.css 收起它们并写明观战）
+	const out = !!game.me?.classList.contains("dead");
+	ui.arena.classList.toggle("plus-me-out", out);
+	const autoBtn = hud.querySelector(".plus-hud-auto");
+	if (autoBtn && autoBtn.hidden !== out) autoBtn.hidden = out;
 }
 
 function updateAutoState() {
@@ -282,6 +292,8 @@ function decorateSeat(player) {
 	if (!player.querySelector(":scope > .plus-seat-fx")) player.appendChild(h("div.plus-seat-fx"));
 	// 选目标反馈层：可选目标四角金色括框、已选目标朱红准星（不裁切，可略超出卡面）
 	if (!player.querySelector(":scope > .plus-seat-aim")) player.appendChild(h("div.plus-seat-aim"));
+	// 别人出牌 / 弃牌阶段，计时细条下面的一行小字（plus-guide.css 按十周年UI 的 .playertip / .playertipQP 决定写什么）
+	if (!player.querySelector(":scope > .plus-seat-state")) player.appendChild(h("div.plus-seat-state"));
 }
 
 function installSeatHook() {

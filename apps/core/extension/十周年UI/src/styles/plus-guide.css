@@ -1,0 +1,588 @@
+/* ==========================================================================
+   十周年体验增强 · 操作引导（src/plus/guide.js）
+   提示条说明栏、出牌者 / 目标座位标记、不压暗无目标可选的牌桌
+   ========================================================================== */
+
+/* 提示条没有文字或正在收起时立即消失：否则底色先没了、文字还要在按钮后面淡 0.1 秒 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip:not(.plus-tip-filled) {
+	visibility: hidden;
+	transition: none;
+}
+
+/* 人名前后留一点空 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="player"]:not(:empty) {
+	margin: 0 5px;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .hand-tip.plus-tip-filled > span[data-type="player"]:first-child {
+	margin-left: 0;
+}
+
+/* ---------------- 说明栏：技能说明、弃牌条件等较长的文字 ---------------- */
+
+#arena > .plus-guide {
+	position: absolute;
+	left: 50%;
+	bottom: calc(var(--plus-bar-bottom, calc(20% + 96px)) + 35px);
+	z-index: 6;
+	width: max-content;
+	max-width: min(600px, 54%);
+	padding: 5px 34px 6px;
+	box-sizing: border-box;
+	translate: -50% 0;
+	text-align: center;
+	background: linear-gradient(90deg, transparent, rgba(24, 14, 8, 0.66) 34px, rgba(24, 14, 8, 0.66) calc(100% - 34px), transparent);
+	opacity: 0;
+	visibility: hidden;
+	transition: none;
+	pointer-events: none;
+}
+
+#arena > .plus-guide.plus-guide-on {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity 0.14s ease-out;
+}
+
+#arena > .plus-guide > span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	font-family: var(--plus-serif, serif);
+	font-size: 14px;
+	line-height: 20px;
+	letter-spacing: 0.5px;
+	color: #eadcbf;
+	text-align: left;
+	text-wrap: pretty;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+/* ---------------- 出牌者 / 目标座位 ---------------- */
+
+body.dui-plus-theme #arena > .player:is(.plus-seat-from, .plus-seat-to) > .plus-seat-aim {
+	--mark: #ff6a48;
+	opacity: 1;
+	background:
+		linear-gradient(var(--mark), var(--mark)) left top / 20px 3px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) left top / 3px 20px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) right top / 20px 3px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) right top / 3px 20px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) left bottom / 20px 3px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) left bottom / 3px 20px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) right bottom / 20px 3px no-repeat,
+		linear-gradient(var(--mark), var(--mark)) right bottom / 3px 20px no-repeat;
+	box-shadow: 0 0 14px 1px rgba(255, 92, 58, 0.55);
+}
+
+body.dui-plus-theme #arena > .player.plus-seat-to > .plus-seat-aim {
+	--mark: #ffd884;
+	box-shadow: 0 0 14px 1px rgba(255, 206, 110, 0.5);
+}
+
+body.dui-plus-theme #arena > .player:is(.plus-seat-from, .plus-seat-to, .plus-seat-role) > .plus-seat-aim::before {
+	content: attr(data-plus-tag);
+	position: absolute;
+	left: 50%;
+	top: -9px;
+	padding: 0 12px;
+	translate: -50% 0;
+	font-family: var(--plus-serif, serif);
+	font-size: 13px;
+	line-height: 19px;
+	letter-spacing: 2px;
+	text-indent: 2px;
+	white-space: nowrap;
+	color: #ffeecb;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	background: linear-gradient(90deg, transparent, rgba(150, 34, 18, 0.96) 18%, rgba(150, 34, 18, 0.96) 82%, transparent);
+}
+
+body.dui-plus-theme #arena > .player.plus-seat-to > .plus-seat-aim::before {
+	background: linear-gradient(90deg, transparent, rgba(128, 88, 26, 0.96) 18%, rgba(128, 88, 26, 0.96) 82%, transparent);
+}
+
+/* 先后点几个人的牌和技能：每个人是什么身份、对谁有什么效果，写在座位顶上；本体压在人物脸上的那行大字收掉 */
+body.dui-plus-theme.dui-plus-hud #arena > .player.plus-seat-role > .plus-seat-aim::before {
+	content: attr(data-plus-role);
+	/* 左上角是势力徽记，字多时往右让一点 */
+	left: calc(50% + 10px);
+	letter-spacing: 1px;
+	text-indent: 1px;
+}
+
+/* 有字的牌子不跟着可选框一起明暗呼吸，否则看不清 */
+body.dui-plus-theme #arena.selecting > .player.plus-seat-role.selectable:not(.selected) > .plus-seat-aim {
+	animation: none;
+}
+
+body.dui-plus-theme.dui-plus-hud #arena > .player.plus-seat-role:not(.selected) > .plus-seat-aim::before {
+	background: linear-gradient(90deg, transparent, rgba(128, 88, 26, 0.96) 18%, rgba(128, 88, 26, 0.96) 82%, transparent);
+}
+
+body.dui-plus-theme.dui-plus-hud #arena > .player.plus-seat-role > .damage.normal-font:not([data-text]) {
+	display: none;
+}
+
+/* ---------------- 这一步不需要选手牌时，手牌保持原亮度；弹窗里的牌只是给你看的时也一样 ---------------- */
+
+body #arena.plus-hand-idle.selecting:not(.video) .handcards > .card:not(.selectable) > .card-mask,
+body #arena.decadeUI.plus-dialog-idle.selecting:not(.video) > .dialog:not(.noselect) .buttons > .card.button:not(.selected):not(.selectable) > .card-mask {
+	opacity: 0;
+}
+
+/* ---------------- 点了没反应时的一句原因（feedback.js） ---------------- */
+
+#arena > .plus-note {
+	position: absolute;
+	z-index: 130;
+	width: max-content;
+	height: auto;
+	padding: 3px 16px;
+	translate: -50% -100%;
+	font-family: var(--plus-serif, serif);
+	font-size: 14px;
+	line-height: 20px;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #ffe6bd;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	background: linear-gradient(90deg, transparent, rgba(92, 26, 14, 0.92) 16%, rgba(92, 26, 14, 0.92) 84%, transparent);
+	opacity: 0;
+	transition: opacity 0.2s;
+	pointer-events: none;
+}
+
+#arena > .plus-note.plus-note-on {
+	opacity: 1;
+	animation: plus-note-in 0.16s ease-out;
+}
+
+@keyframes plus-note-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+/* ---------------- 指向线：鎏金箭头（aimLine.js） ---------------- */
+
+.linexy.plus-line {
+	width: 22px;
+	margin-left: -11px;
+	border-radius: 0;
+	box-shadow: none;
+	background: none !important;
+	z-index: 12;
+}
+
+/* 箭身由细到粗，末端是箭头；整支用一个多边形裁出来，不用滤镜 */
+.linexy.plus-line::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, rgba(var(--line), 0.95) 32%, #fffdf2 50%, rgba(var(--line), 0.95) 68%), rgb(var(--line));
+	clip-path: polygon(50% 0, calc(50% + 2.6px) calc(100% - 20px), calc(50% + 9px) calc(100% - 22px), 50% 100%, calc(50% - 9px) calc(100% - 22px), calc(50% - 2.6px) calc(100% - 20px));
+	-webkit-mask-image: linear-gradient(transparent 0, rgba(0, 0, 0, 0.7) 26%, #000 60%);
+	mask-image: linear-gradient(transparent 0, rgba(0, 0, 0, 0.7) 26%, #000 60%);
+}
+
+/* 箭身外圈的柔光 */
+.linexy.plus-line::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 8px;
+	background: linear-gradient(90deg, transparent, rgba(var(--line), 0.34) 38%, rgba(var(--line), 0.34) 62%, transparent);
+	-webkit-mask-image: linear-gradient(transparent, #000 40%);
+	mask-image: linear-gradient(transparent, #000 40%);
+}
+
+/* ---------------- 可选目标：统一成金色 ---------------- */
+
+/*
+ * 十周年UI 给可选目标叠的是一圈蓝色序列帧（逐帧换背景位置，八个人同时可选时每秒重绘上百次），
+ * 与金色括框撞色。换成静态金边 + 括框呼吸，呼吸只改透明度，由合成线程播放。
+ */
+body.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.selectable:not(.selected):not(.target)::before {
+	opacity: 0 !important;
+	animation: none !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.selectable:not(.selected),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.plus-switchable:not(.selected) {
+	box-shadow:
+		0 0 0 2px rgba(255, 220, 130, 0.95),
+		0 0 16px 2px rgba(255, 198, 80, 0.6) !important;
+}
+
+body.dui-plus-theme #arena.selecting > .player.selectable:not(.selected) > .plus-seat-aim {
+	animation: plus-aim-breathe 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes plus-aim-breathe {
+	from {
+		opacity: 0.45;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* ---------------- 拼点：牌面保持原亮度并写明是谁的（table.js） ---------------- */
+
+#arena > .card.thrown.plus-compare-card > .card-mask {
+	opacity: 0 !important;
+}
+
+#arena > .card.plus-compare-card > .plus-compare-name {
+	position: absolute;
+	left: 50%;
+	top: 100%;
+	width: max-content;
+	height: auto;
+	margin-top: 7px;
+	padding: 1px 16px;
+	translate: -50% 0;
+	font-family: var(--plus-serif, serif);
+	font-size: 19px;
+	line-height: 26px;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #ffe9bf;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	background: linear-gradient(90deg, transparent, rgba(40, 24, 13, 0.86) 14%, rgba(40, 24, 13, 0.86) 86%, transparent);
+	transition: opacity 0.15s;
+}
+
+/* 还没翻过来时是背面，名字会被镜像，先藏着 */
+#arena > .card.plus-compare-card.infohidden > .plus-compare-name {
+	opacity: 0;
+}
+
+/* ---------------- 观星等弹窗里的「全选 / 反选」：本体是一块黑底小方块 ---------------- */
+
+body.dui-plus-theme #arena > .dialog .select-all:not(.card):not(.player) {
+	right: 6px;
+	width: auto;
+	height: auto;
+	padding: 2px 14px 3px;
+	font-family: var(--plus-serif, serif);
+	font-size: 15px;
+	line-height: 22px;
+	letter-spacing: 2px;
+	text-indent: 2px;
+	color: #ffe6b8;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	background: linear-gradient(180deg, rgba(120, 78, 40, 0.95), rgba(74, 44, 22, 0.95));
+	border: 1px solid rgba(232, 194, 122, 0.75);
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+body.dui-plus-theme #arena > .dialog .select-all:not(.card):not(.player):hover {
+	background: linear-gradient(180deg, rgba(158, 106, 56, 0.98), rgba(98, 60, 30, 0.98));
+}
+
+/* ---------------- 拆牌 / 顺牌弹窗：分区横排（zones.js） ---------------- */
+
+body.dui-plus-theme #arena.decadeUI > .dialog.plus-zone-dialog.plus-zone-dialog:not(.prompt) {
+	left: 0 !important;
+	right: 0 !important;
+	top: auto !important;
+	width: fit-content !important;
+	min-width: 300px;
+	max-width: calc(100% - 270px) !important;
+	height: auto !important;
+	max-height: none !important;
+	margin: 0 auto !important;
+	padding: 10px 22px 14px !important;
+}
+
+body.dui-plus-theme #arena.decadeUI > .dialog.plus-zone-dialog.plus-zone-dialog.plus-zone-dialog > .content-container,
+body.dui-plus-theme #arena.decadeUI > .dialog.plus-zone-dialog > .content-container > .content {
+	position: relative !important;
+	width: auto !important;
+	height: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	overflow: visible !important;
+}
+
+/* 本体给所有 div 带 0.5 秒过渡：缩放、宽度要立即生效，否则量到的是半路上的大小 */
+.plus-zones,
+.plus-zone,
+.dialog .plus-zone > .buttons {
+	transition: none !important;
+}
+
+.plus-zones {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px 34px;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	margin: 0 auto;
+	padding-top: 8px;
+}
+
+.plus-zone {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: auto;
+	height: auto;
+}
+
+/* 手牌太多，单独占一行 */
+.plus-zone.plus-zone-line {
+	flex: 0 0 100%;
+}
+
+/* 分区之间一道淡金竖线 */
+.plus-zone:not(.plus-zone-head)::before {
+	content: "";
+	position: absolute;
+	left: -17px;
+	top: 30px;
+	bottom: 8px;
+	width: 1px;
+	background: linear-gradient(180deg, transparent, rgba(228, 190, 122, 0.55) 20%, rgba(228, 190, 122, 0.55) 80%, transparent);
+}
+
+.plus-zone > .plus-zone-raw {
+	display: none !important;
+}
+
+.plus-zone > .plus-zone-title {
+	position: relative;
+	width: auto;
+	height: 24px;
+	font-family: var(--plus-serif, serif);
+	font-size: 16px;
+	line-height: 24px;
+	letter-spacing: 3px;
+	text-indent: 3px;
+	color: #e8cf9f;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.plus-zone-title > i {
+	margin-left: 4px;
+	font-size: 14px;
+	font-style: normal;
+	letter-spacing: 0;
+	color: #b79a6b;
+}
+
+.dialog .plus-zone > .buttons {
+	position: relative !important;
+	display: flex !important;
+	flex-wrap: nowrap;
+	gap: 8px;
+	width: auto !important;
+	height: auto !important;
+	margin: 0 !important;
+	padding: 10px 0 4px !important;
+	overflow: visible !important;
+	white-space: nowrap;
+}
+
+.dialog .plus-zone > .buttons > .card.button {
+	position: relative !important;
+	flex: none;
+	margin: 0 !important;
+}
+
+.dialog .plus-zone-tight > .buttons > .card.button + .card.button {
+	margin-left: calc(-1 * var(--tight, 0px)) !important;
+}
+
+.dialog .plus-zone-tight > .buttons > .card.button {
+	transition:
+		translate 0.22s cubic-bezier(0.22, 0.8, 0.3, 1),
+		opacity 0.2s !important;
+}
+
+/* 两边的牌让开，露出指着的这张（让多少由 zones.js 算好）；最后一张本来就露全了，暗牌没有牌面可看，都不动 */
+@media (hover: hover) {
+	.dialog .plus-zone-tight:not(.plus-zone-back) > .buttons:has(> .card.button:hover:not(:last-child)) > .card.button {
+		translate: calc(-1 * (var(--part-edge) + var(--part-left) * var(--part-share))) 0 !important;
+	}
+
+	.dialog .plus-zone-tight:not(.plus-zone-back) > .buttons > .card.button:hover:not(:last-child) ~ .card.button {
+		translate: calc(var(--part-edge) + var(--part-right) * var(--part-share)) 0 !important;
+	}
+}
+
+/* ---------------- 桌面上打出的牌：谁用的、用的什么技能，写在牌底深色横幅里 ---------------- */
+
+body.dui-plus-theme #arena > .card > .used-info {
+	left: 1px;
+	right: 1px;
+	bottom: 1px;
+	width: auto;
+	height: auto;
+	min-height: 34%;
+	box-sizing: border-box;
+	padding: 12px 2px 5px;
+	align-items: flex-end;
+	font-family: var(--plus-serif, serif) !important;
+	font-size: 18px;
+	line-height: 21px;
+	color: #f6e7c8;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	text-wrap: balance;
+	background: linear-gradient(180deg, transparent, rgba(33, 19, 10, 0.8) 30%, rgba(33, 19, 10, 0.94));
+}
+
+/* 本体给名字按势力上色、技能名写成纯黄，叠在水墨牌面上看不清，统一成米白与浅金 */
+body.dui-plus-theme #arena > .card > .used-info span {
+	font-weight: normal !important;
+	letter-spacing: 0 !important;
+	color: inherit !important;
+	text-shadow: inherit !important;
+}
+
+body.dui-plus-theme #arena > .card > .used-info span[style*="FFD700"] {
+	color: #ecc988 !important;
+}
+
+/* ---------------- 座位上“新获得的技能”：原来是 20px 大字压在武将脸上 ---------------- */
+
+body.dui-plus-theme #arena > .player:not(.minskin) > .gain-skill {
+	left: 24px;
+	right: 20px;
+	bottom: 6px;
+	max-height: none;
+	height: 16px;
+	font-family: var(--plus-serif, serif);
+	font-size: 13px;
+	line-height: 16px;
+	letter-spacing: 1px;
+	color: #f7e3b5;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-shadow:
+		0 0 3px rgba(0, 0, 0, 0.95),
+		0 1px 2px rgba(0, 0, 0, 0.95);
+}
+
+/* ---------------- 朱漆鎏金卡背（cardFace.js） ---------------- */
+
+body.dui-plus-theme.plus-cardback .card:empty,
+body.dui-plus-theme.plus-cardback .card.infohidden,
+body.dui-plus-theme.plus-cardback .card.infohidden:not(.infoflip) {
+	background: url("../plus/assets/cardback.webp") center / 100% 100% no-repeat;
+}
+
+body.dui-plus-theme.plus-cardback .card.fullimage.infohidden {
+	background-image: url("../plus/assets/cardback.webp") !important;
+}
+
+/* ---------------- 分支选项弹窗：两三个选项时按内容收紧，下面不留一截空白 ---------------- */
+
+body.dui-plus-theme #arena.decadeUI > .dialog.plus-choice-dialog {
+	min-height: 0 !important;
+}
+
+/* ---------------- 对局结束：结算大屏出来之前不闪本体的战报表格与按钮（src/plus/results.js） ---------------- */
+
+body.plus-over #arena > .dialog,
+body.plus-over #arena > .hand-tip,
+body.plus-over #arena > .plus-guide,
+body.plus-over #arena > #dui-controls,
+body.plus-over #arena > #jindutiaopl {
+	opacity: 0 !important;
+	pointer-events: none !important;
+	transition: none !important;
+}
+
+body.plus-over #arena > #dui-controls .control,
+body.plus-over #arena > #dui-controls .control > div {
+	pointer-events: none !important;
+}
+
+/* ---------------- 别人的「正在出牌 / 正在弃牌」：原来是带绿光的贴图字，和计时细条叠在一起，换成细条下面的一行小字 ---------------- */
+
+.player > .plus-seat-state {
+	display: none;
+	position: absolute;
+	left: 50%;
+	top: calc(100% + 15px);
+	z-index: 90;
+	width: max-content;
+	height: auto;
+	translate: -50% 0;
+	font-family: var(--plus-serif, serif);
+	font-size: 14px;
+	line-height: 18px;
+	letter-spacing: 2px;
+	text-indent: 2px;
+	white-space: nowrap;
+	color: #ffe7b4;
+	text-shadow:
+		0 0 2px #1c0e05,
+		0 1px 2px #1c0e05,
+		0 0 6px rgba(28, 14, 5, 0.85);
+	pointer-events: none;
+}
+
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:not(.dui-mobile) > .player > img:is(.playertip, .playertipQP) {
+	display: none !important;
+}
+
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:not(.dui-mobile) > .player:has(> :is(.playertip, .playertipQP)) > .plus-seat-state {
+	display: block;
+}
+
+.player > .plus-seat-state::before {
+	content: "出牌中";
+}
+
+.player:has(> .playertipQP) > .plus-seat-state::before {
+	content: "弃牌中";
+}
+
+/* ---------------- 自己阵亡后：收起用不上的技能键与装备槽，写明正在观战 ---------------- */
+
+body.dui-plus-theme #arena.plus-me-out > :is(.skill-control, .skill-controlzuoshou, .gskill-control, .equips-wrap, .handcardNumber) {
+	opacity: 0 !important;
+	pointer-events: none !important;
+	transition: opacity 0.4s !important;
+}
+
+body.dui-plus-theme[data-style="on"] #arena.plus-me-out:not(.dui-mobile) > #dui-controls::before {
+	content: "你已阵亡，正在观战";
+	position: absolute;
+	left: 50%;
+	bottom: calc(100% + 16px);
+	padding: 0 46px;
+	translate: -50% 0;
+	font-family: var(--plus-serif, serif);
+	font-size: 18px;
+	line-height: 32px;
+	letter-spacing: 2px;
+	white-space: nowrap;
+	color: #f3e4c4;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+	background: linear-gradient(90deg, transparent 0, rgba(20, 12, 7, 0.78) 24%, rgba(20, 12, 7, 0.78) 76%, transparent 100%);
+	pointer-events: none;
+}
+
+/* 本体提示框的最后一行：还要选什么、选了几个。单独占一行，颜色与说明文字分开 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption.plus-ask {
+	flex: 0 0 100%;
+	font-size: 16px !important;
+	line-height: 22px !important;
+	color: #f2cf8a;
+}
+
+#arena.decadeUI > .dialog.prompt > .content-container > .content > .caption.plus-ask:empty {
+	display: none;
+}

@@ -7,6 +7,7 @@ import { setFpsMeterEnabled } from "./fpsMeter.js";
 import { adoptLobbySplash } from "./lobby/host.js";
 import { setHudEnabled } from "./hud.js";
 import { setThemeEnabled } from "./theme.js";
+import { setHandEnabled } from "./hand/index.js";
 
 export const FX_LEVELS = {
 	off: "关闭",
@@ -32,7 +33,7 @@ export const TOGGLES = [
 	{
 		key: "hud",
 		name: "局内十周年 HUD",
-		intro: "隐藏本体顶栏，把选项/暂停/显示身份/关闭其他扩展等收进右上角暗金折叠菜单；精修座次卡势力框、当前行动角色流光框、手牌悬停弹起与合法牌高亮。",
+		intro: "隐藏本体顶栏，把选项/暂停/显示身份/关闭其他扩展等收进右上角暗金折叠菜单；精修座次卡势力框、当前行动角色流光框与合法牌高亮。",
 		init: true,
 		apply: bool => setHudEnabled(bool),
 	},
@@ -70,6 +71,25 @@ export const TOGGLES = [
 		apply: bool => document.body.classList.toggle("dui-plus", bool),
 	},
 	{
+		key: "hand",
+		name: "涟漪手牌",
+		intro: "鼠标指到哪张牌，两侧的牌就像水波一样一张张让开，露出完整牌面；点一下牌才会向上提起选中。还可以横着拖动整理顺序、弃牌时横滑连选、把牌拖到目标身上松手直接出牌。关闭后恢复十周年UI 原来的手牌。",
+		init: true,
+		apply: bool => setHandEnabled(bool),
+	},
+	{
+		key: "cardPreview",
+		name: "悬停看大牌",
+		intro: "鼠标在一张手牌上稍停，牌的上方浮出放大的牌面与完整说明；移到旁边的牌立即切换，按下鼠标或移开就收起。",
+		init: true,
+	},
+	{
+		key: "autoLift",
+		name: "响应时自动提牌",
+		intro: "别人对你出杀、问你要牌时，由系统先替你提起一张能用的牌，点「确定」就打出。默认关闭：只有你自己点的牌才会提起。",
+		init: false,
+	},
+	{
 		key: "seatHover",
 		name: "悬停 0.5 秒查看武将技能",
 		intro: "鼠标停在牌桌某个角色的卡面图片里满 0.5 秒，弹出该武将的技能；鼠标一离开卡面立即收起。想细看长技能请右键单击武将固定查看。",
@@ -77,20 +97,26 @@ export const TOGGLES = [
 	},
 	{
 		key: "switchPick",
-		name: "单选直接切牌 / 切目标",
-		intro: "只能选一张牌或一个目标时（出牌、响应、单选弃牌、选将），直接点另一张牌或另一个角色即可换选，不用先取消。",
+		name: "直接换选，收回不连坐",
+		intro: "只能选一张牌、一个目标或一项时（出牌、响应、单选弃牌、选将、多选一），直接点另一个即可换选，不用先取消；选多项时点错一项，再点一下只收回这一项，其余保持选中。",
 		init: true,
 	},
 	{
 		key: "dblPlay",
 		name: "双击出牌",
-		intro: "双击一张能直接使用的手牌（不需要再选目标或目标已自动选好）立即出牌。",
-		init: false,
+		intro: "快速双击一张能直接使用的手牌（不需要再选目标，或目标已自动选好）立即出牌；还需要选目标时，双击等于选中它。弹窗里双击一项等于选中并确定。",
+		init: true,
+	},
+	{
+		key: "shortcuts",
+		name: "快捷键与右键取消",
+		intro: "空格或回车 = 确定；Esc = 取消（出牌阶段只收回已选的牌，不会结束回合）；数字键 1~9、0 选第几张手牌或第几个选项；在牌桌空白处按右键收回选择。",
+		init: true,
 	},
 	{
 		key: "autoSort",
 		name: "手牌自动整理",
-		intro: "摸牌、获得牌后自动按「整理」按钮的规则（类别、花色、点数）排好手牌；正在选牌时不打乱。",
+		intro: "摸牌、获得牌后自动按「整理」按钮的规则（类别、花色、点数）排好手牌；正在选牌时不打乱，自己拖过顺序后，摸到新牌之前也不打乱。",
 		init: false,
 	},
 	{
