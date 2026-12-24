@@ -721,6 +721,12 @@
 	box-shadow: 0 0 0 1px #f2cf7c;
 }
 
+/* 牌面样式：同一排缩略图，按牌的比例竖着放 */
+.plus-sys-faces > .plus-sys-bg {
+	width: 78px;
+	height: 108px;
+}
+
 /* ---------------- 子开关组 ---------------- */
 
 .plus-sys-checks {
@@ -827,4 +833,27 @@ body.dui-plus-theme #window > .menu-container > .menu.main > .menu-tab > div.act
 body.dui-plus-theme #window > .menu-container .menubutton.large,
 body.dui-plus-theme #window > .menu-container .menubutton.round {
 	font-family: var(--plus-main) !important;
+}
+
+/* 高级菜单里的下拉选项：宽度跟着内容走（带样张的本来三张一行，靠窗口右边时会被挤成一列），换成和菜单一样的暗金底 */
+#window > .menu-container ~ .popup-container > .menu {
+	width: max-content;
+	max-width: calc(100% - 20px);
+	box-sizing: border-box;
+}
+
+body.dui-plus-theme #window > .menu-container ~ .popup-container > .menu {
+	border-radius: 8px;
+	background: linear-gradient(180deg, #3a2114, #1d0f08) !important;
+	box-shadow:
+		0 0 0 1px #160b04,
+		0 0 0 2px #a77b38,
+		0 12px 30px rgba(0, 0, 0, 0.6) !important;
+	color: #f1dfb8;
+	font-family: var(--plus-main);
+}
+
+body.dui-plus-theme #window > .menu-container ~ .popup-container > .menu:not(.visual) > div:hover {
+	background: rgba(226, 178, 92, 0.2);
+	color: #ffe6a6;
 }

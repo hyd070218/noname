@@ -116,14 +116,17 @@ const presetDoublePlay = () => {
 
 /**
  * 第一次进牌桌不再弹“欢迎来到无名杀，是否进入新手向导”，本体升级后也不再插一屏更新日志，直接开局。
- * 新手向导仍可在「选项 → 其它」里重置后重看；更新日志在「选项 → 其它 → 更新」里。
+ * 只替从没看过向导的新存档跳过：玩家在「选项 → 其它」里点了“重置新手向导”（本体把它存成 false），下一局照常弹出来。
+ * 更新日志在「选项 → 其它 → 更新」里随时可看。
  */
 export function quietStart() {
-	if (!lib.config.new_tutorial) game.saveConfig("new_tutorial", true);
+	if (lib.config.new_tutorial === undefined) {
+		game.saveConfig("new_tutorial", true);
+		ui.arena?.classList.remove("only_dialog");
+	}
 	if (lib.config.version !== lib.version) game.saveConfig("version", lib.version);
 	// 全新存档第一次载入时，牌桌比「历史记录栏：关闭」这个默认值先建好，整局都会在桌面中间滚动文字
 	if (lib.config.show_log === "off" && ui.arenalog) ui.arenalog.style.display = "none";
-	ui.arena?.classList.remove("only_dialog");
 }
 
 /**

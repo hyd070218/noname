@@ -87,7 +87,9 @@ body.plus-lobby-menu-open #window > .menu-container:not(.hidden) {
 	pointer-events: auto !important;
 }
 
-body.plus-lobby-menu-open #window > .popup-container {
+/* 菜单里的下拉选项（游戏速度、体力条样式……）放在另一个弹层里，菜单提到 85 以后它也要跟着提，否则被菜单盖住、点不到 */
+body.plus-lobby-menu-open #window > .popup-container,
+body #window > .menu-container:not(.hidden) ~ .popup-container {
 	z-index: 90 !important;
 	transition: none !important;
 }
