@@ -8,19 +8,23 @@
  * - 文字选项（textbutton）画成带序号的鎏金选项行，花色、类别这类小牌（tdnodes）放大；
  * - 数字选择（chooseNumbers）的白色下拉框换成一排数字牌；要选两项以上时写明已选几项；
  * - 观星、分牌（chooseToMove）给每个区域画出边框，空着的区域也看得出能放牌；
+ * - 选完牌还得点一个人的（【姊希】【狂风】），弹窗不盖住上排武将：放宽、压矮，几组选项并排；
  * - 有牌的弹窗底部留一栏写说明（infoBar.js）；
  * - 按住空白处能把弹窗拖开（本体功能），但拖不出牌桌。
  * 只加类名、样式变量和说明用的小节点；点选、拖牌、AI 逻辑都是本体的。弹窗与按钮的距离由 controls.js 负责。
  */
 import { lib, game, ui, _status } from "noname";
+import { askBoth, askLack } from "./guide.js";
 import { dressInfo, settleInfo, trimInfo } from "./infoBar.js";
 import { plusOn } from "./keys.js";
-import { selectRange } from "./selection.js";
+import { buttonFits, selectRange, supposing } from "./selection.js";
 
 /** 自己有一套排法的弹窗不碰：纯文字提示框、选将、分区、小游戏、技能自绘的大窗口 */
 const SKIP = ["prompt", "fixed", "noupdate", "popped", "slim", "character", "halfleft", "halfright", "plus-choose-dialog", "plus-group-dialog", "plus-zone-dialog"];
 /** 牌缩小的档位 */
 const DENSITY = [1, 0.9, 0.82, 0.75, 0.68, 0.62, 0.56];
+/** 给要点的武将让地方时，先保证牌不小于这一档，不够就由说明栏少写几行 */
+const LEAST = 0.75;
 /** 弹窗左右内边距与边框 */
 const PAD = 46;
 /** 观星类弹窗里，区域左边的名牌（连同间距、边框）和右边的「全选」各占多宽 */
@@ -30,10 +34,18 @@ const ALL_SIDE = 74;
 const TOP_ROW = 60;
 /** 只有标题和一排牌时，弹窗大约这么高 */
 const ROW_REACH = 216;
+/** 上排武将实在露不全时，至少露出上面这么多：名字和脸都看得见，点得到 */
+const FACE = 0.65;
 /** 一排数字牌最多几个，再多就留着下拉框 */
 const MAX_CHIPS = 14;
 /** 拖开弹窗时，四周至少留这么宽 */
 const EDGE = 6;
+/** 每组牌前面的小标题不超过这么多字时，可以竖写在牌的左边；连同间距占多宽 */
+const CAP_TEXT = 5;
+const CAP_SIDE = 32;
+
+/** 牌和选项要分先后点的弹窗，先说清从哪种点起 */
+const FIRST = { word: "先点一个选项，再选牌", card: "先选牌，再点选项" };
 
 /** 观星类弹窗底部的说明：能多选、有几个区域、只有一排，操作各不相同 */
 const HINTS = {
@@ -62,6 +74,8 @@ function kindOf(dialog) {
 /* ---------------- 选项 ---------------- */
 
 const isTextOption = node => node.classList.contains("popup") && node.classList.contains("text");
+/** 写着字的选项（文字选项、花色小牌），区别于牌和武将 */
+const isWord = node => isTextOption(node) || node.classList.contains("tdnodes");
 
 /** 点到的是当前弹窗里的哪一项（牌、武将、文字选项、花色小牌、整个花色框……） */
 export function optionAt(target, event = _status.event) {
@@ -74,14 +88,50 @@ export function optionAt(target, event = _status.event) {
 	return null;
 }
 
+/** 弹窗开着的时候，还得到牌桌上点人。人数由函数算的（【大雾】选几张就点几人）刚打开时是 0，也算 */
+const wantsTarget = event => !!event?.filterTarget && !!event.isMine?.() && (typeof event.selectTarget === "function" || selectRange(event.selectTarget)[1] > 0);
+
 /** 同一组选项：一排牌、一排小牌各算一组；文字选项合起来算一组，按行列摆的大格子（addNewRow）也是 */
 export const optionGroup = node => (isTextOption(node) ? node.closest(".content") : node.classList.contains("item-container") ? node.closest(".content-container") : node.parentNode);
 
-/** 已选几项。区间写成“2”“1~3”，不限张数时只写已选数 */
+/**
+ * 弹窗里牌和写着字的选项都有、眼下却只有一种能点：试着点一下，看另一种是不是这才轮到（【姊希】点了牌名，牌才能点）
+ * @returns {"word" | "card" | ""} 要先点的那种；没有先后的返回空串
+ */
+function kindFirst(event) {
+	const all = event.dialog.buttons;
+	const lit = all.filter(node => node.classList.contains("selectable"));
+	const word = isWord(lit[0]);
+	const rest = all.filter(node => isWord(node) !== word);
+	if (!rest.length || rest.some(node => lit.includes(node)) || selectRange(event.selectButton)[1] < 2) return "";
+	try {
+		return lit.slice(0, 6).some(first => supposing([first], () => rest.some(node => buttonFits(node, event)))) ? (word ? "word" : "card") : "";
+	} catch {
+		// 个别技能的规则依赖后面几步才有的数据：当作没有先后
+		return "";
+	}
+}
+
+/** 一项都还没选、而且得分先后点时，说从哪种点起；否则返回空串。每次询问只试一回 */
+export function askFirst(event) {
+	const { dialog } = event;
+	if (ui.selected.buttons.length || !dialog?.buttons?.length) return "";
+	if (dialog._plusFirst?.event !== event) {
+		// 本体还没判断过哪些能点
+		if (!dialog.buttons.some(node => node.classList.contains("selectable"))) return "";
+		dialog._plusFirst = { event, text: FIRST[kindFirst(event)] ?? "" };
+	}
+	return dialog._plusFirst.text;
+}
+
+/** 已选几项。区间写成“2”“1~3”，不限张数时只写已选数；选完还要点人的，写清下一步 */
 function progressText(event) {
+	if (wantsTarget(event)) return askBoth(event);
 	const [min, max] = selectRange(event.selectButton);
 	if (!(max > 1)) return "";
 	const count = ui.selected.buttons.length;
+	const lack = count >= min ? askLack(event) : "";
+	if (lack) return `已选 ${count} 项，${lack}`;
 	if (!Number.isFinite(max) || max >= event.dialog.buttons.length) return min > 1 ? `已选 ${count} 项（至少 ${min} 项）` : `已选 ${count} 项`;
 	return min === max ? `已选 ${count}/${max} 项` : `已选 ${count} 项（最多 ${max} 项）`;
 }
@@ -90,7 +140,9 @@ function dressOptions(dialog) {
 	const event = _status.event;
 	const picking = event?.dialog === dialog && !!event.filterButton && !!event.isMine?.();
 	toggle(dialog, "plus-picking", picking);
-	const progress = picking ? progressText(event) : "";
+	const first = picking ? askFirst(event) : "";
+	toggle(dialog, "plus-wait", !!first);
+	const progress = first || (picking ? progressText(event) : "");
 	if ((dialog.dataset.plusPick || "") !== progress) {
 		if (progress) dialog.dataset.plusPick = progress;
 		else delete dialog.dataset.plusPick;
@@ -200,40 +252,121 @@ export function roomWidth(bottom, reach) {
 }
 
 /**
- * 一排牌（或武将）缩放多少、一行放几张
+ * 各排牌（或武将）在每一档下的缩放、一行放几张、一共占多高。一次量好，换档时不再读布局
  * @param {number} total - 观星类弹窗一共几张牌；0 表示普通弹窗
  */
-function measureRow(row, room, density, total) {
-	const first = row.firstElementChild;
-	const count = Math.max(total ? 3 : 1, total || row.childElementCount);
-	const people = !!first?.classList.contains("character");
-	const zoom = (window.decadeUI?.zooms?.card || 0.864) * density * (people ? (count <= 6 ? 1.35 : 1.15) : 1);
-	const step = (first?.offsetWidth || 108) + 12;
-	const fit = Math.max(1, Math.floor((room - PAD) / (step * zoom)));
-	const lines = Math.ceil(count / fit);
-	// 观星类：牌会在几个区域间搬来搬去，每排都按“全放在这里”留宽
-	return { zoom, lines, width: (total ? Math.min(count, fit) : Math.ceil(count / lines)) * step + 2 };
+function planRows(rows, room, total) {
+	const base = window.decadeUI?.zooms?.card || 0.864;
+	const sizes = rows.map(row => {
+		const first = row.firstElementChild;
+		const count = Math.max(total ? 3 : 1, total || row.childElementCount);
+		const people = !!first?.classList.contains("character");
+		return { row, count, scale: base * (people ? (count <= 6 ? 1.35 : 1.15) : 1), step: (first?.offsetWidth || 108) + 12, tall: (first?.offsetHeight || 142) + 10 };
+	});
+	return DENSITY.map(density => {
+		const plan = { lines: 1, height: 0, set: [] };
+		for (const { row, count, scale, step, tall } of sizes) {
+			const zoom = scale * density;
+			const fit = Math.max(1, Math.floor((room - PAD) / (step * zoom)));
+			const lines = Math.ceil(count / fit);
+			plan.lines = Math.max(plan.lines, lines);
+			plan.height += lines * tall * zoom;
+			// 观星类：牌会在几个区域间搬来搬去，每排都按“全放在这里”留宽
+			plan.set.push([row, String(Math.round(zoom * 1000) / 1000), `${(total ? Math.min(count, fit) : Math.ceil(count / lines)) * step + 2}px`]);
+		}
+		return plan;
+	});
 }
 
+function usePlan({ set }) {
+	for (const [row, zoom, width] of set) {
+		if (row.style.zoom !== zoom) row.style.setProperty("zoom", zoom, "important");
+		setVar(row, "--plus-row", width);
+		if (row.dataset.plusCap) setVar(row, "--plus-zoom", zoom);
+	}
+}
+
+const overflow = dialog => dialog.contentContainer.scrollHeight - dialog.contentContainer.clientHeight;
+
 /**
- * 牌从大到小一档档试，直到弹窗里不用滚动。
- * 缩小一档就能少一排的，直接从那一档开始；观星类的牌有先后，尽量缩到一排放得下
+ * 从第 i 档起往小里缩，直到弹窗里不用滚动。
+ * 每换一档，弹窗里的牌都要重算一次样式，所以先按各排的高度估一估该缩到哪一档，中间几档不逐个试
  */
+function shrink(dialog, plans, i) {
+	for (;;) {
+		usePlan(plans[i]);
+		const over = overflow(dialog);
+		if (over <= 1 || i >= plans.length - 1) return;
+		const { height } = plans[i];
+		do i++;
+		while (i < plans.length - 1 && height - plans[i].height < over - 1);
+	}
+}
+
+/** 缩小一档就能少一排的，直接从那一档开始；观星类的牌有先后，尽量缩到一排放得下 */
 function layRows(dialog, rows, width, total) {
 	setVar(dialog, "--plus-room-w", `${width}px`);
 	if (!rows.length) return;
-	const room = width - (total ? NAME_SIDE + (dialog.querySelector(".select-all") ? ALL_SIDE : 0) : 0);
-	const lines = density => Math.max(...rows.map(row => measureRow(row, room, density, total).lines));
-	const box = dialog.contentContainer;
-	const start = total ? DENSITY.findIndex(density => lines(density) === 1) : lines(DENSITY[1]) < lines(1) ? 1 : 0;
-	for (const density of DENSITY.slice(Math.max(0, start))) {
-		for (const row of rows) {
-			const { zoom, width } = measureRow(row, room, density, total);
-			row.style.setProperty("zoom", String(Math.round(zoom * 1000) / 1000), "important");
-			setVar(row, "--plus-row", `${width}px`);
-		}
-		if (box.scrollHeight <= box.clientHeight + 1) break;
+	const plans = planRows(rows, width - (total ? NAME_SIDE + (dialog.querySelector(".select-all") ? ALL_SIDE : 0) : 0), total);
+	const start = total ? plans.findIndex(plan => plan.lines === 1) : plans[1].lines < plans[0].lines ? 1 : 0;
+	shrink(dialog, plans, Math.max(0, start));
+}
+
+/** 弹窗后面那几位上排武将：上沿与下沿（牌桌坐标）。没盖住谁就返回 null */
+function seatsBehind(dialog, bottom) {
+	const mid = ui.arena.offsetWidth / 2;
+	const half = dialog.offsetWidth / 2;
+	const seats = game.players.filter(player => player !== game.me && player.offsetTop < TOP_ROW && player.offsetLeft < mid + half && player.offsetLeft + player.offsetWidth > mid - half);
+	if (!seats.length) return null;
+	const top = Math.max(...seats.map(player => player.offsetTop));
+	const low = Math.max(...seats.map(player => player.offsetTop + player.offsetHeight));
+	return bottom - dialog.offsetHeight < low ? { top, low } : null;
+}
+
+/**
+ * 每组牌前面的小标题（“你的手牌”“你的装备”）记到那组牌上，.plus-fit-low 时竖写在牌的左边，不单占一行
+ * @returns {boolean} 有没有这样的标题
+ */
+function capRows(dialog) {
+	for (const caption of dialog.content.querySelectorAll(":scope > .caption:not(:first-child):not(.plus-option-wrap)")) {
+		const row = caption.nextElementSibling;
+		const text = caption.textContent.trim();
+		if (!row?.classList.contains("buttons") || !text || text.length > CAP_TEXT || /^[请选]/.test(text)) continue;
+		row.dataset.plusCap = text;
+		caption.classList.add("plus-cap-side");
 	}
+	return !!dialog.content.querySelector(":scope > .plus-cap-side");
+}
+
+/**
+ * 给上排武将让地方：弹窗放宽、压矮，几组选项并排（.plus-fit-low）。
+ * 先试着让他们整个露出来，不行就露出名字和脸；还放不下，说明栏先少写几行，再缩小牌；最后能压多矮压多矮。
+ */
+function layLow(dialog, rows, bottom, { top, low }) {
+	const face = Math.round(top + (low - top) * FACE);
+	const width = roomWidth(bottom, bottom - face);
+	const plans = planRows(rows, width - (capRows(dialog) ? CAP_SIDE : 0), 0);
+	const least = DENSITY.indexOf(LEAST);
+	/** 现在用的是第 i 档，还有富余就放大几档 */
+	const grow = i => {
+		const spare = parseFloat(dialog.style.getPropertyValue("--plus-room-h")) - dialog.offsetHeight + plans[i].height;
+		const best = plans.findIndex(plan => plan.height <= spare);
+		if (best >= 0 && best < i) shrink(dialog, plans, best);
+	};
+	dialog.classList.add("plus-fit-low");
+	setVar(dialog, "--plus-room-w", `${width}px`);
+	usePlan(plans[least]);
+	for (const line of [low, face]) {
+		setVar(dialog, "--plus-room-h", `${bottom - line - 4}px`);
+		if (overflow(dialog) <= 1) return grow(least);
+	}
+	const over = overflow(dialog);
+	if (over < (dialog._plusInfo?.offsetHeight ?? 0)) trimInfo(dialog, over);
+	shrink(dialog, plans, least);
+	if (overflow(dialog) <= 1) return;
+	if (dialog._plusInfo) trimInfo(dialog, Infinity);
+	if (overflow(dialog) <= 1) return grow(plans.length - 1);
+	setVar(dialog, "--plus-room-h", `${Math.max(200, bottom - 4)}px`);
 }
 
 /** 给弹窗打上类名（宽高从此跟着内容走），返回它的种类 */
@@ -244,6 +377,7 @@ export function markFit(dialog) {
 	toggle(dialog, "plus-fit-move", kind === "move");
 	if (!kind && dialog._plusFit) {
 		delete dialog._plusFit;
+		dialog.classList.remove("plus-fit-low");
 		for (const row of dialog.content.querySelectorAll(":scope > .buttons")) row.style.removeProperty("zoom");
 	}
 	return kind;
@@ -259,23 +393,38 @@ export function fitDialog(dialog, kind, bottom) {
 	const rows = kind === "rows" ? [] : [...dialog.content.querySelectorAll(":scope > .buttons:not(.smallzoom):not(.plus-td-row):not(.scrollbuttons)")];
 	const total = kind === "move" ? rows.reduce((sum, row) => sum + row.childElementCount, 0) : 0;
 	// 退到后面的弹窗收起了说明栏（controls.js 的 stepBack），这时不去量它、也不撤掉它
-	const info = !!dialog._plusInfo && !dialog.classList.contains("plus-behind");
-	const sign = [kind, Math.round(bottom), ui.arena.offsetWidth, total || rows.map(row => row.childElementCount).join("."), dialog.content.childElementCount, info].join("|");
-	if (dialog._plusFit === sign) return;
-	dialog._plusFit = sign;
-	setVar(dialog, "--plus-room-h", `${Math.max(200, Math.round(bottom - 4))}px`);
+	const hasInfo = () => !!dialog._plusInfo && !dialog.classList.contains("plus-behind");
+	// 还要到牌桌上点人的，不能盖住人
+	const aiming = _status.event?.dialog === dialog && wantsTarget(_status.event);
+	const keyOf = () => [kind, ui.arena.offsetWidth, total || rows.map(row => row.childElementCount).join("."), dialog.content.childElementCount, hasInfo(), aiming].join("|");
+	const last = dialog._plusFit;
+	const same = last?.key === keyOf();
+	if (same && last.bottom === bottom) return;
+
+	// 只是下沿高了一点（倒计时条比弹窗晚一拍出来）：照刚才的排法还放得下，就不从头再试
+	if (same && bottom < last.bottom) {
+		setVar(dialog, "--plus-room-h", `${parseFloat(dialog.style.getPropertyValue("--plus-room-h")) + bottom - last.bottom}px`);
+		if (overflow(dialog) <= 1 && (!aiming || dialog.classList.contains("plus-fit-low") || !seatsBehind(dialog, bottom))) {
+			last.bottom = bottom;
+			return;
+		}
+	}
+
+	dialog.classList.remove("plus-fit-low");
+	setVar(dialog, "--plus-room-h", `${Math.max(200, bottom - 4)}px`);
 	const room = roomWidth(bottom, ROW_REACH);
 	layRows(dialog, rows, room, total);
 	// 比一排牌高的弹窗会伸到两侧座位旁边，再收窄一次
 	const height = dialog.offsetHeight;
 	const width = Math.min(room, height > ROW_REACH ? roomWidth(bottom, height) : room);
 	if (width < room) layRows(dialog, rows, width, total);
+	const seats = aiming ? seatsBehind(dialog, bottom) : null;
+	if (seats) layLow(dialog, rows, bottom, seats);
 	// 牌缩到最小仍要滚动时，先让说明栏让位；还不够，才亮出滚动条
-	const box = dialog.contentContainer;
-	const over = () => box.scrollHeight - box.clientHeight;
-	if (over() > 1 && info && trimInfo(dialog, over())) layRows(dialog, rows, width, total);
-	toggle(box, "plus-scroll-gold", over() > 1);
-	if (info) settleInfo(dialog);
+	if (overflow(dialog) > 1 && hasInfo() && trimInfo(dialog, overflow(dialog))) layRows(dialog, rows, width, total);
+	toggle(dialog.contentContainer, "plus-scroll-gold", overflow(dialog) > 1);
+	if (hasInfo()) settleInfo(dialog);
+	dialog._plusFit = { key: keyOf(), bottom };
 }
 
 /* ---------------- 拖开弹窗 ---------------- */

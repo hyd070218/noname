@@ -12,6 +12,7 @@
  * 因此不会闪一下旧文字；长说明放进提示条上方的说明栏 .plus-guide。只读事件与已选内容，不改任何规则与流程。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { selectRange, supposing } from "./selection.js";
 import { onTipWrite, tipFits } from "./theme.js";
 
 const STEP_TYPES = ["button", "card", "target"];
@@ -21,6 +22,8 @@ const NOUN = { button: "选项", card: "牌", target: "目标" };
 const SHORT_TEXT = 26;
 /** 再长的话一眼读不完一行，也放说明栏 */
 const LINE_TEXT = 40;
+/** 还能点的选项不超过这么多时，才两个两个地试 */
+const PAIR_MAX = 16;
 
 let installed = false;
 let panel = null;
@@ -417,6 +420,42 @@ function askText(event, title) {
 	if (next || !picked.length) return askFor(next ?? steps[0]);
 	const done = picked.map(step => `${step.picked} ${UNIT[step.type]}`).join("、");
 	return `已选 ${done}，${askMore(event, steps) || `${steps.some(step => step.picked < step.max) ? "可继续选择，或" : ""}点「确定」`}`;
+}
+
+/**
+ * 弹窗里选的个数在范围内，却还没凑成技能要的样子（【姊希】牌名和牌要一样多）：试着再点一两项，看差的是什么。
+ * 返回“还差 1 张牌”“还差 2 项”；不缺返回空串
+ */
+export function askLack(event) {
+	const { buttons, targets } = ui.selected;
+	if (typeof event.filterOk !== "function" || !buttons.length || !(selectRange(event.selectButton)[1] > 1)) return "";
+	// 还没点人时先假设点了一个，免得把“还得点人”算到选项头上
+	const seat = event.filterTarget && !targets.length ? game.players.find(({ classList }) => classList.contains("selectable")) : null;
+	const works = more => supposing([...buttons, ...more], () => !!event.filterOk());
+	if (seat) targets.push(seat);
+	try {
+		if (works([])) return "";
+		const rest = event.dialog.buttons.filter(({ classList }) => classList.contains("selectable") && !classList.contains("selected"));
+		const more = rest.map(node => [node]).find(works) ?? (rest.length <= PAIR_MAX ? rest.flatMap((a, i) => rest.slice(i + 1).map(b => [a, b])).find(works) : null);
+		if (more) return `还差 ${more.length} ${more.every(node => node.classList.contains("card")) ? UNIT.card : UNIT.button}`;
+		return rest.length ? "请继续选择" : event.filterTarget ? "" : "所选还不符合要求";
+	} catch {
+		return "";
+	} finally {
+		if (seat) targets.pop();
+	}
+}
+
+/** 弹窗里选几项、再到牌桌上点人的（【姊希】【狂风】）：写在弹窗底部，选到哪一步就写哪一步 */
+export function askBoth(event) {
+	const steps = ["button", "target"].map(type => stepOf(event, type)).filter(Boolean);
+	const next = nextStep(event, steps);
+	const picked = steps.filter(step => step.picked).map(step => `${step.picked} ${UNIT[step.type]}`);
+	const done = picked.length ? `已选 ${picked.join("、")}，` : "";
+	const lack = next?.type === "button" ? "" : askLack(event);
+	if (lack) return `${done}${lack}`;
+	if (next) return `${done}${next.type === "target" && !next.picked ? `再点${amountOf(next, "名角色")}` : askFor(next)}`;
+	return `${done}${askMore(event, steps) || `${steps.some(step => step.picked < step.max) ? "可继续选择，或" : ""}点「确定」`}`;
 }
 
 /**

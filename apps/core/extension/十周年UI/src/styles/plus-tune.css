@@ -381,14 +381,14 @@ body.dui-plus-theme #window > .dialog.popped:not(.menu),
 /* ===================== 11. 五谷丰登等：已被选走 / 不可选的牌压暗 ===================== */
 
 /* 十周年UI 的 layout.css 把不可选的牌强制 opacity:1，选走的牌依旧鲜亮。这里按状态压暗；
-   “不可选”只在这个弹窗正被自己挑牌时才压（别人挑、问无懈时牌面保持原样） */
+   “不可选”只在这个弹窗正被自己挑牌时才压（别人挑、问无懈时牌面保持原样）；点一下就能换过去的不压 */
 #window #arena.decadeUI:not(.video) > .dialog .buttons > .card.button:has(> .cardsetion) {
 	filter: grayscale(1) brightness(0.45) !important;
 	opacity: 0.68 !important;
 	cursor: not-allowed;
 }
 
-#window #arena.decadeUI.selecting:not(.video) > .dialog:not(.noselect):has(.buttons > .button.selectable) .buttons > .card.button:not(.selectable):not(.selected):not(.noclick):not(.replaceButton):not(:has(> .cardsetion)) {
+#window #arena.decadeUI.selecting:not(.video) > .dialog:not(.noselect):has(.buttons > .button.selectable) .buttons > .card.button:not(.selectable):not(.selected):not(.plus-switchable):not(.noclick):not(.replaceButton):not(:has(> .cardsetion)) {
 	filter: grayscale(0.85) brightness(0.6) !important;
 	opacity: 0.78 !important;
 	cursor: not-allowed;

@@ -31,6 +31,20 @@ export function selectRange(select) {
 	return [0, 0];
 }
 
+/** 弹窗里的这一项合不合技能的规则；不看个数选没选满 */
+export const buttonFits = (button, event) => !button.classList.contains("unselectable") && lib.filter.buttonIncluded(button) && !!event.filterButton(button, event.player);
+
+/** 假如弹窗里选着的是 list，fn 会得到什么；算完立刻还原 */
+export function supposing(list, fn) {
+	const { buttons } = ui.selected;
+	const saved = buttons.splice(0, buttons.length, ...list);
+	try {
+		return fn();
+	} finally {
+		buttons.splice(0, buttons.length, ...saved);
+	}
+}
+
 /**
  * 执行 fn 期间，十周年UI 不自动选择、本体不「自动确认」
  * @param {boolean} probe - 是否只是试探
@@ -122,12 +136,20 @@ export function dropOne(node, event) {
 	quietly(event, true, () => {
 		game.uncheck();
 		game.check();
-		for (const [kind, item] of kept) {
-			if (!item.classList.contains("selectable") || item.classList.contains("selected")) continue;
+		const pick = ([kind, item]) => {
+			if (!item.classList.contains("selectable") || item.classList.contains("selected")) return false;
 			_status.clicked = false;
 			_status.dragged = false;
 			ui.click[kind].call(item);
-		}
+			return true;
+		};
+		// 有的牌要等别的选项点上才能点（【姊希】的牌要有牌名）：没点上的下一轮再试，直到一轮下来谁也没点上
+		let left = kept;
+		let before;
+		do {
+			before = left.length;
+			left = left.filter(entry => !pick(entry));
+		} while (left.length && left.length < before);
 	});
 	_status.clicked = false;
 	quietCheck(event, false);

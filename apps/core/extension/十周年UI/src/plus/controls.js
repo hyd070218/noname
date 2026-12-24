@@ -321,7 +321,7 @@ function applyClearance() {
 		if (!box) continue;
 		const floor = () => Math.min(obstacleTop(box) - MIN_GAP, dialog.classList.contains("plus-behind") ? ceiling : Infinity);
 		if (kind || dialog._plusZones) {
-			const bottom = Math.min(box[1], floor());
+			const bottom = Math.round(Math.min(box[1], floor()));
 			if (kind) fitDialog(dialog, kind, bottom);
 			else layZones(dialog, bottom);
 			box = boxInArena(dialog);

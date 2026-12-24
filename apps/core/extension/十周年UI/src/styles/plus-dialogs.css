@@ -253,6 +253,18 @@
 	color: #ff8466 !important;
 }
 
+/* 现在不能选的；要等点了选项才轮到的牌也压暗（plus-tune.css 的规则只认牌，认不出这些写着字的选项） */
+#window #arena.selecting > .dialog.plus-picking .tdnode.tdnodes:not(.selectable):not(.selected):not(.plus-switchable) {
+	opacity: 0.45 !important;
+	cursor: not-allowed;
+}
+
+#window #arena.decadeUI.selecting:not(.video) > .dialog.plus-wait .buttons > .card.button:not(.selectable) {
+	filter: grayscale(0.85) brightness(0.6) !important;
+	opacity: 0.78 !important;
+	cursor: not-allowed;
+}
+
 #window #arena > .dialog.plus-fit .tdnode.tdnodes[data-plus-td="red"].selected {
 	color: #b3200c !important;
 }
@@ -324,6 +336,58 @@
 	font-family: var(--plus-main);
 	font-size: 17px;
 	color: #f6e7c6;
+}
+
+/* ---------------- 还要点人的弹窗：放宽、压矮，几组选项并排，把后面的上排武将露出来 ---------------- */
+
+#window #arena > .dialog.plus-fit.plus-fit-low {
+	min-width: min(560px, var(--plus-room-w, 560px)) !important;
+	padding-top: 6px !important;
+}
+
+#window #arena > .dialog.plus-fit-low > .content-container > .content {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	column-gap: 24px;
+}
+
+#window #arena > .dialog.plus-fit-low .content > .caption:not(.plus-option-wrap) {
+	flex: none;
+	width: 0 !important;
+	min-width: 100%;
+	margin: 0 0 4px !important;
+}
+
+#window #arena > .dialog.plus-fit.plus-fit-low .content > .buttons {
+	margin: 2px 0 !important;
+}
+
+/* 每组牌前面的小标题（“你的手牌”“你的装备”）竖写在牌的左边，不单占一行；牌是缩放过的，字号除回去 */
+#window #arena > .dialog.plus-fit-low .content > .caption.plus-cap-side {
+	display: none !important;
+}
+
+#window #arena > .dialog.plus-fit.plus-fit-low .content > .buttons[data-plus-cap] {
+	margin-left: calc(32px / var(--plus-zoom, 1)) !important;
+}
+
+#window #arena > .dialog.plus-fit-low .content > .buttons[data-plus-cap]::before {
+	content: attr(data-plus-cap);
+	position: absolute;
+	right: calc(100% + 5px / var(--plus-zoom, 1));
+	top: 50%;
+	translate: 0 -50%;
+	padding: calc(5px / var(--plus-zoom, 1)) calc(3px / var(--plus-zoom, 1));
+	writing-mode: vertical-rl;
+	border-radius: calc(3px / var(--plus-zoom, 1));
+	background: linear-gradient(90deg, rgba(120, 78, 40, 0.75), rgba(74, 44, 22, 0.75));
+	font-family: var(--plus-main);
+	font-size: calc(14px / var(--plus-zoom, 1));
+	line-height: 1.3;
+	white-space: nowrap;
+	color: #ffe6b8;
 }
 
 /* ---------------- 已选几项 ---------------- */

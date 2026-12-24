@@ -5,8 +5,9 @@
  * （“本回合次数已用完”“距离不够”“最多选 2 张”……）。只读本体的合法性判断，不参与选择。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { optionAt } from "./dialogs.js";
+import { askFirst, optionAt } from "./dialogs.js";
 import { plusOn } from "./keys.js";
+import { buttonFits, supposing } from "./selection.js";
 
 const NOTE_MS = 1300;
 let installed = false;
@@ -51,22 +52,13 @@ function whyNotTarget(target, event) {
 	return "不能成为目标";
 }
 
-/** 先不管已选的，这一项本身能不能选 */
-function fitsAlone(button, event) {
-	const { buttons } = ui.selected;
-	const saved = buttons.splice(0);
-	try {
-		return !button.classList.contains("unselectable") && lib.filter.buttonIncluded(button) && !!event.filterButton(button, event.player);
-	} finally {
-		buttons.push(...saved);
-	}
-}
-
 function whyNotButton(button, event) {
 	const { buttons } = ui.selected;
 	const max = maxOf(event.selectButton);
 	if (max > 1 && buttons.length >= max) return `最多选 ${max} 项，先收回一项`;
-	return buttons.length && fitsAlone(button, event) ? "和已选的不能一起选" : "这一项现在不能选";
+	// 先不管已选的，这一项本身能不能选
+	if (buttons.length) return supposing([], () => buttonFits(button, event)) ? "和已选的不能一起选" : "这一项现在不能选";
+	return askFirst(event) || "这一项现在不能选";
 }
 
 function hideNote() {
