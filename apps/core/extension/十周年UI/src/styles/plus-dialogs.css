@@ -1,0 +1,973 @@
+/* ==========================================================================
+   十周年体验增强 · 牌桌弹窗（src/plus/dialogs.js）
+   大小跟着内容走；文字选项、花色小牌、数字牌、观星分牌的区域边框
+   ========================================================================== */
+
+/* ---------------- 大小：宽到两侧座位为止，高到牌桌顶为止，放不下才滚动 ---------------- */
+
+#window #arena > .dialog.plus-fit {
+	left: 0 !important;
+	right: 0 !important;
+	top: auto !important;
+	display: flex;
+	flex-direction: column;
+	width: fit-content !important;
+	min-width: 380px !important;
+	max-width: var(--plus-room-w, 860px) !important;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: var(--plus-room-h, 440px) !important;
+	margin: 0 auto !important;
+	padding: 10px 0 12px !important;
+}
+
+#window #arena > .dialog.plus-fit > .content-container {
+	position: relative !important;
+	flex: 0 1 auto;
+	width: auto !important;
+	height: auto !important;
+	min-height: 0;
+	padding: 0 20px 6px !important;
+	box-sizing: border-box;
+	overflow-x: hidden !important;
+	overflow-y: auto !important;
+}
+
+#window #arena > .dialog.plus-fit > .content-container > .content {
+	position: relative !important;
+	width: auto !important;
+	height: auto !important;
+	padding: 0 !important;
+	overflow: visible !important;
+}
+
+/* 本体给所有 div 都带了过渡，量大小之前必须关掉，否则量到的是变化途中的值 */
+#window #arena > .dialog.plus-fit > .content-container,
+#window #arena > .dialog.plus-fit > .content-container > .content,
+#window #arena > .dialog.plus-fit .content > div {
+	transition: none !important;
+}
+
+#window #arena > .dialog.plus-fit .content > .caption:first-child {
+	width: auto !important;
+	margin: 0 0 8px !important;
+	box-sizing: border-box;
+	text-wrap: balance;
+}
+
+/* 说明文字不把弹窗撑宽；一行放得下就居中，放不下就左对齐换行 */
+#window #arena > .dialog.plus-fit .content > .caption:not(:first-child):not(.plus-option-wrap) {
+	width: 0 !important;
+	min-width: 100%;
+	margin: 6px 0 !important;
+	padding: 0 8px !important;
+	box-sizing: border-box;
+	font-size: 16px !important;
+	line-height: 1.5 !important;
+}
+
+#window #arena > .dialog.plus-fit .content > .caption > .text:not(.popup) {
+	position: relative;
+	display: inline-block;
+	width: auto;
+	max-width: 100%;
+	margin: 0;
+	padding: 0;
+	font-size: 16px;
+	line-height: 1.5;
+	text-align: left;
+	color: #eadcbf;
+}
+
+#window #arena > .dialog.plus-fit .content > .buttons {
+	position: relative !important;
+	display: flex !important;
+	flex-wrap: wrap;
+	justify-content: center;
+	width: auto !important;
+	max-width: var(--plus-row, none);
+	margin: 4px auto !important;
+	padding: 0 !important;
+}
+
+#window #arena > .dialog.plus-fit .content > .buttons > .button {
+	flex: none;
+}
+
+/* 「视为使用」这类虚拟牌：十周年UI 在花色位置写“锦囊 / 基本 / 装备”，而牌面上本来就印着，两行字叠在一起 */
+#arena > .dialog .card.button.decade-card:is([data-suit="basic"], [data-suit="trick"], [data-suit="delay"], [data-suit="equip"]) > .suit-num > .suit {
+	display: none;
+}
+
+/* ---------------- 文字选项（分支选项 .plus-choice-row 与多选一 textbutton 同一套样子） ---------------- */
+
+#window #arena > .dialog .content > .plus-option-wrap {
+	width: auto !important;
+	max-width: 640px;
+	margin: 0 auto !important;
+	padding: 0 !important;
+	line-height: normal !important;
+}
+
+#window #arena > .dialog .popup.text.plus-option {
+	position: relative !important;
+	display: block !important;
+	width: auto !important;
+	min-height: 40px;
+	margin: 7px 0 !important;
+	padding: 8px 18px 8px 48px !important;
+	box-sizing: border-box !important;
+	border: 1px solid rgba(214, 172, 96, 0.55) !important;
+	border-radius: 4px !important;
+	background: linear-gradient(180deg, rgba(255, 232, 186, 0.08), rgba(255, 232, 186, 0) 55%), linear-gradient(90deg, rgba(72, 44, 22, 0.92), rgba(46, 28, 15, 0.9)) !important;
+	box-shadow:
+		inset 0 0 0 1px rgba(20, 10, 4, 0.6),
+		0 2px 6px rgba(0, 0, 0, 0.35) !important;
+	font-family: var(--plus-main) !important;
+	font-size: 17px !important;
+	line-height: 22px !important;
+	text-align: left !important;
+	text-wrap: pretty;
+	white-space: normal !important;
+	color: #f6e7c6 !important;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9) !important;
+	transition:
+		scale 0.08s,
+		opacity 0.12s,
+		border-color 0.12s,
+		box-shadow 0.12s !important;
+}
+
+/* 序号徽章；选中后换成对勾 */
+#window #arena > .dialog .popup.text.plus-option::before {
+	content: attr(data-plus-no);
+	position: absolute;
+	left: 11px;
+	top: 50%;
+	width: 26px;
+	height: 26px;
+	translate: 0 -50%;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #fff1c4, #e2b55c 45%, #9a6420 100%);
+	box-shadow:
+		0 0 0 1px #5a3410,
+		inset 0 -1px 2px rgba(80, 40, 6, 0.6);
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 26px;
+	text-align: center;
+	color: #4a2306;
+	text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6);
+}
+
+#window #arena > .dialog.plus-picking .popup.text.plus-option,
+#window #arena > .dialog .popup.text.plus-choice-row {
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	#window #arena > .dialog .popup.text.plus-choice-row:not(.plus-choice-off):hover,
+	#window #arena > .dialog.plus-picking .popup.text.plus-option:is(.selectable, .plus-switchable):not(.selected):hover {
+		border-color: #f2cf7c !important;
+		box-shadow:
+			inset 0 0 0 1px rgba(255, 226, 150, 0.35),
+			0 0 0 1px rgba(242, 207, 124, 0.5),
+			0 0 14px rgba(255, 196, 90, 0.35) !important;
+		background: linear-gradient(180deg, rgba(255, 232, 186, 0.16), rgba(255, 232, 186, 0) 55%), linear-gradient(90deg, rgba(104, 64, 28, 0.95), rgba(62, 37, 18, 0.92)) !important;
+	}
+}
+
+#window #arena > .dialog .popup.text.plus-choice-row:not(.plus-choice-off):active,
+#window #arena > .dialog.plus-picking .popup.text.plus-option:is(.selectable, .plus-switchable):active {
+	scale: 0.985;
+}
+
+#window #arena > .dialog .popup.text.plus-option.selected {
+	border-color: #fff2c2 !important;
+	background: linear-gradient(180deg, #fae5ae 0%, #e6bb64 54%, #cf9838 100%) !important;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 252, 232, 0.8),
+		0 0 12px rgba(242, 198, 102, 0.6) !important;
+	color: #421a04 !important;
+	text-shadow: 0 1px 0 rgba(255, 250, 228, 0.6) !important;
+}
+
+#window #arena > .dialog .popup.text.plus-option.selected * {
+	color: inherit !important;
+	text-shadow: inherit !important;
+}
+
+#window #arena > .dialog .popup.text.plus-option.selected::before {
+	content: "✓";
+	background: radial-gradient(circle at 35% 30%, #a8552a, #7a2d12 60%, #571b08);
+	box-shadow: 0 0 0 1px rgba(255, 240, 196, 0.8);
+	color: #ffe9b4;
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+
+/* 现在不能选的一项 */
+#window #arena > .dialog .popup.text.plus-choice-row.plus-choice-off,
+#window #arena.selecting > .dialog.plus-picking .popup.text.plus-option:not(.selectable):not(.selected):not(.plus-switchable) {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+#window #arena > .dialog.plus-picking .plus-switchable {
+	opacity: 1 !important;
+	cursor: pointer;
+}
+
+/* 技能自带的老式写法：【一】在左、说明在右 */
+#window #arena > .dialog .popup.text.plus-option > div {
+	position: relative;
+	display: inline;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	font-size: inherit;
+	line-height: inherit;
+	text-align: left;
+}
+
+/* ---------------- 花色、类别小牌 ---------------- */
+
+#window #arena > .dialog.plus-fit .content > .buttons.plus-td-row {
+	zoom: 1 !important;
+	gap: 8px 10px;
+	margin: 6px auto !important;
+}
+
+#window #arena > .dialog.plus-fit .tdnode.tdnodes {
+	min-width: 56px;
+	min-height: 36px;
+	margin: 0 !important;
+	padding: 0 16px !important;
+	box-sizing: border-box;
+	font-size: 18px !important;
+	line-height: 34px !important;
+	text-align: center;
+	white-space: nowrap;
+}
+
+#window #arena > .dialog.plus-fit .tdnode.tdnodes[data-plus-td="red"] {
+	color: #ff8466 !important;
+}
+
+/* 现在不能选的；要等点了选项才轮到的牌也压暗（plus-tune.css 的规则只认牌，认不出这些写着字的选项） */
+#window #arena.selecting > .dialog.plus-picking .tdnode.tdnodes:not(.selectable):not(.selected):not(.plus-switchable) {
+	opacity: 0.45 !important;
+	cursor: not-allowed;
+}
+
+#window #arena.decadeUI.selecting:not(.video) > .dialog.plus-wait .buttons > .card.button:not(.selectable) {
+	filter: grayscale(0.85) brightness(0.6) !important;
+	opacity: 0.78 !important;
+	cursor: not-allowed;
+}
+
+#window #arena > .dialog.plus-fit .tdnode.tdnodes[data-plus-td="red"].selected {
+	color: #b3200c !important;
+}
+
+/* ---------------- 数字牌 ---------------- */
+
+#window #arena > .dialog select[data-plus-nums] {
+	display: none !important;
+}
+
+.plus-nums {
+	position: relative;
+	display: flex !important;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	width: auto !important;
+	margin: 2px 0 12px !important;
+}
+
+.plus-nums > .plus-num {
+	position: relative;
+	min-width: 46px;
+	height: 42px;
+	padding: 0 12px;
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.6);
+	border-radius: 4px;
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.12), transparent 45%), linear-gradient(180deg, rgba(78, 56, 36, 0.96), rgba(44, 30, 19, 0.98));
+	font-family: var(--plus-main);
+	font-size: 20px;
+	line-height: 40px;
+	text-align: center;
+	white-space: nowrap;
+	color: #f6e7c6;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	cursor: pointer;
+	transition:
+		border-color 0.12s,
+		box-shadow 0.12s;
+}
+
+.plus-nums > .plus-num:not(.on):not(.off):hover {
+	border-color: #f2cf7c;
+	box-shadow: 0 0 12px rgba(255, 196, 90, 0.4);
+}
+
+.plus-nums > .plus-num.on {
+	border-color: #fff2c2;
+	background: linear-gradient(180deg, #fae5ae 0%, #e0b056 54%, #c2882e 100%);
+	box-shadow: 0 0 12px rgba(242, 198, 102, 0.6);
+	color: #421a04;
+	text-shadow: 0 1px 0 rgba(255, 250, 228, 0.6);
+	cursor: default;
+}
+
+.plus-nums > .plus-num.off {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+/* 选项太多、仍用下拉框的 */
+#window #arena > .dialog select {
+	height: 36px;
+	padding: 0 10px;
+	border: 1px solid rgba(214, 172, 96, 0.7);
+	border-radius: 4px;
+	background: #37251a;
+	font-family: var(--plus-main);
+	font-size: 17px;
+	color: #f6e7c6;
+}
+
+/* ---------------- 还要点人的弹窗：放宽、压矮，几组选项并排，把后面的上排武将露出来 ---------------- */
+
+#window #arena > .dialog.plus-fit.plus-fit-low {
+	min-width: min(560px, var(--plus-room-w, 560px)) !important;
+	padding-top: 6px !important;
+}
+
+#window #arena > .dialog.plus-fit-low > .content-container > .content {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	column-gap: 24px;
+}
+
+#window #arena > .dialog.plus-fit-low .content > .caption:not(.plus-option-wrap) {
+	flex: none;
+	width: 0 !important;
+	min-width: 100%;
+	margin: 0 0 4px !important;
+}
+
+#window #arena > .dialog.plus-fit.plus-fit-low .content > .buttons {
+	margin: 2px 0 !important;
+}
+
+/* 每组牌前面的小标题（“你的手牌”“你的装备”）竖写在牌的左边，不单占一行；牌是缩放过的，字号除回去 */
+#window #arena > .dialog.plus-fit-low .content > .caption.plus-cap-side {
+	display: none !important;
+}
+
+#window #arena > .dialog.plus-fit.plus-fit-low .content > .buttons[data-plus-cap] {
+	margin-left: calc(32px / var(--plus-zoom, 1)) !important;
+}
+
+#window #arena > .dialog.plus-fit-low .content > .buttons[data-plus-cap]::before {
+	content: attr(data-plus-cap);
+	position: absolute;
+	right: calc(100% + 5px / var(--plus-zoom, 1));
+	top: 50%;
+	translate: 0 -50%;
+	padding: calc(5px / var(--plus-zoom, 1)) calc(3px / var(--plus-zoom, 1));
+	writing-mode: vertical-rl;
+	border-radius: calc(3px / var(--plus-zoom, 1));
+	background: linear-gradient(90deg, rgba(120, 78, 40, 0.75), rgba(74, 44, 22, 0.75));
+	font-family: var(--plus-main);
+	font-size: calc(14px / var(--plus-zoom, 1));
+	line-height: 1.3;
+	white-space: nowrap;
+	color: #ffe6b8;
+}
+
+/* ---------------- 已选几项 ---------------- */
+
+#window #arena > .dialog.plus-fit[data-plus-pick]::after {
+	content: attr(data-plus-pick);
+	position: relative;
+	flex: none;
+	display: block;
+	left: auto;
+	top: auto;
+	width: auto;
+	height: auto;
+	margin-top: 2px;
+	font-family: var(--plus-serif, serif);
+	font-size: 15px;
+	line-height: 20px;
+	letter-spacing: 1px;
+	text-align: center;
+	color: #d9bd8a;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	background: none;
+	box-shadow: none;
+	opacity: 1;
+}
+
+/* 这一行正在写“为什么不能选”（feedback.js） */
+#window #arena > .dialog.plus-fit.plus-noting::after {
+	visibility: hidden;
+}
+
+/* ---------------- 观星、分牌：左边竖写区域名，每个区域一个框，空着也看得出能放牌 ---------------- */
+
+#window #arena > .dialog.plus-fit-move > .content-container > .content {
+	display: grid !important;
+	grid-template-columns: auto auto auto;
+	grid-auto-flow: row dense;
+	justify-content: center;
+	gap: 8px;
+}
+
+#window #arena > .dialog.plus-fit-move .content > .caption:first-child,
+#window #arena > .dialog.plus-fit-move .content > .caption.choosetomove:last-child {
+	grid-column: 1 / -1;
+	margin: 0 !important;
+}
+
+#window #arena > .dialog.plus-fit-move .content > .caption.choosetomove:not(:last-child) {
+	grid-column: 1;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	width: auto !important;
+	min-width: 32px;
+	margin: 0 !important;
+	padding: 6px 5px !important;
+	writing-mode: vertical-rl;
+	border: 1px solid rgba(214, 172, 96, 0.45);
+	border-radius: 4px;
+	background: linear-gradient(90deg, rgba(120, 78, 40, 0.75), rgba(74, 44, 22, 0.75)) !important;
+}
+
+/* 名牌和区域一样高；字太多时折成几列，不把区域撑高 */
+#window #arena > .dialog.plus-fit-move .content > .caption.choosetomove:not(:last-child) > .text {
+	max-height: 134px;
+	font-size: 16px;
+	line-height: 1.25;
+	letter-spacing: 2px;
+	text-align: center;
+	color: #ffe6b8;
+}
+
+#window #arena > .dialog.plus-fit-move .content > .caption.choosetomove:last-child > .text {
+	font-size: 14px;
+	color: #bfa679;
+}
+
+#window #arena > .dialog.plus-fit-move .content > .buttons.guanxing {
+	grid-column: 2;
+	align-content: center;
+	min-width: calc(var(--plus-row, 360px) + 12px);
+	min-height: 168px;
+	max-width: none;
+	margin: 0 !important;
+	padding: 0 6px !important;
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.34);
+	border-radius: 5px;
+	background: rgba(12, 7, 3, 0.34) !important;
+	box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+#window #arena > .dialog.plus-fit-move .content > .select-all:not(.card):not(.player) {
+	grid-column: 3;
+	position: relative;
+	right: auto;
+	align-self: center;
+	height: auto;
+	margin: 0 !important;
+	white-space: nowrap;
+}
+
+/* 选中的牌提起一点；拖动时原位置只留淡影，指到哪里就亮哪里 */
+#window #arena > .dialog.plus-fit-move .buttons.guanxing > .button.glow2,
+#window #arena > .dialog.plus-rows-move .plus-row-box > .button.selected {
+	translate: 0 -6px;
+	box-shadow:
+		0 0 0 2px #ffe08a,
+		0 0 16px rgba(255, 200, 80, 0.75) !important;
+}
+
+#window #arena > .dialog.plus-fit-move.plus-move-dragging .buttons.guanxing > .button.glow2,
+#window #arena > .dialog.plus-rows-move .plus-row-box > .button.plus-move-from {
+	translate: none;
+	opacity: 0.32 !important;
+	box-shadow: none !important;
+}
+
+#window #arena > .dialog.plus-fit-move .buttons.guanxing > .button.plus-drop-on,
+#window #arena > .dialog.plus-rows-move .plus-row-box > .button.plus-drop-on {
+	box-shadow:
+		0 0 0 3px #ffe08a,
+		0 0 18px rgba(255, 200, 80, 0.85) !important;
+}
+
+#window #arena > .dialog.plus-fit-move .buttons.guanxing.plus-drop-on,
+#window #arena > .dialog.plus-rows-move .item-container.plus-row-box.plus-drop-on {
+	border-color: #ffe08a;
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 224, 138, 0.6),
+		inset 0 0 26px rgba(255, 190, 80, 0.32) !important;
+}
+
+/* 拖着的那张：和弹窗里的牌一样大（scale 由 arrange.js 写），鎏金光边 */
+#window > .card.button[style*="z-index: 100"] {
+	transform-origin: 0 0;
+	opacity: 0.94 !important;
+	box-shadow:
+		0 0 0 2px #ffe08a,
+		0 10px 22px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ---------------- 可选的技能：立绘下方写技能名 ---------------- */
+
+#arena > .dialog .card.button.plus-skill-card > :is(.name, .name2, .suit-num, .judge-mark) {
+	display: none !important;
+}
+
+#arena > .dialog .card.button.plus-skill-card > .top-name {
+	display: block !important;
+	left: 0 !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: 0 !important;
+	width: auto !important;
+	height: 38px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	transform: none !important;
+	writing-mode: horizontal-tb;
+	background: linear-gradient(180deg, transparent, rgba(24, 12, 5, 0.9) 42%);
+	font-family: var(--plus-main) !important;
+	font-size: 21px !important;
+	line-height: 42px !important;
+	letter-spacing: 2px;
+	text-indent: 2px;
+	text-align: center;
+	white-space: nowrap;
+	color: #ffe9b8 !important;
+	text-shadow: 0 1px 3px #000;
+	opacity: 1 !important;
+}
+
+/* ---------------- 本体按行列排的弹窗（addNewRow） ---------------- */
+
+#window #arena > .dialog.plus-fit-rows {
+	width: min(var(--plus-room-w, 760px), 760px) !important;
+}
+
+#window #arena > .dialog.plus-fit-rows .row-container {
+	margin: 6px auto !important;
+}
+
+/* 标题行：与别的弹窗同一条朱红标题带。字多时折成两行 */
+#window #arena > .dialog.plus-fit-rows .row-container.plus-row-title {
+	width: 100% !important;
+	height: auto !important;
+	min-height: 26px !important;
+	margin: 0 auto 8px !important;
+}
+
+#window #arena > .dialog.plus-fit-rows .row-container.plus-row-title > .item-container {
+	left: 0 !important;
+	width: 100% !important;
+	max-width: none !important;
+	height: auto !important;
+	min-height: 26px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	box-sizing: border-box;
+	background:
+		linear-gradient(90deg, transparent, rgba(236, 196, 120, 0.7) 22%, rgba(236, 196, 120, 0.7) 78%, transparent) center bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(110, 34, 18, 0.55) 25%, rgba(140, 46, 24, 0.7) 50%, rgba(110, 34, 18, 0.55) 75%, transparent);
+}
+
+#window #arena > .dialog.plus-fit-rows .row-container.plus-row-title .caption {
+	left: 0 !important;
+	top: 0 !important;
+	width: 100% !important;
+	height: auto !important;
+	min-height: 26px !important;
+	padding: 0 !important;
+	font-family: var(--plus-main);
+	font-size: 19px;
+	line-height: 24px;
+	letter-spacing: 1px;
+	white-space: normal;
+	text-wrap: balance;
+	color: #ffe49c;
+}
+
+/* 分牌（chooseToMove_new，【孤熠】【拓域】）：名称是一块古铜小牌，能放牌的格子画出边框 */
+#window #arena > .dialog.plus-rows-move .item-container.plus-row-name {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.45);
+	border-radius: 4px;
+	background: linear-gradient(90deg, rgba(120, 78, 40, 0.75), rgba(74, 44, 22, 0.75));
+}
+
+#window #arena > .dialog.plus-rows-move .item-container.plus-row-name .caption {
+	position: static !important;
+	width: auto !important;
+	height: auto !important;
+	margin: 0 !important;
+	padding: 4px 6px !important;
+	font-family: var(--plus-main);
+	font-size: 17px;
+	line-height: 1.35;
+	letter-spacing: 1px;
+	text-align: center;
+	white-space: normal;
+	color: #ffe6b8;
+}
+
+#window #arena > .dialog.plus-rows-move .item-container.plus-row-name .caption .text {
+	position: static;
+	display: block;
+	width: auto;
+	margin: 2px 0 0;
+	padding: 0;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 1.3;
+	color: #cdb07c;
+}
+
+#window #arena > .dialog.plus-rows-move .item-container.plus-row-box {
+	align-items: center;
+	min-height: 124px !important;
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.34);
+	border-radius: 5px;
+	background: rgba(12, 7, 3, 0.34);
+	box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* 牌的间距只由 --ml 一处定（dialogs.js 的 packRow） */
+#window #arena > .dialog.plus-fit-rows .item-container > .item.card {
+	margin-right: 0 !important;
+}
+
+#window #arena > .dialog.plus-fit-rows .item-container > .item.card:first-of-type {
+	margin-left: 0 !important;
+}
+
+/* 叠着的牌，指着哪张就看全哪张 */
+#window #arena > .dialog.plus-fit-rows .item-container > .item.card:hover {
+	z-index: 3;
+}
+
+/* 一种花色 / 颜色的牌合在一个框里，整框点选 */
+#window #arena > .dialog.plus-fit-rows .item-container.selectable,
+#window #arena > .dialog.plus-fit-rows .item-container.selected,
+#window #arena > .dialog.plus-fit-rows .item-container.plus-switchable {
+	cursor: pointer;
+}
+
+#window #arena > .dialog.plus-fit-rows .item-container[style*="border"] {
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.5) !important;
+	border-radius: 5px;
+	background: rgba(12, 7, 3, 0.34);
+	transition:
+		border-color 0.12s,
+		box-shadow 0.12s,
+		opacity 0.12s;
+}
+
+/* 写着“红色牌 7 张”的封条压在牌的下半截：指着的牌提到前面时也不能盖住它，也不挡着看牌的说明 */
+#window #arena > .dialog.plus-fit-rows .item-container[style*="border"] > div:last-child:not(.card):not(.button) {
+	z-index: 4 !important;
+	pointer-events: none;
+	background: linear-gradient(180deg, transparent, rgba(28, 15, 7, 0.88) 40%) !important;
+	font-family: var(--plus-serif, serif);
+	letter-spacing: 1px;
+	color: #ffe9b8;
+}
+
+/* 本体把“红色”“♥”写成纯红，压在深色封条上看不清 */
+#window #arena > .dialog.plus-fit-rows .item-container[style*="border"] > div:last-child > span[style*="red"] {
+	color: #ff8069 !important;
+}
+
+#window #arena > .dialog.plus-fit-rows .item-container.selectable:not(.selected):hover {
+	border-color: #f2cf7c !important;
+	box-shadow: 0 0 14px rgba(255, 196, 90, 0.4);
+}
+
+#window #arena > .dialog.plus-fit-rows .item-container.selected {
+	border-color: #ffe08a !important;
+	box-shadow:
+		0 0 0 1px #ffe08a,
+		0 0 18px rgba(255, 200, 80, 0.7) !important;
+}
+
+#window #arena.selecting > .dialog.plus-fit-rows.plus-picking .item-container[style*="border"]:not(.selectable):not(.selected):not(.plus-switchable) {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+/* ---------------- 【裂穹】选部位：左边人形、右边逐行写明（bodyMap.js） ---------------- */
+
+/* 压得矮一些，后面的上排武将能露出名字和脸 */
+#window #arena > .dialog.plus-fit-body {
+	aspect-ratio: auto;
+	padding: 7px 0 6px !important;
+	transform: none !important;
+}
+
+#window #arena > .dialog.plus-fit-body .content > .caption:first-child {
+	margin-bottom: 4px !important;
+}
+
+#arena > .dialog .plus-body-map {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 20px;
+	width: auto;
+	height: auto;
+}
+
+/* 人形图的部位坐标按 4:7 的画框算 */
+#arena > .dialog .plus-figure {
+	position: relative;
+	flex: none;
+	height: 252px;
+	aspect-ratio: 4 / 7;
+	background-position: center;
+	background-size: contain;
+	background-repeat: no-repeat;
+}
+
+#arena > .dialog .plus-figure > .position {
+	position: absolute;
+	width: 27px;
+	height: 27px;
+	translate: -50% -50%;
+	box-sizing: border-box;
+	border: 2px solid #f0cd86;
+	border-radius: 50%;
+	background: radial-gradient(circle, #6d3c17, #42210b 72%);
+	box-shadow:
+		0 0 0 3px rgba(255, 206, 110, 0.2),
+		0 0 10px rgba(255, 184, 70, 0.5);
+	cursor: pointer;
+	transition:
+		scale 0.12s,
+		box-shadow 0.12s;
+}
+
+/* 圆圈小，点得到的范围比看到的大一圈 */
+#arena > .dialog .plus-figure > .position::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	border-radius: 50%;
+}
+
+#arena > .dialog .plus-figure > .position::before {
+	content: attr(data-plus-no);
+	position: absolute;
+	inset: 0;
+	font-family: var(--plus-main);
+	font-size: 15px;
+	line-height: 23px;
+	text-align: center;
+	color: #ffe9b8;
+	text-shadow: 0 1px 2px #000;
+}
+
+#arena > .dialog .plus-figure > .position.plus-lit {
+	z-index: 1;
+	scale: 1.2;
+	box-shadow:
+		0 0 0 4px rgba(255, 214, 128, 0.42),
+		0 0 16px rgba(255, 200, 90, 0.9);
+}
+
+#arena > .dialog .plus-figure > .position.selected_cp {
+	z-index: 1;
+	border-color: #fff6d8;
+	background: linear-gradient(180deg, #fae5ae, #d29a3a);
+	box-shadow:
+		0 0 0 4px rgba(255, 224, 138, 0.5),
+		0 0 18px rgba(255, 206, 96, 1);
+}
+
+#arena > .dialog .plus-figure > .position.selected_cp::before {
+	color: #421a04;
+	text-shadow: 0 1px 0 rgba(255, 250, 228, 0.7);
+}
+
+#arena > .dialog .plus-body-list {
+	position: relative;
+	flex: none;
+	width: min(550px, calc(var(--plus-room-w, 760px) - 210px));
+	height: auto;
+}
+
+#window #arena > .dialog .plus-body-list > .plus-option {
+	min-height: 38px;
+	margin: 6px 0 !important;
+	padding: 7px 14px 7px 46px !important;
+	font-size: 16px !important;
+	cursor: pointer;
+}
+
+#window #arena > .dialog .plus-body-list > .plus-option.plus-lit:not(.selected) {
+	border-color: #f2cf7c !important;
+	box-shadow:
+		0 0 0 1px rgba(242, 207, 124, 0.5),
+		0 0 14px rgba(255, 196, 90, 0.35) !important;
+}
+
+#arena > .dialog .plus-body-list b {
+	margin-right: 10px;
+	font-size: 17px;
+	font-weight: normal;
+	color: #ffe298;
+}
+
+/* ---------------- 说明栏（infoBar.js）：几条说明叠在同一格里，栏高按最长的一条留 ---------------- */
+
+#arena > .dialog .plus-info {
+	position: relative;
+	display: grid;
+	flex: none;
+	width: 0;
+	min-width: 100%;
+	height: auto;
+	margin-top: 4px;
+	padding: 7px 24px 2px;
+	box-sizing: border-box;
+	background: linear-gradient(90deg, transparent, rgba(214, 172, 96, 0.4) 20%, rgba(214, 172, 96, 0.4) 80%, transparent) top / 100% 1px no-repeat;
+	transition: none;
+}
+
+#arena > .dialog.plus-zone-dialog .plus-info {
+	margin-top: 8px;
+	padding: 7px 0 0;
+}
+
+/* 牌最多写三行；弹窗放不下时脚本会把行数再减少（--plus-info-lines） */
+#arena > .dialog .plus-info > .plus-info-item {
+	position: relative;
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--plus-info-lines, 3);
+	grid-area: 1 / 1;
+	align-self: center;
+	justify-self: center;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	font-family: var(--plus-main);
+	font-size: 15px;
+	line-height: 21px;
+	letter-spacing: 0.5px;
+	text-align: left;
+	text-wrap: pretty;
+	color: #efe0c0;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	visibility: hidden;
+	transition: none;
+}
+
+#arena > .dialog .plus-info > .plus-info-item.on {
+	visibility: visible;
+}
+
+#arena > .dialog .plus-info > .plus-info-idle {
+	font-size: 14px;
+	text-wrap: balance;
+	color: #bfa679;
+}
+
+#arena > .dialog .plus-info b {
+	margin-right: 10px;
+	font-size: 16px;
+	font-weight: normal;
+	color: #ffe298;
+}
+
+#arena > .dialog .plus-info i {
+	margin-right: 10px;
+	font-size: 13px;
+	font-style: normal;
+	color: #c7a976;
+}
+
+/* 本体的说明里还套着几层 div，在这里都排成连着的一段 */
+#arena > .dialog .plus-info span :is(div, span) {
+	position: static;
+	display: inline;
+	margin: 0;
+	padding: 0;
+	font-size: inherit;
+	line-height: inherit;
+	text-align: inherit;
+	transition: none;
+}
+
+#arena > .dialog .plus-info span .skill {
+	margin-right: 4px;
+	font-family: inherit;
+	color: #ffd98a;
+}
+
+/* 武将的技能可能很长，最多写六行 */
+#arena > .dialog .plus-info > .plus-info-long {
+	font-size: 14px;
+	line-height: 19px;
+	-webkit-line-clamp: var(--plus-info-lines, 6);
+}
+
+/* 写不下的，末尾盖上一句“右键看全文” */
+#arena > .dialog .plus-info > .plus-info-item.plus-more::after {
+	content: attr(data-more);
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	padding-left: 36px;
+	font-size: 13px;
+	line-height: inherit;
+	color: #e3b766;
+	background: linear-gradient(90deg, transparent, #2c1e15 28px);
+}
+
+/* 五谷的牌摊着时本体又问了别的话（controls.js 的 stepBack）：收起说明栏；问话是一块大弹窗时先隐去 */
+#arena > .dialog.plus-behind > .plus-info {
+	display: none;
+}
+
+#window #arena > .dialog.plus-covered {
+	opacity: 0 !important;
+	pointer-events: none;
+}
+
+#window #arena > .dialog .content > .plus-hint-raw {
+	display: none !important;
+}
+
+/* ---------------- 点了不能选的选项：左右轻晃一下（动画在 plus-hand.css） ---------------- */
+
+#arena > .dialog .plus-hand-refuse {
+	animation: plus-hand-refuse 0.3s ease-in-out;
+}

@@ -16,7 +16,9 @@
 
 @font-face {
 	font-family: "PlusBeiWei";
-	src: url("plus-fonts/FZBeiWeiKai.woff2") format("woff2"), url("plus-fonts/FZBeiWeiKai.ttf") format("truetype");
+	src:
+		url("plus-fonts/FZBeiWeiKai.woff2") format("woff2"),
+		url("plus-fonts/FZBeiWeiKai.ttf") format("truetype");
 	font-weight: 100 900;
 	font-display: swap;
 }
@@ -73,9 +75,10 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-ti
 	right: auto !important;
 	bottom: var(--plus-bar-bottom) !important;
 	width: max-content;
-	max-width: 68%;
+	max-width: calc(100% - 60px);
 	height: 30px !important;
 	padding: 0 40px;
+	box-sizing: border-box;
 	line-height: 30px !important;
 	font-family: var(--plus-serif) !important;
 	font-size: 18px !important;
@@ -144,7 +147,8 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.
 		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) top / 100% 1px no-repeat,
 		linear-gradient(90deg, transparent, var(--plus-bar-line) 18%, var(--plus-bar-line) 82%, transparent) bottom / 100% 1px no-repeat,
 		linear-gradient(90deg, transparent 0, var(--plus-bar-fill) 36px, var(--plus-bar-fill) calc(100% - 36px), transparent 100%);
-	animation: plus-fade-in 0.2s ease-out;
+	/* 晚一点再淡入：手牌提示条要过一两帧才写好，它一出现这里就让位，不能先露个影子 */
+	animation: plus-fade-in 0.2s ease-out 0.06s backwards;
 }
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption {
@@ -164,6 +168,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.
 /* 有手牌提示时它已经说清楚了，本体提示框让位，避免两行重复 */
 body.dui-plus-theme[data-style="on"] #arena.decadeUI.plus-tip-on:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) {
 	opacity: 0 !important;
+	transition: none !important;
 	pointer-events: none;
 }
 
@@ -190,6 +195,11 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > #jinduti
 	transition: none;
 }
 
+/* 只有真的轮到自己选择时才显示（自己用牌后的动画停顿不算） */
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown:not(.plus-asked) {
+	visibility: hidden;
+}
+
 body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="1"] {
 	--plus-cd-w: 620px;
 	--plus-cd-k: 0.68;
@@ -211,11 +221,11 @@ body.dui-plus-theme #arena > #jindutiaopl.plus-countdown[data-plus-style="4"] {
 }
 
 body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > img,
-body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div ~ div {
+body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div:not(:first-child) {
 	display: none !important;
 }
 
-/* 进度本身：宽度和变红仍由十周年UI 按原逻辑写行内样式，这里只加一层高光 */
+/* 进度本身：由 theme.js 播放一段匀速左移动画（合成线程），不再逐格改宽度；这里只加一层高光 */
 body.dui-plus-theme #arena > #jindutiaopl.plus-countdown > div:first-child {
 	position: absolute !important;
 	left: 0 !important;

@@ -20,6 +20,16 @@
 	opacity: 1 !important;
 }
 
+/*
+ * 向导讲到菜单的那几步，说明按钮留在牌桌里，而牌桌此时半透明、又排在全屏菜单后面：
+ * 按钮看不见，别处又点不动，像卡死一样。这时牌桌里只剩这条按钮，把牌桌提到菜单前面即可。
+ */
+#window > #arena.only_dialog.menupaused:has(> #dui-controls.noclick_click_important) {
+	z-index: 90;
+	opacity: 1 !important;
+	filter: none !important;
+}
+
 /* ===================== 帧率显示 ===================== */
 
 .dui-plus-fps {

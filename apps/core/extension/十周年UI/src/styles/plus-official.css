@@ -67,11 +67,15 @@ body.dui-plus-theme .popupContainer.deckMonitor *,
 /* 大厅或牌局内点击「系统设置」：固定 z-index: 85，禁止继承全局 div { transition: all 0.5s } 动画 z-index */
 body #window > .menu-container {
 	z-index: 85 !important;
-	transition: opacity 0.16s ease, background-color 0.16s ease !important;
+	transition:
+		opacity 0.16s ease,
+		background-color 0.16s ease !important;
 }
 
 body #window > .menu-container > .menu.main {
-	transition: transform 0.16s ease, opacity 0.16s ease !important;
+	transition:
+		transform 0.16s ease,
+		opacity 0.16s ease !important;
 }
 
 body.plus-lobby-menu-open > .plus-lobby-overlay {
@@ -83,7 +87,9 @@ body.plus-lobby-menu-open #window > .menu-container:not(.hidden) {
 	pointer-events: auto !important;
 }
 
-body.plus-lobby-menu-open #window > .popup-container {
+/* 菜单里的下拉选项（游戏速度、体力条样式……）放在另一个弹层里，菜单提到 85 以后它也要跟着提，否则被菜单盖住、点不到 */
+body.plus-lobby-menu-open #window > .popup-container,
+body #window > .menu-container:not(.hidden) ~ .popup-container {
 	z-index: 90 !important;
 	transition: none !important;
 }
@@ -109,7 +115,10 @@ body.plus-lobby-menu-open #window > .popup-container {
 	box-shadow:
 		inset 0 1px 0 rgba(255, 226, 198, 0.3),
 		0 2px 8px rgba(0, 0, 0, 0.48) !important;
-	transition: background 0.14s, border-color 0.14s, scale 0.06s !important;
+	transition:
+		background 0.14s,
+		border-color 0.14s,
+		scale 0.06s !important;
 }
 
 .menu-container > .menu.main > .plus-menu-close:hover {
@@ -136,9 +145,7 @@ body.plus-lobby-menu-open #window > .popup-container {
 /* ===================== 1. 现代官方主大厅（对照一将成名实机 01_lobby_modern.png） ===================== */
 
 .plus-lobby.plus-lobby-official .plus-lobby-vignette {
-	background:
-		linear-gradient(180deg, rgba(14, 9, 6, 0.62) 0%, rgba(14, 9, 6, 0.1) 16%, rgba(14, 9, 6, 0.04) 58%, rgba(12, 7, 4, 0.88) 100%),
-		radial-gradient(ellipse 62% 72% at 50% 42%, rgba(255, 220, 152, 0.08) 0%, transparent 52%, rgba(12, 7, 4, 0.68) 100%);
+	background: linear-gradient(180deg, rgba(14, 9, 6, 0.62) 0%, rgba(14, 9, 6, 0.1) 16%, rgba(14, 9, 6, 0.04) 58%, rgba(12, 7, 4, 0.88) 100%), radial-gradient(ellipse 62% 72% at 50% 42%, rgba(255, 220, 152, 0.08) 0%, transparent 52%, rgba(12, 7, 4, 0.68) 100%);
 }
 
 /* 顶部 52px 极细半透黑金状态条 */
@@ -238,7 +245,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	text-align: center;
 	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
 	box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
-	transition: scale 0.14s, box-shadow 0.14s;
+	transition:
+		scale 0.14s,
+		box-shadow 0.14s;
 }
 
 .plus-series-medal:hover {
@@ -420,7 +429,10 @@ body.plus-lobby-menu-open #window > .popup-container {
 	font-size: 15px;
 	letter-spacing: 1px;
 	cursor: pointer;
-	transition: background 0.15s, border-color 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		border-color 0.15s,
+		color 0.15s;
 }
 
 .plus-hero-switch:hover {
@@ -440,9 +452,7 @@ body.plus-lobby-menu-open #window > .popup-container {
 	line-height: 1.65;
 	color: #fbf0d6 !important;
 	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88);
-	background:
-		linear-gradient(180deg, rgba(255, 232, 184, 0.07), transparent 30%),
-		linear-gradient(180deg, rgba(44, 29, 19, 0.94), rgba(22, 14, 9, 0.96)) !important;
+	background: linear-gradient(180deg, rgba(255, 232, 184, 0.07), transparent 30%), linear-gradient(180deg, rgba(44, 29, 19, 0.94), rgba(22, 14, 9, 0.96)) !important;
 	border: 1px solid rgba(224, 188, 124, 0.72) !important;
 	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.58) !important;
 }
@@ -502,7 +512,10 @@ body.plus-lobby-menu-open #window > .popup-container {
 	font-size: 15.5px;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background 0.15s, border-color 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		border-color 0.15s,
+		color 0.15s;
 }
 
 .plus-rchip em {
@@ -561,7 +574,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 		0 3px 12px rgba(0, 0, 0, 0.48);
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background 0.15s, scale 0.08s;
+	transition:
+		background 0.15s,
+		scale 0.08s;
 }
 
 .plus-ribbon-go:hover {
@@ -599,7 +614,10 @@ body.plus-lobby-menu-open #window > .popup-container {
 	background: transparent;
 	color: #f8e9c8;
 	cursor: pointer;
-	transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+	transition:
+		transform 0.18s ease,
+		background 0.18s ease,
+		color 0.18s ease;
 }
 
 .plus-ribbon-tab:hover:not(.on) {
@@ -640,9 +658,7 @@ body.plus-lobby-menu-open #window > .popup-container {
 	inset: 2.5px;
 	z-index: -1;
 	clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
-	background:
-		linear-gradient(180deg, rgba(255, 252, 236, 0.55) 0%, transparent 45%),
-		linear-gradient(180deg, #f8e8b8 0%, #e8bf6a 52%, #cf953a 100%);
+	background: linear-gradient(180deg, rgba(255, 252, 236, 0.55) 0%, transparent 45%), linear-gradient(180deg, #f8e8b8 0%, #e8bf6a 52%, #cf953a 100%);
 }
 
 .plus-ribbon-tab.on .plus-ribbon-title {
@@ -686,7 +702,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	padding: 0 16px;
 	color: #ead8b6;
 	cursor: pointer;
-	transition: background 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		color 0.15s;
 }
 
 .plus-lobby.plus-lobby-official .plus-nav-btn + .plus-nav-btn::before {
@@ -713,7 +731,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	width: 22px;
 	height: 22px;
 	color: #e8c376;
-	transition: color 0.15s, scale 0.15s;
+	transition:
+		color 0.15s,
+		scale 0.15s;
 }
 
 .plus-lobby.plus-lobby-official .plus-nav-btn:hover .plus-nav-glyph {
@@ -732,11 +752,7 @@ body.plus-lobby-menu-open #window > .popup-container {
 	inset: 0 !important;
 	border-radius: 0 !important;
 	box-shadow: none !important;
-	background:
-		radial-gradient(ellipse 74% 58% at 62% 55%, rgba(255, 246, 224, 0.34), transparent 68%),
-		radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(44, 26, 12, 0.42) 100%),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%235a3b1e' stroke-opacity='0.06' stroke-width='1.2'%3E%3Ccircle cx='120' cy='120' r='96'/%3E%3Ccircle cx='120' cy='120' r='68' stroke-dasharray='6 6'/%3E%3Cpath d='M0 120 Q60 92 120 120 T240 120M0 40 Q60 12 120 40 T240 40M0 200 Q60 172 120 200 T240 200'/%3E%3C/g%3E%3C/svg%3E"),
-		linear-gradient(180deg, #8a6a4b 0%, #ad8e6c 34%, #cfb998 74%, #e2d3bc 100%) !important;
+	background: radial-gradient(ellipse 74% 58% at 62% 55%, rgba(255, 246, 224, 0.34), transparent 68%), radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(44, 26, 12, 0.42) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%235a3b1e' stroke-opacity='0.06' stroke-width='1.2'%3E%3Ccircle cx='120' cy='120' r='96'/%3E%3Ccircle cx='120' cy='120' r='68' stroke-dasharray='6 6'/%3E%3Cpath d='M0 120 Q60 92 120 120 T240 120M0 40 Q60 12 120 40 T240 40M0 200 Q60 172 120 200 T240 200'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #8a6a4b 0%, #ad8e6c 34%, #cfb998 74%, #e2d3bc 100%) !important;
 	color: #3d2412 !important;
 }
 
@@ -768,7 +784,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
 	box-shadow: inset 0 -2px 0 rgba(232, 194, 122, 0.72);
 	cursor: pointer;
-	transition: background 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		color 0.15s;
 }
 
 .plus-panel-back:hover {
@@ -818,7 +836,10 @@ body.plus-lobby-menu-open #window > .popup-container {
 	line-height: 1 !important;
 	cursor: pointer !important;
 	z-index: 20;
-	transition: background 0.14s, border-color 0.14s, scale 0.06s;
+	transition:
+		background 0.14s,
+		border-color 0.14s,
+		scale 0.06s;
 }
 
 .plus-panel-close:hover {
@@ -1020,7 +1041,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	box-shadow:
 		0 0 0 1.5px rgba(214, 178, 114, 0.72),
 		0 6px 16px rgba(34, 18, 6, 0.38) !important;
-	transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+	transition:
+		transform 0.16s ease,
+		box-shadow 0.16s ease !important;
 }
 
 .plus-panel-codex .plus-card:hover {
@@ -1295,7 +1318,11 @@ body.plus-lobby-menu-open #window > .popup-container {
 		inset 0 1px 0 rgba(255, 236, 198, 0.22),
 		0 4px 12px rgba(0, 0, 0, 0.36) !important;
 	cursor: pointer;
-	transition: background 0.14s, border-color 0.14s, color 0.14s, scale 0.06s !important;
+	transition:
+		background 0.14s,
+		border-color 0.14s,
+		color 0.14s,
+		scale 0.06s !important;
 }
 
 .plus-plaque::before,
@@ -1478,7 +1505,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	text-align: left;
 	font-size: 16px;
 	cursor: pointer;
-	transition: background 0.14s, border-color 0.14s;
+	transition:
+		background 0.14s,
+		border-color 0.14s;
 }
 
 .plus-dp-voice-row:hover {
@@ -1547,7 +1576,9 @@ body.plus-lobby-menu-open #window > .popup-container {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	transition: background 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		color 0.15s;
 }
 
 .plus-dp-bookmark:hover {
@@ -1879,7 +1910,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-ti
 body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .hand-tip.plus-tip-filled span {
 	height: 34px !important;
 	line-height: 34px !important;
-	font-size: 20px !important;
+	font-size: var(--plus-tip-size, 20px) !important; /* 字多时由 theme.js 缩小 */
 }
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption {
@@ -1899,9 +1930,7 @@ body.dui-plus-hud .lbtn-card-pile {
 body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-choose-dialog,
 body.dui-plus-choose #arena.decadeUI > .dialog.plus-group-dialog.plus-group-dialog {
 	--plus-choose-lift: 34px;
-	background:
-		radial-gradient(ellipse 80% 55% at 50% 10%, rgba(255, 232, 184, 0.08), transparent 65%),
-		linear-gradient(180deg, rgba(58, 42, 28, 0.96) 0%, rgba(42, 30, 20, 0.97) 100%) !important;
+	background: radial-gradient(ellipse 80% 55% at 50% 10%, rgba(255, 232, 184, 0.08), transparent 65%), linear-gradient(180deg, rgba(58, 42, 28, 0.96) 0%, rgba(42, 30, 20, 0.97) 100%) !important;
 	border: 1.5px solid rgba(226, 190, 124, 0.72) !important;
 	border-radius: 8px !important;
 	box-shadow:
@@ -2047,16 +2076,12 @@ body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm
 	inset: 2px;
 	z-index: -1;
 	clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
-	background-image:
-		linear-gradient(180deg, rgba(255, 248, 228, 0.52) 0, rgba(255, 248, 228, 0) 45%),
-		linear-gradient(180deg, #f2cf9e 0%, #dfa670 50%, #d1905e 51%, #e5af7d 100%);
+	background-image: linear-gradient(180deg, rgba(255, 248, 228, 0.52) 0, rgba(255, 248, 228, 0) 45%), linear-gradient(180deg, #f2cf9e 0%, #dfa670 50%, #d1905e 51%, #e5af7d 100%);
 }
 
 body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div:hover::before,
 body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control:not(.primary):hover::before {
-	background-image:
-		linear-gradient(180deg, rgba(255, 252, 238, 0.68) 0, rgba(255, 252, 238, 0) 50%),
-		linear-gradient(180deg, #f8d9ac 0%, #e9b47f 50%, #dc9d6a 51%, #eebc8b 100%);
+	background-image: linear-gradient(180deg, rgba(255, 252, 238, 0.68) 0, rgba(255, 252, 238, 0) 50%), linear-gradient(180deg, #f8d9ac 0%, #e9b47f 50%, #dc9d6a 51%, #eebc8b 100%);
 }
 
 body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls > .control:not(.plus-bid):not(.lbtn-confirm) > div:active,
@@ -2079,9 +2104,7 @@ body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm
 
 body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary:not(.disabled) {
 	border-color: #f6d88c !important;
-	background-image:
-		linear-gradient(180deg, rgba(255, 228, 152, 0.28), transparent 46%),
-		linear-gradient(180deg, #b5381f, #72180a 58%, #480c04) !important;
+	background-image: linear-gradient(180deg, rgba(255, 228, 152, 0.28), transparent 46%), linear-gradient(180deg, #b5381f, #72180a 58%, #480c04) !important;
 }
 
 body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary > span::after {
@@ -2102,7 +2125,10 @@ body.dui-plus-choose #arena.decadeUI > .dialog .tdnode {
 	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
 	box-shadow: inset 0 1px 0 rgba(255, 236, 198, 0.14) !important;
 	cursor: pointer;
-	transition: background 0.14s, border-color 0.14s, color 0.14s !important;
+	transition:
+		background 0.14s,
+		border-color 0.14s,
+		color 0.14s !important;
 }
 
 body.dui-plus-choose #arena.decadeUI > .dialog .tdnode:hover {
@@ -2135,9 +2161,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
 /* 7.1 技能按钮悬停提示框（通透暗金、紧凑行距） */
 body.dui-plus-theme #arena > .skill-button-tooltip,
 body.dui-plus-theme .skill-button-tooltip {
-	background:
-		linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 26%),
-		linear-gradient(180deg, rgba(46, 32, 20, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 26%), linear-gradient(180deg, rgba(46, 32, 20, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
 	color: #f8eed8 !important;
 	border: 1px solid rgba(224, 190, 128, 0.62) !important;
 	border-radius: 6px !important;
@@ -2199,8 +2223,10 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control {
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control {
 	right: 180px !important;
+	transition: none !important;
 	left: auto !important;
-	bottom: 148px !important;
+	/* 紧接在自己的技能列上面，--plus-own-skills 由 skillDress.js 按实际高度写入 */
+	bottom: calc(52px + var(--plus-own-skills, 96px)) !important;
 	width: 132px !important;
 	max-width: 132px !important;
 }
@@ -2218,7 +2244,8 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou {
 body.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > .gskill-control {
 	left: 170px !important;
 	right: auto !important;
-	bottom: 148px !important;
+	/* 紧接在自己的技能列上面，--plus-own-skills 由 skillDress.js 按实际高度写入 */
+	bottom: calc(52px + var(--plus-own-skills, 96px)) !important;
 	width: 122px !important;
 	max-width: 122px !important;
 }
@@ -2282,7 +2309,11 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .trigge
 	filter: none !important;
 	-webkit-filter: none !important;
 	cursor: pointer !important;
-	transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, scale 0.06s !important;
+	transition:
+		background 0.14s,
+		border-color 0.14s,
+		box-shadow 0.14s,
+		scale 0.06s !important;
 }
 
 /* 压过上游 ui/styles/skill/window/shizhounian.css 的 flex: 0 0 104px !important，确保单数末项整行整齐撑满容器 */
@@ -2295,9 +2326,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .trigger
 }
 
 /* 可发动主动技：暖鎏金亮态 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem:is(.usable, [data-plus-ready]) {
 	border-color: #ecc674 !important;
 	background-image: linear-gradient(180deg, #be8834 0%, #805418 100%) !important;
 	color: #fff8e2 !important;
@@ -2308,9 +2339,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 }
 
 /* 限定技可发动：朱漆金边 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji:is(.usable, [data-plus-ready]) {
 	border-color: #f6c076 !important;
 	background-image: linear-gradient(180deg, #ba3c24 0%, #781c0e 100%) !important;
 	color: #fff3d6 !important;
@@ -2321,28 +2352,28 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 }
 
 /* 转换技可发动：青金渐变 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]) {
 	border-color: #a2dcc6 !important;
 	background-image: linear-gradient(180deg, #2e806a 0%, #185042 100%) !important;
 	color: #ebfff7 !important;
 }
 
 /* 技能按钮选中激活态：显式匹配 .usable.select 确保压过 .usable（修复 P1-2 选中不可见） */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable.select {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable:is(.select, [data-plus-on]) {
 	border-color: #fff4c2 !important;
 	background-image: linear-gradient(180deg, #fae094 0%, #d49630 100%) !important;
 	color: #3d1804 !important;
@@ -2353,9 +2384,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 		0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable:hover,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable:hover,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > :is(.usable, [data-plus-ready]):hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > :is(.usable, [data-plus-ready]):hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > :is(.usable, [data-plus-ready]):hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .skillitem:hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .xiandingji:hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .zhuanhuanji:hover {
@@ -2428,9 +2459,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .handcardNumber1 > .cardN
 /* 7.5 右键/点击卡牌弹出的原生详情窗（通透暖栗底 + 紧凑行距，严格排除 .menu） */
 body.dui-plus-theme #nodeintro,
 body.dui-plus-theme #window > .dialog.popped:not(.menu) {
-	background:
-		linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 20%),
-		linear-gradient(180deg, rgba(48, 33, 21, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 20%), linear-gradient(180deg, rgba(48, 33, 21, 0.78) 0%, rgba(24, 15, 9, 0.82) 100%) !important;
 	border: 1px solid rgba(220, 186, 126, 0.64) !important;
 	border-radius: 6px !important;
 	box-shadow:
@@ -2513,9 +2542,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI.selecting > .player.selecte
 /* 7.8 局内多行换牌/观星/五谷/拆顺弹窗：暖栗金边卷轴 + 防裁切滚动 */
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog):not(.nobutton) {
 	background-image: none !important;
-	background:
-		linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 22%),
-		linear-gradient(180deg, rgba(60, 42, 27, 0.96) 0%, rgba(36, 24, 15, 0.98) 100%) !important;
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.06) 0%, transparent 22%), linear-gradient(180deg, rgba(60, 42, 27, 0.96) 0%, rgba(36, 24, 15, 0.98) 100%) !important;
 	border: 1px solid rgba(220, 186, 126, 0.72) !important;
 	border-radius: 8px !important;
 	box-shadow:

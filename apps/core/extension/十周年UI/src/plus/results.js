@@ -13,6 +13,7 @@ import { playSound } from "./audio.js";
 import { backToLobby, playAgain } from "./lobby/host.js";
 import { plusOn } from "./keys.js";
 import { getKillCount } from "./fx/hooks.js";
+import { hidePreview } from "./hand/preview.js";
 
 const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", guozhan: "国战", single: "单挑", brawl: "乱斗", boss: "挑战" };
 
@@ -28,7 +29,19 @@ function sumStat(player, key) {
 	}, 0);
 }
 
-function playerRows() {
+/** 谁赢了：用本体给联机结算准备的判定；没有这个判定、或与本局结果对不上时，一律不分胜负 */
+function markWinners(rows, resultbool) {
+	let known = false;
+	try {
+		for (const row of rows) row.won = game.checkOnlineResult?.(row.player) === true;
+		known = rows.some(row => row.player === game.me && row.won === (resultbool === true)) && rows.some(row => row.won);
+	} catch {
+		known = false;
+	}
+	if (!known) for (const row of rows) row.won = false;
+}
+
+function playerRows(resultbool) {
 	const players = [...game.players, ...game.dead].filter(p => p?.name);
 	const rows = players.map(player => {
 		const damage = sumStat(player, "damage");
@@ -38,9 +51,11 @@ function playerRows() {
 		const score = damage * 3 + kill * 5 + cards * 0.5 + (player.isAlive?.() ? 2 : 0) - damaged;
 		return { player, damage, damaged, kill, cards, score, name: player.name1 || player.name };
 	});
-	const best = rows.reduce((a, b) => (b.score > (a?.score ?? -Infinity) ? b : a), null);
-	if (best) best.mvp = true;
-	return rows.sort((a, b) => b.score - a.score);
+	markWinners(rows, resultbool);
+	rows.sort((a, b) => b.won - a.won || b.score - a.score);
+	// 胜方排在前面，表现最好的那位就是 MVP；平局时全场一起比
+	if (rows.length) rows[0].mvp = true;
+	return rows;
 }
 
 const identityName = player => {
@@ -145,6 +160,9 @@ function rewardBlock(result) {
 	return h("div.plus-res-reward.rank", { style: { "--rank-color": result.after.rank.color } }, [h("div.plus-res-reward-title", { text: "官阶" }), h("div.plus-rec-seal", { text: result.after.rank.name }), h("div.plus-res-delta", { text: promoted ? `晋升「${result.after.rank.name}」！` : result.after.rank.next ? `距「${result.after.rank.next.name}」还差 ${result.after.rank.next.wins - result.after.wins} 胜` : "已至最高官阶" })]);
 }
 
+/** 大屏出现前，本体的战报表格和「重新开始 / 确定 / 取消」会先闪一下：对局一结束就收起，点「查看原始战报」再放出来 */
+const coverTable = on => document.body.classList.toggle("plus-over", on);
+
 function showScreen(resultbool, rows, result) {
 	const state = resultbool === true ? "win" : resultbool === false ? "lose" : "tie";
 	const seal = { win: "大获全胜", lose: "败走麦城", tie: "握手言和" }[state];
@@ -185,6 +203,7 @@ function showScreen(resultbool, rows, result) {
 					onclick: () => {
 						screen.classList.add("hidden-away");
 						reopen.hidden = false;
+						coverTable(false);
 					},
 				}),
 			]),
@@ -196,6 +215,7 @@ function showScreen(resultbool, rows, result) {
 		onclick: () => {
 			screen.classList.remove("hidden-away");
 			reopen.hidden = true;
+			coverTable(true);
 		},
 	});
 	document.body.append(screen, reopen);
@@ -208,17 +228,20 @@ function onOver(resultbool) {
 	let rows;
 	let result;
 	try {
-		rows = playerRows();
+		rows = playerRows(resultbool);
 		result = record(resultbool, rows);
 	} catch (e) {
 		console.error("[十周年UI·体验增强] 战绩记录失败：", e);
 		return;
 	}
 	if (!plusOn(lib, "results")) return;
+	coverTable(true);
+	hidePreview();
 	setTimeout(() => {
 		try {
 			showScreen(resultbool, rows, result);
 		} catch (e) {
+			coverTable(false);
 			console.error("[十周年UI·体验增强] 结算大屏显示失败：", e);
 		}
 	}, 700);

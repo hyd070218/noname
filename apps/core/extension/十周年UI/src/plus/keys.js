@@ -26,8 +26,18 @@ export const PLUS_KEYS = {
 	switchPick: "extension_十周年UI_plusSwitchPick",
 	/** 双击手牌直接出牌（无需再选目标时） */
 	dblPlay: "extension_十周年UI_plusDblPlay",
+	/** 涟漪手牌：悬停让位、点击提牌、拖拽整理（src/plus/hand/） */
+	hand: "extension_十周年UI_plusHand",
+	/** 响应、单选一张牌时由系统先提起一张（十周年UI「自动选择」的选牌部分）；默认关，只有点击才提牌 */
+	autoLift: "extension_十周年UI_plusAutoLift",
+	/** 手牌上停留片刻显示大牌与说明 */
+	cardPreview: "extension_十周年UI_plusCardPreview",
+	/** 空格确定、Esc / 右键取消、数字键选牌 */
+	shortcuts: "extension_十周年UI_plusShortcuts",
 	/** 摸牌后自动整理手牌 */
 	autoSort: "extension_十周年UI_plusAutoSort",
+	/** 在菜单里亲手选了「流沙」卡背（它也是 config.json 的预置值，要分开） */
+	ownCardBack: "extension_十周年UI_plusOwnCardBack",
 	/** 关闭背景音乐前记住的曲目，重新打开时恢复 */
 	lastMusic: "extension_十周年UI_plusLastMusic",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */

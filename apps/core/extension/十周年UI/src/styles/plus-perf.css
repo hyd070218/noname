@@ -1,0 +1,43 @@
+/**
+ * 十周年体验增强 - 帧率护航（配合 src/plus/perf.js）
+ *
+ * 1. 圆角写死，不再 inherit：子元素对“本来不继承”的属性写 inherit 时，父元素样式每动一下（移动、变亮、换层级）
+ *    浏览器都要把它的所有子元素重算一遍。一张牌有 14 个子元素、一个武将有 30 多个，动画时全在白算。
+ *    取值与上游一致：牌 2px（自己的装备栏 3px），武将框 8px。
+ * 2. 本体“外观 → 体力条样式”里四颗示例体力的配色：原规则在运行时被移除，这里用变量写回同样的颜色。
+ */
+
+body .card::before,
+body .card > .card-mask {
+	border-radius: 2px;
+}
+
+body .equips-wrap > .equips > .card::before,
+body .equips-wrap > .equips > .card > .card-mask {
+	border-radius: 3px;
+}
+
+body .player > .mask,
+body .player > .dynamic-wrap > .animation-player {
+	border-radius: 8px;
+}
+
+.popup-container > .menu.visual > .hpbutton > div {
+	--plus-dot: rgba(57, 123, 4, 1);
+	--plus-dot-edge: rgba(39, 79, 7, 1);
+}
+
+.popup-container > .menu.visual > .hpbutton > div:nth-child(2) {
+	--plus-dot: rgba(166, 140, 6, 1);
+	--plus-dot-edge: rgba(79, 64, 7, 1);
+}
+
+.popup-container > .menu.visual > .hpbutton > div:nth-child(3) {
+	--plus-dot: rgba(148, 27, 27, 1);
+	--plus-dot-edge: rgba(79, 7, 7, 1);
+}
+
+.popup-container > .menu.visual > .hpbutton > div > div {
+	background: var(--plus-dot);
+	border: 1px solid var(--plus-dot-edge);
+}

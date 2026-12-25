@@ -215,6 +215,17 @@ export function adoptLobbySplash(enabled) {
 	}
 }
 
+/** 高级菜单的下拉选项从点的地方往右下排，靠窗口边时会伸出去；打开后整块挪回窗口里 */
+function keepPopupInside() {
+	const menu = document.querySelector("#window > .popup-container:not(.hidden) > .menu");
+	if (!menu) return;
+	const box = menu.parentNode;
+	const right = box.offsetWidth - 10 - menu.offsetWidth;
+	const lowest = box.offsetHeight - 10 - menu.offsetHeight;
+	if (menu.offsetLeft > right) menu.style.left = `${Math.max(10, right)}px`;
+	if (menu.offsetTop > lowest) menu.style.top = `${Math.max(10, lowest)}px`;
+}
+
 /** 为本体系统设置菜单统一挂载右上角 × 关闭按钮、暗底点击关闭与全局 Esc 快捷键（大厅与牌局内均生效） */
 let menuChromeInstalled = false;
 
@@ -229,6 +240,11 @@ export function enhanceMenuContainer() {
 				ui.click?.configMenu?.();
 			}
 		});
+		// 选项行自己拦下了冒泡，要在捕获阶段听
+		container.addEventListener(lib.config.touchscreen ? "touchend" : "click", () => requestAnimationFrame(keepPopupInside), true);
+		// 放下拉选项的弹层，本体紧跟着菜单建
+		const drop = container.nextElementSibling;
+		if (drop?.classList.contains("popup-container")) drop.classList.add("plus-menu-drop");
 	}
 	const main = container.querySelector(".menu.main");
 	if (main && !main.querySelector(".plus-menu-close")) {

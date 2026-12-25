@@ -1601,10 +1601,16 @@ body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
 
 /* 4.2 技能键分类着装（data-plus-kind 由 skillDress.js 标记）
    passive 被动：素面乌木；lock 锁定：暗青铜；active 主动：可发动时鎏金浮雕；limit 限定：朱漆金边；
-   awaken 觉醒/使命：紫檀金边；switch 转换：阳 = 青玉、阴 = 紫金，右侧小圆章标「阳 / 阴」；select 选中：内圈呼吸光框 */
+   awaken 觉醒/使命：紫檀金边；switch 转换：阳 = 青玉、阴 = 紫金，右侧小圆章标「阳 / 阴」；select 选中：内圈呼吸光框。
+   data-plus-ready：提着牌、开着别的技能时也能直接换过去，和可发动一个样；data-plus-on：正在发动（含挑选项、用牌两步） */
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind] {
 	position: relative !important;
 	isolation: isolate;
+}
+
+/* 【龙胆】这类拆成两段的技能，同名的键只留用得上的那个 */
+#window #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-twin] {
+	display: none !important;
 }
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="lock"] {
@@ -1614,14 +1620,14 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 	cursor: default !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="active"]:not(.usable) {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="active"]:not(.usable, [data-plus-ready]) {
 	border-color: rgba(200, 160, 96, 0.6) !important;
 	background-image: linear-gradient(180deg, #5c4128 0%, #36240f 100%) !important;
 	color: #e6d0a6 !important;
 }
 
 /* 主动技可发动：鎏金浮雕（金面深字 + 上高光下暗沿） */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="active"].usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="active"]:is(.usable, [data-plus-ready]) {
 	border-color: #fff0b8 !important;
 	background-image: linear-gradient(180deg, rgba(255, 255, 240, 0.55) 0%, rgba(255, 255, 240, 0) 42%), linear-gradient(0deg, rgba(110, 60, 10, 0.4) 0%, transparent 30%), linear-gradient(180deg, #f6d888 0%, #dca848 52%, #c48a2e 53%, #e2b45a 100%) !important;
 	color: #4a1e04 !important;
@@ -1641,7 +1647,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 	color: #ffe2c4 !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="limit"].usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind="limit"]:is(.usable, [data-plus-ready]) {
 	border-color: #ffe0a0 !important;
 	background-image: linear-gradient(180deg, rgba(255, 228, 200, 0.4), transparent 45%), linear-gradient(180deg, #d4422a 0%, #8c1c0e 100%) !important;
 	color: #fff4dc !important;
@@ -1688,14 +1694,14 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 	color: #fff0d6 !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"].usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"]:is(.usable, [data-plus-ready]) {
 	box-shadow:
 		inset 0 0 0 1px rgba(255, 255, 255, 0.25),
 		0 0 10px rgba(120, 230, 200, 0.5),
 		0 2px 6px rgba(0, 0, 0, 0.5) !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"][data-plus-yy="yin"].usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > div[data-plus-kind="switch"][data-plus-yy="yin"]:is(.usable, [data-plus-ready]) {
 	box-shadow:
 		inset 0 0 0 1px rgba(255, 255, 255, 0.25),
 		0 0 10px rgba(220, 160, 255, 0.55),
@@ -1733,7 +1739,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 }
 
 /* 选中（正在发动）：金面 + 内圈呼吸光框（只动透明度） */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].select {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind]:is(.select, [data-plus-on]) {
 	border-color: #fff6cc !important;
 	background-image: linear-gradient(180deg, rgba(255, 255, 245, 0.6) 0%, rgba(255, 255, 245, 0) 45%), linear-gradient(180deg, #ffe7a0 0%, #e2ae48 52%, #cc922e 53%, #eabf62 100%) !important;
 	color: #3d1804 !important;
@@ -1744,7 +1750,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 		0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].select::before {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind]:is(.select, [data-plus-on])::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -1762,7 +1768,7 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skil
 	}
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind].usable:active {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > .enable > div[data-plus-kind]:is(.usable, [data-plus-ready]):active {
 	scale: 0.95;
 }
 
@@ -1982,12 +1988,15 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 		opacity 0.2s !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selectable:hover {
-	translate: 0 -4px;
+/* 与手牌一致：指到只亮边，点了才提起 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selectable:not(.selected):hover {
+	box-shadow:
+		0 0 0 2px rgba(255, 224, 138, 0.85),
+		0 0 10px rgba(255, 200, 80, 0.45) !important;
 }
 
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(.plus-choose-dialog):not(.plus-group-dialog) .buttons > .card.button.selected {
-	translate: 0 -6px;
+	translate: 0 -8px;
 	box-shadow:
 		0 0 0 2px #ffe08a,
 		0 0 16px rgba(255, 200, 80, 0.75) !important;
