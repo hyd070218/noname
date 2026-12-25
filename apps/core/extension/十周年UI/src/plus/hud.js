@@ -1,20 +1,24 @@
 /**
- * @fileoverview 局内十周年官方风格 HUD
+ * @fileoverview 局内十周年官方风格 HUD 与古风暂停面板
  * @description
- * - 对照官方《三国杀十周年》4K 实机牌桌：顶部采用通栏 32px 极细深褐状态条；
- * - 左侧显示当前模式与在场人数，右侧是「牌堆数 / 轮次」「记牌器」「托管」「设置」「返回大厅」；
+ * - 对照官方《三国杀十周年》牌桌：顶部通栏 34px 深褐鎏金状态条；
+ * - 左侧显示当前模式与存活人数，右侧常驻「牌堆数 / 轮次」「记牌器」「暂停」「托管」「认输」「设置」「返回大厅」；
+ * - 点击「暂停」暂停牌局并弹出暗金暂停面板（继续对局 / 对局记录 / 重新开局 / 本局认输 / 系统设置），支持 Esc 恢复；
+ * - 点击「认输」经二次确认后直接调用 `game.over(false)` 进入结算大屏；
  * - 本体顶栏（#system）与原版圆形按钮均收纳隐藏，绝不遮挡牌桌座次。
  */
 import { lib, game, ui, _status } from "noname";
 import { h, confirmBox } from "./dom.js";
 import { playSound } from "./audio.js";
-import { backToLobby } from "./lobby/host.js";
+import { backToLobby, playAgain } from "./lobby/host.js";
 import { openSettings } from "./lobby/settings.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
 import { getRoom } from "./store.js";
 
 let hud = null;
+let pauseLayer = null;
+let pausedByHud = false;
 let autoObserver = null;
 let nativeObserver = null;
 let statusTimer = 0;
@@ -43,6 +47,148 @@ function watchNativeButtons() {
 function pressSystemButton(node) {
 	if (lib.config.touchscreen) node.dispatchEvent(new Event("touchend", { bubbles: true }));
 	else node.click();
+}
+
+/** 打开本体出牌历史记录侧栏 */
+export function openBattleLog() {
+	if (!ui.pause) return;
+	const wasHidden = ui.pause.classList.contains("hidden");
+	if (wasHidden) ui.pause.classList.remove("hidden");
+	ui.click?.pause?.();
+	if (wasHidden) ui.pause.classList.add("hidden");
+}
+
+/** 二次确认后认输结束本局（进入结算大屏） */
+export async function promptSurrender() {
+	if (!_status.gameStarted || _status.over) return false;
+	playSound("tick");
+	const ok = await confirmBox("确定<b>认输</b>并提前结束本局吗？<br><small>将立即进入本局结算界面</small>", { ok: "确认认输" });
+	if (!ok) return false;
+	closePauseOverlay({ resume: true });
+	if (_status.paused2) game.resume2();
+	playSound("confirm");
+	game.over(false);
+	return true;
+}
+
+/** 二次确认后重新开局（保持当前模式平滑重开） */
+export async function promptRestart() {
+	playSound("tick");
+	const inGame = _status.gameStarted && !_status.over;
+	const ok = await confirmBox(inGame ? "确定放弃本局并<b>重新开局</b>吗？<br><small>将保持当前模式直接进入新一局</small>" : "确定<b>重新开局</b>？", { ok: "重新开局" });
+	if (!ok) return false;
+	closePauseOverlay({ resume: false });
+	playSound("enter");
+	playAgain();
+	return true;
+}
+
+/* ---------------- 古风暂停面板 ---------------- */
+
+function updatePauseButton() {
+	const btn = hud?.querySelector(".plus-hud-pause");
+	if (!btn) return;
+	const paused = !!pauseLayer;
+	btn.classList.toggle("on", paused);
+	btn.textContent = paused ? "继续" : "暂停";
+	btn.title = paused ? "继续当前对局（Esc）" : "暂停当前对局";
+}
+
+function onPauseKey(e) {
+	if (e.key !== "Escape") return;
+	if (document.querySelector(".plus-confirm-mask, .plus-sys-layer")) return;
+	e.stopPropagation();
+	e.preventDefault();
+	playSound("close");
+	closePauseOverlay({ resume: true });
+}
+
+export function closePauseOverlay({ resume = true } = {}) {
+	if (!pauseLayer) return;
+	const layer = pauseLayer;
+	pauseLayer = null;
+	window.removeEventListener("keydown", onPauseKey, true);
+	layer.classList.remove("shown");
+	setTimeout(() => layer.remove(), 180);
+	if (resume && pausedByHud && _status.paused2) game.resume2();
+	pausedByHud = false;
+	updatePauseButton();
+}
+
+function openPauseOverlay() {
+	if (pauseLayer) {
+		playSound("close");
+		closePauseOverlay({ resume: true });
+		return;
+	}
+	if (_status.over) return;
+	if (!_status.paused2) {
+		game.pause2();
+		pausedByHud = true;
+	} else {
+		pausedByHud = false;
+	}
+	playSound("open");
+
+	const canSurrender = _status.gameStarted && !_status.over;
+	const actions = [
+		h("button.plus-pause-btn.primary", {
+			type: "button",
+			text: "继续对局",
+			onclick: () => {
+				playSound("confirm");
+				closePauseOverlay({ resume: true });
+			},
+		}),
+		h("button.plus-pause-btn", {
+			type: "button",
+			text: "对局记录",
+			onclick: () => {
+				playSound("tick");
+				closePauseOverlay({ resume: true });
+				setTimeout(openBattleLog, 0);
+			},
+		}),
+		h("button.plus-pause-btn", {
+			type: "button",
+			text: "系统设置",
+			onclick: () => {
+				closePauseOverlay({ resume: true });
+				openSettings();
+			},
+		}),
+		h("button.plus-pause-btn", {
+			type: "button",
+			text: "重新开局",
+			onclick: () => promptRestart(),
+		}),
+		canSurrender
+			? h("button.plus-pause-btn.danger", {
+					type: "button",
+					text: "本局认输",
+					onclick: () => promptSurrender(),
+				})
+			: null,
+	].filter(Boolean);
+
+	const card = h("div.plus-pause-card", { role: "dialog", "aria-modal": "true", "aria-label": "对局已暂停" }, [
+		h("div.plus-pause-title", null, [h("span", { text: "对局已暂停" })]),
+		h("div.plus-pause-sub", { text: modeTitle() }),
+		h("div.plus-pause-actions", null, actions),
+		h("div.plus-pause-hint", { text: "按 Esc 或点击遮罩恢复对局" }),
+	]);
+
+	pauseLayer = h("div.plus-pause-layer", null, [card]);
+	pauseLayer.addEventListener("click", e => {
+		if (e.target === pauseLayer) {
+			playSound("close");
+			closePauseOverlay({ resume: true });
+		}
+	});
+	document.body.appendChild(pauseLayer);
+	window.addEventListener("keydown", onPauseKey, true);
+	requestAnimationFrame(() => pauseLayer?.classList.add("shown"));
+	updatePauseButton();
 }
 
 const CN_COUNT = { 2: "两人", 3: "三人", 4: "四人", 5: "五人", 6: "六人", 7: "七人", 8: "八人", 9: "九人", 10: "十人" };
@@ -89,6 +235,16 @@ function updateStatusBar() {
 	ui.arena.classList.toggle("plus-me-out", out);
 	const autoBtn = hud.querySelector(".plus-hud-auto");
 	if (autoBtn && autoBtn.hidden !== out) autoBtn.hidden = out;
+	const canSurrender = !!(_status.gameStarted && !_status.over);
+	const surrBtn = hud.querySelector(".plus-hud-surrender");
+	if (surrBtn && surrBtn.hidden !== !canSurrender) surrBtn.hidden = !canSurrender;
+	const pauseBtn = hud.querySelector(".plus-hud-pause");
+	if (pauseBtn && pauseBtn.hidden !== !!_status.over) pauseBtn.hidden = !!_status.over;
+	if (_status.over && pauseLayer) closePauseOverlay({ resume: false });
+}
+
+export function syncHudControls() {
+	updateAutoState();
 }
 
 function updateAutoState() {
@@ -96,6 +252,7 @@ function updateAutoState() {
 	hud.querySelector(".plus-hud-auto")?.classList.toggle("on", !!_status.auto);
 	const chip = hud.querySelector(".plus-hud-counter");
 	if (chip) chip.hidden = !ui.deckMonitor || !lib.config.show_deckMonitor || !!_status.connectMode;
+	updatePauseButton();
 	updateStatusBar();
 }
 
@@ -115,6 +272,12 @@ function buildHud() {
 					if (counter) pressSystemButton(counter);
 				},
 			}),
+			h("button.plus-hud-chip.plus-hud-pause", {
+				type: "button",
+				title: "暂停当前对局",
+				text: "暂停",
+				onclick: () => openPauseOverlay(),
+			}),
 			h("button.plus-hud-chip.plus-hud-auto", {
 				type: "button",
 				title: "开启 / 取消托管",
@@ -125,9 +288,16 @@ function buildHud() {
 					setTimeout(updateAutoState, 50);
 				},
 			}),
+			h("button.plus-hud-chip.plus-hud-surrender", {
+				type: "button",
+				hidden: !(_status.gameStarted && !_status.over),
+				title: "认输并提前结束本局",
+				text: "认输",
+				onclick: () => promptSurrender(),
+			}),
 			h("button.plus-hud-chip.plus-hud-settings", {
 				type: "button",
-				title: "设置（打开时牌局暂停）",
+				title: "系统设置（打开时牌局暂停）",
 				text: "设置",
 				onclick: () => openSettings(),
 			}),
@@ -140,7 +310,10 @@ function buildHud() {
 					playSound("tick");
 					const inGame = _status.gameStarted && !_status.over;
 					const ok = await confirmBox(inGame ? "确定离开本局，返回<b>十周年大厅</b>吗？<br><small>本局进度不会保存</small>" : "返回<b>十周年大厅</b>？");
-					if (ok) backToLobby();
+					if (ok) {
+						closePauseOverlay({ resume: false });
+						backToLobby();
+					}
 				},
 			}),
 		]),
@@ -155,6 +328,7 @@ function buildHud() {
 }
 
 function destroyHud() {
+	closePauseOverlay({ resume: true });
 	clearInterval(statusTimer);
 	statusTimer = 0;
 	autoObserver?.disconnect();

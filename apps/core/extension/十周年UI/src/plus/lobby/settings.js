@@ -1,22 +1,23 @@
 /**
- * @fileoverview 设置：大厅和牌桌共用的唯一一个设置窗口
+ * @fileoverview 十周年系统设置中心：大厅与牌桌共用的完整、规整、无杂乱设置窗口
  * @description
- * 只留正常打牌会去动的十来项，分三页，每页一屏看完：
- *   1) 声音画面：音乐、音效、武将语音、打击特效、界面大小、全屏；
- *   2) 桌面外观：牌桌背景、牌面、卡背，全部看图直接点；
- *   3) 对局操作：出牌节奏、自动确认、双击出牌、自动整理、左右手、精选将池、自由选将。
- * 模块总开关、手牌细项、帧率这类只用来排查问题的项，留在本体菜单的「扩展 → 十周年UI → 十周年体验增强」里；
- * 本体菜单不再摆在外面，连点五下左下角「十周年定制版」才打开。
+ * 分四页（每页以暗金分组条清晰归类，不弹无名杀原生繁琐底层菜单）：
+ *   1) 声音画面：音乐音量/曲目、音效音量/交互音、武将语音、台词气泡、打击特效、界面缩放、全屏、显示帧率；
+ *   2) 桌面外观：牌桌背景样张、牌面样式、卡背样式、显示记牌器、技能键左右手、悬停查技；
+ *   3) 对局操作：出牌节奏、自动确认、不无懈自己、无闪自动取消、涟漪手牌/悬停看大牌/自动整理/自动提牌/直接换选/双击出牌/快捷键；
+ *   4) 模式与数据：精选将池总开关与三模式独立开关、身份人数/双将模式/自由选位、斗地主玩法、自由选将、外观模块开关、本局快捷操作与档案重置。
  * 每一项都直接写本体或扩展自己的配置键（game.saveConfig），改完即时生效并自动保存。
  * × / 点遮罩 / Esc 关闭；局内打开时 game.pause2() 暂停牌局，关闭时恢复。
  */
 import { lib, game, ui, get, _status } from "noname";
 import { h, toast, confirmBox } from "../dom.js";
 import { PLUS_KEYS } from "../keys.js";
-import { FX_LEVELS, fxLevel, getToggle, setToggle, setFxLevel } from "../toggles.js";
+import { TOGGLES, FX_LEVELS, fxLevel, getToggle, setToggle, setFxLevel } from "../toggles.js";
 import { applyPresets } from "../presets.js";
 import { GOLD_BACK, cardBackStyle, noteCardBack } from "../cardFace.js";
 import { playSound } from "../audio.js";
+import { resetProfile } from "../store.js";
+import { openBattleLog, promptRestart, promptSurrender, syncHudControls } from "../hud.js";
 import { onRightLayoutClick } from "../../config/handlers/appearance-handlers.js";
 import { onCardPrettifyClick } from "../../config/handlers/card-handlers.js";
 import { getAllCardSkinPresets } from "../../config/utils.js";
@@ -33,7 +34,13 @@ const SPEEDS = [
 ];
 const ZOOMS = [80, 90, 100, 110, 120];
 const FREE_CHOOSE_MODES = ["identity", "doudizhu", "versus"];
-/** 适合当牌桌的背景（本体其余的是动漫图和商标图，压不住牌） */
+const IDENTITY_NUMBERS = ["5", "8"];
+const DDZ_MODES = [
+	["normal", "休闲"],
+	["huanle", "欢乐"],
+	["online", "智斗"],
+];
+/** 适合当牌桌的背景 */
 const BACKGROUNDS = ["ol_bg", "shengshi_bg", "taoyuan_bg", "zhulin_bg", "xinsha_bg", "huangtian_bg", "zhanhuo_bg", "zhanyun_bg"];
 /** 牌面样式：十周年UI 自带的几套，换成看得懂的短名字 */
 const CARD_FACES = { online: "水墨", decade: "经典", caise: "彩墨", gold: "金边" };
@@ -44,18 +51,21 @@ const CARD_BACKS = {
 	feicheng: "废城",
 	ol: "手杀",
 };
-/** 连点几下「十周年定制版」打开本体菜单 */
+/** 外观模块开关清单 */
+const MODULE_KEYS = ["lobby", "hud", "choose", "theme", "results", "polish"];
+/** 极客应急后门：连点五下左下角「十周年定制版」才打开本体菜单 */
 const NATIVE_TAPS = 5;
 
 let active = null;
 
 /* ---------------- 小控件 ---------------- */
 
-function sw(on, onChange) {
+function sw(on, onChange, label) {
 	const node = h(`button.plus-sys-switch${on ? ".on" : ""}`, {
 		type: "button",
 		role: "switch",
 		"aria-checked": on ? "true" : "false",
+		"aria-label": label || undefined,
 		onclick: () => {
 			const next = !node.classList.contains("on");
 			node.classList.toggle("on", next);
@@ -110,12 +120,25 @@ function slider(value, { onInput, onCommit }) {
 	return h("div.plus-sys-slider", null, [input, num]);
 }
 
-/** 一行设置：左边名字（必要时一句小字），右边控件 */
-const row = (name, control, hint) => h("div.plus-sys-row", null, [h("div.plus-sys-label", null, [h("b", { text: name }), hint ? h("small", { text: hint }) : null]), h("div.plus-sys-ctrl", null, [control])]);
+/** 一行设置：左边名字（可选副标题与角标），右边控件 */
+const row = (name, control, hint, { tag, wide } = {}) =>
+	h(`div.plus-sys-row${wide ? ".wide" : ""}`, null, [
+		h("div.plus-sys-label", null, [
+			h("b", null, [name, tag ? h("i.plus-sys-tag", { text: tag }) : null]),
+			hint ? h("small", { text: hint }) : null,
+		]),
+		h("div.plus-sys-ctrl", null, [control]),
+	]);
+
+const group = (title, items) => {
+	const valid = items.filter(Boolean);
+	if (!valid.length) return null;
+	return h("section.plus-sys-group", null, [h("h3.plus-sys-gtitle", null, [h("span", { text: title })]), ...valid]);
+};
 
 const block = (name, node) => h("section.plus-sys-block", null, [h("h3", { text: name }), node]);
 
-/* ---------------- 声音画面 ---------------- */
+/* ---------------- 1. 声音画面 ---------------- */
 
 const musicOn = () => lib.config.background_music !== "music_off";
 
@@ -141,12 +164,28 @@ function commitAudio(value) {
 	game.saveConfig("background_audio", value > 0);
 	if (!value) return;
 	game.saveConfig("volumn_audio", value);
-	// 界面点击音以前能单独关；现在跟着这一条走
 	if (!getToggle("sound")) setToggle("sound", true);
 	playSound("tick");
 }
 
 const volume = (on, key) => (on ? Number(lib.config[key] ?? 8) : 0);
+
+function musicTrackPicker() {
+	const items = lib.configMenu?.appearence?.config?.background_music?.item || {};
+	const allowed = new Set(["music_default", "music_random", ...(lib.config.all?.background_music || [])]);
+	const options = Object.entries(items)
+		.filter(([k]) => k !== "music_off" && k !== "music_custom" && (allowed.size <= 2 || allowed.has(k)))
+		.slice(0, 7)
+		.map(([k, v]) => [k, String(get.plainText?.(String(v)) ?? v)]);
+	if (options.length < 2) return null;
+	const current = musicOn() ? lib.config.background_music || "music_default" : lib.config[PLUS_KEYS.lastMusic] || "music_default";
+	return seg(options, options.some(([k]) => k === current) ? current : options[0][0], key => {
+		game.saveConfig(PLUS_KEYS.lastMusic, key);
+		game.saveConfig("background_music", key);
+		if (!Number(lib.config.volumn_background)) game.saveConfig("volumn_background", 6);
+		game.playBackgroundMusic?.();
+	});
+}
 
 function applyZoom(percent) {
 	const value = Number(percent);
@@ -166,41 +205,67 @@ function setFullscreen(on) {
 }
 
 function pageMedia() {
+	const tracks = musicTrackPicker();
 	return [
-		row(
-			"音乐",
-			slider(volume(musicOn(), "volumn_background"), {
-				onInput: v => ui.backgroundMusic && (ui.backgroundMusic.volume = v / 8),
-				onCommit: commitMusic,
-			})
-		),
-		row(
-			"音效",
-			slider(volume(lib.config.background_audio !== false, "volumn_audio"), {
-				onCommit: commitAudio,
-			})
-		),
-		row(
-			"武将语音",
-			sw(lib.config.background_speak !== false, on => game.saveConfig("background_speak", on))
-		),
-		row(
-			"打击特效",
-			seg(Object.entries(FX_LEVELS), fxLevel(), level => setFxLevel(level))
-		),
-		row(
-			"界面大小",
-			seg(
-				ZOOMS.map(z => [z, `${z}%`]),
-				Number.parseInt(lib.config.ui_zoom, 10) || 100,
-				applyZoom
-			)
-		),
-		row("全屏", sw(!!document.fullscreenElement, setFullscreen)),
+		group("声音与配音", [
+			row(
+				"背景音乐",
+				slider(volume(musicOn(), "volumn_background"), {
+					onInput: v => ui.backgroundMusic && (ui.backgroundMusic.volume = v / 8),
+					onCommit: commitMusic,
+				}),
+				"拖到最左自动静音，拖动时实时试听"
+			),
+			tracks ? row("背景乐曲", tracks, "切换大厅与对局背景音乐", { wide: true }) : null,
+			row(
+				"游戏音效",
+				slider(volume(lib.config.background_audio !== false, "volumn_audio"), {
+					onCommit: commitAudio,
+				}),
+				"出牌、打击、连招充能与界面点击音量"
+			),
+			row(
+				"界面与打击合成音效",
+				sw(getToggle("sound"), on => setToggle("sound", on)),
+				"十周年界面点击、刀光雷火、战鼓与连招剑鸣"
+			),
+			row(
+				"武将语音",
+				sw(lib.config.background_speak !== false, on => game.saveConfig("background_speak", on)),
+				"武将发动技能与阵亡时的中文配音"
+			),
+			row(
+				"台词文字气泡",
+				sw(lib.config["extension_十周年UI_skillDieAudio"] === true, on => game.saveConfig("extension_十周年UI_skillDieAudio", on)),
+				"开启后头像上浮现台词文字；关闭只听语音不遮脸"
+			),
+		]),
+		group("画面与性能", [
+			row(
+				"打击与连招特效",
+				seg(Object.entries(FX_LEVELS), fxLevel(), level => setFxLevel(level)),
+				"刀光、雷火、连招技全屏皮肤特写、连杀大字"
+			),
+			row(
+				"界面缩放",
+				seg(
+					ZOOMS.map(z => [z, `${z}%`]),
+					Number.parseInt(lib.config.ui_zoom, 10) || 100,
+					applyZoom
+				),
+				"整体放大或缩小牌桌与控件尺寸"
+			),
+			row("全屏显示", sw(!!document.fullscreenElement, setFullscreen), "按 Esc 也可随时退出全屏"),
+			row(
+				"显示实时帧率",
+				sw(getToggle("fps"), on => setToggle("fps", on)),
+				"牌桌顶部中央显示当前 FPS 与卡顿帧统计"
+			),
+		]),
 	];
 }
 
-/* ---------------- 桌面外观 ---------------- */
+/* ---------------- 2. 桌面外观 ---------------- */
 
 /** 一张缩略图：点它就只亮它自己，再交给 onPick */
 function thumb(strip, label, on, url, onPick) {
@@ -220,7 +285,6 @@ function backgroundPicker() {
 	const items = lib.configMenu?.appearence?.config?.image_background?.item || {};
 	const current = lib.config.image_background || "default";
 	const keys = BACKGROUNDS.filter(key => key in items);
-	// 在本体菜单里选了别的（或自己加的图），也列出来，免得哪张都不亮
 	if (current in items && !keys.includes(current)) keys.splice(-1, 1, current);
 	const grid = h("div.plus-sys-tables");
 	for (const key of keys) {
@@ -240,7 +304,6 @@ function cardFacePicker() {
 	const strip = h("div.plus-sys-cards");
 	const current = lib.config.extension_十周年UI_cardPrettify || "off";
 	for (const { key, dir, label, extension } of getAllCardSkinPresets()) {
-		// 不在名单里的（搞笑牌面、玩家自己放的）只有正在用时才列出来
 		if (!CARD_FACES[key] && key !== current) continue;
 		thumb(strip, CARD_FACES[key] || label, key === current, `extension/十周年UI/image/card-skins/${dir}/sha.${extension}`, () => onCardPrettifyClick(key));
 	}
@@ -264,79 +327,336 @@ function cardBackPicker() {
 	return strip;
 }
 
-const pageLook = () => [block("牌桌", backgroundPicker()), h("div.plus-sys-pair", null, [block("牌面", cardFacePicker()), block("卡背", cardBackPicker())])];
-
-/* ---------------- 对局操作 ---------------- */
-
-const poolInstalled = () => (lib.config.extensions || []).includes(POOL_EXT) && lib.config[`extension_${POOL_EXT}_enable`] !== false;
-const freeChooseOn = () => FREE_CHOOSE_MODES.some(mode => (lib.config.mode_config?.[mode]?.free_choose ?? true) !== false);
-
-function pagePlay(ctx) {
-	const speed = lib.config.game_speed || "mid";
+function pageLook(ctx) {
 	const inRound = ctx.context !== "lobby" && _status.gameStarted && !_status.over;
 	return [
-		row(
-			"出牌节奏",
-			seg(
-				SPEEDS.map(([key, label]) => [key, label]),
-				SPEEDS.find(([key, , near]) => key === speed || near.includes(speed))?.[0] ?? "mid",
-				v => game.saveConfig("game_speed", v)
-			)
-		),
-		row(
-			"自动确认",
-			sw(lib.config.auto_confirm !== false, on => game.saveConfig("auto_confirm", on)),
-			"只有一个目标可选时，点了目标就直接打出"
-		),
-		row(
-			"双击出牌",
-			sw(getToggle("dblPlay"), on => setToggle("dblPlay", on))
-		),
-		row(
-			"摸牌后自动整理手牌",
-			sw(getToggle("autoSort"), on => setToggle("autoSort", on))
-		),
-		row(
-			"技能键位置",
-			seg(
-				[
-					["off", "左边"],
-					["on", "右边"],
-				],
-				lib.config.extension_十周年UI_rightLayout === "off" ? "off" : "on",
-				async value => {
-					const ok = await confirmBox(`把技能键换到<b>${value === "on" ? "右边" : "左边"}</b>要重新载入牌桌${inRound ? "，<br><small>本局进度不会保存</small>" : "。"}`, { ok: "立即切换" });
-					if (ok) onRightLayoutClick(value);
-					else active?.render("play");
-				}
-			)
-		),
-		poolInstalled()
-			? row(
-					"只出精选武将",
-					sw(lib.config[POOL_KEY] !== false, on => (game.saveConfig(POOL_KEY, on), ctx.onChanged?.())),
-					"武庙、冥、谋、威、乐与神将，下一局生效"
-				)
-			: null,
-		row(
-			"自由选将",
-			sw(freeChooseOn(), on => FREE_CHOOSE_MODES.forEach(mode => game.saveConfig("free_choose", on, mode))),
-			"选将时可以从全部武将里挑，下一局生效"
-		),
+		block("牌桌背景", backgroundPicker()),
+		h("div.plus-sys-pair", null, [block("牌面样式", cardFacePicker()), block("卡背样式", cardBackPicker())]),
+		group("牌桌布局与辅助显示", [
+			row(
+				"显示记牌器",
+				sw(lib.config.show_deckMonitor !== false, on => {
+					game.saveConfig("show_deckMonitor", on);
+					if (ui.deckMonitor) ui.deckMonitor.style.display = on ? "" : "none";
+					syncHudControls();
+				}),
+				"在局内顶栏显示「记牌器」按钮，随时查看牌堆与已出牌"
+			),
+			row(
+				"技能键位置",
+				seg(
+					[
+						["off", "左手"],
+						["on", "右手"],
+					],
+					lib.config.extension_十周年UI_rightLayout === "off" ? "off" : "on",
+					async value => {
+						const ok = await confirmBox(`把技能键换到<b>${value === "on" ? "右手" : "左手"}</b>布局需要重新载入牌桌${inRound ? "，<br><small>本局进度不会保存</small>" : "。"}`, { ok: "立即切换" });
+						if (ok) onRightLayoutClick(value);
+						else active?.render("look");
+					}
+				),
+				"控制自己武将卡与技能列位于右下角或左下角",
+				{ tag: "需重载" }
+			),
+			row(
+				"悬停 0.5 秒查武将技能",
+				sw(getToggle("seatHover"), on => setToggle("seatHover", on)),
+				"鼠标停在角色卡面内 0.5 秒弹出技能；右键始终可固定查看"
+			),
+		]),
 	];
 }
 
-/** 窗口里摆出来的每一项都回到默认（左右手要重新载入牌桌，不动它） */
+/* ---------------- 3. 对局操作 ---------------- */
+
+function pagePlay() {
+	const speed = lib.config.game_speed || "mid";
+	return [
+		group("出牌节奏与智能响应", [
+			row(
+				"出牌节奏",
+				seg(
+					SPEEDS.map(([key, label]) => [key, label]),
+					SPEEDS.find(([key, , near]) => key === speed || near.includes(speed))?.[0] ?? "mid",
+					v => game.saveConfig("game_speed", v)
+				),
+				"调整 AI 出牌与动画过渡速度"
+			),
+			row(
+				"自动确认",
+				sw(lib.config.auto_confirm !== false, on => game.saveConfig("auto_confirm", on)),
+				"只有一个目标可选时，点选目标后直接打出"
+			),
+			row(
+				"不无懈自己",
+				sw(lib.config.wuxie_self !== false, on => game.saveConfig("wuxie_self", on)),
+				"自己使用的单目标普通锦囊即将生效时不询问【无懈可击】"
+			),
+			row(
+				"无闪自动取消",
+				sw(lib.config.skip_shan === true, on => game.saveConfig("skip_shan", on)),
+				"被【杀】且手牌无【闪】时自动跳过响应步骤"
+			),
+		]),
+		group("手牌与选牌手感", [
+			row(
+				"涟漪手牌",
+				sw(getToggle("hand"), on => setToggle("hand", on)),
+				"悬停水波让位、弹簧点击提牌、横拖整理与拖牌指向出牌"
+			),
+			row(
+				"悬停看大牌",
+				sw(getToggle("cardPreview"), on => setToggle("cardPreview", on)),
+				"鼠标稍停在手牌上浮出放大牌面与完整效果说明"
+			),
+			row(
+				"摸牌后自动整理手牌",
+				sw(getToggle("autoSort"), on => setToggle("autoSort", on)),
+				"获得新牌后自动按类别、花色、点数排整齐"
+			),
+			row(
+				"响应时自动提牌",
+				sw(getToggle("autoLift"), on => setToggle("autoLift", on)),
+				"被出杀或问牌时先自动提起一张可用手牌；默认关闭"
+			),
+			row(
+				"直接换选，收回不连坐",
+				sw(getToggle("switchPick"), on => setToggle("switchPick", on)),
+				"单选直接点另一张牌/技能切换；多选再点只收回该项"
+			),
+			row(
+				"双击出牌",
+				sw(getToggle("dblPlay"), on => setToggle("dblPlay", on)),
+				"双击可用手牌或弹窗选项直接打出/确认"
+			),
+			row(
+				"快捷键与右键取消",
+				sw(getToggle("shortcuts"), on => setToggle("shortcuts", on)),
+				"空格/回车确定，Esc/右键空白取消，数字键 1~9、0 快捷选牌"
+			),
+		]),
+	];
+}
+
+/* ---------------- 4. 模式与数据 ---------------- */
+
+const poolInstalled = () => (lib.config.extensions || []).includes(POOL_EXT) && lib.config[`extension_${POOL_EXT}_enable`] !== false;
+const modeCfg = (mode, key, fallback) => lib.config.mode_config?.[mode]?.[key] ?? fallback;
+const freeChooseOn = () => FREE_CHOOSE_MODES.some(mode => modeCfg(mode, "free_choose", true) !== false);
+const changeIdentityOn = () => modeCfg("identity", "change_identity", true) !== false;
+
+function pageMode(ctx) {
+	const inGame = ctx.context !== "lobby";
+	const canSurrender = inGame && _status.gameStarted && !_status.over;
+	const changed = () => ctx.onChanged?.();
+	const groups = [];
+
+	if (inGame) {
+		const quickBtns = [
+			h("button.plus-sys-btn", {
+				type: "button",
+				text: "对局记录",
+				onclick: () => {
+					playSound("tick");
+					active?.close();
+					setTimeout(openBattleLog, 0);
+				},
+			}),
+			h("button.plus-sys-btn.gold", {
+				type: "button",
+				text: "重新开局",
+				onclick: () => {
+					active?.close();
+					promptRestart();
+				},
+			}),
+			canSurrender
+				? h("button.plus-sys-btn.red", {
+						type: "button",
+						text: "本局认输",
+						onclick: () => {
+							active?.close();
+							promptSurrender();
+						},
+					})
+				: null,
+		].filter(Boolean);
+		groups.push(group("当前对局操作", [row("快捷控制", h("div.plus-sys-btnrow", null, quickBtns), "也可直接点击牌桌右上角「暂停」「认输」按钮", { wide: true })]));
+	}
+
+	if (poolInstalled()) {
+		const key = name => `extension_${POOL_EXT}_${name}`;
+		const subs = [
+			["pool_doudizhu", "斗地主"],
+			["pool_versus", "欢乐成双"],
+			["pool_identity", "身份局"],
+		].map(([name, label]) =>
+			h("label.plus-sys-check", null, [
+				sw(lib.config[key(name)] !== false, on => {
+					game.saveConfig(key(name), on);
+					changed();
+				}, label),
+				h("span", { text: label }),
+			])
+		);
+		const subWrap = h("div.plus-sys-checks", null, subs);
+		subWrap.classList.toggle("off", lib.config[key("pool")] === false);
+		groups.push(
+			group("神仙精选将池", [
+				row(
+					"只出精选强将（T0 将池）",
+					sw(lib.config[key("pool")] !== false, on => {
+						game.saveConfig(key("pool"), on);
+						subWrap.classList.toggle("off", !on);
+						changed();
+					}),
+					"只出武庙、冥、谋、威、乐与标杆神将",
+					{ tag: "下局生效" }
+				),
+				row("分模式开关", subWrap, "单独控制三个模式是否启用精选将池", { wide: true }),
+			])
+		);
+	}
+
+	groups.push(
+		group("模式与选将规则", [
+			row(
+				"身份局人数",
+				seg(
+					IDENTITY_NUMBERS.map(n => [n, `${get.cnNumber(Number(n))}人军争`]),
+					String(modeCfg("identity", "player_number", "8")),
+					v => {
+						game.saveConfig("player_number", v, "identity");
+						changed();
+					}
+				),
+				"切换经典身份局座位数",
+				{ tag: "下局生效" }
+			),
+			row(
+				"身份局双将模式",
+				sw(modeCfg("identity", "double_character", false) === true, on => {
+					game.saveConfig("double_character", on, "identity");
+					changed();
+				}),
+				"身份局开启主将 + 副将组合玩法",
+				{ tag: "下局生效" }
+			),
+			row(
+				"斗地主玩法",
+				seg(DDZ_MODES, modeCfg("doudizhu", "doudizhu_mode", "normal"), v => {
+					game.saveConfig("doudizhu_mode", v, "doudizhu");
+					changed();
+				}),
+				"休闲随机地主；欢乐轮流抢地主；智斗按倍率叫分",
+				{ tag: "下局生效" }
+			),
+			row(
+				"自由选将",
+				sw(freeChooseOn(), on => {
+					FREE_CHOOSE_MODES.forEach(mode => game.saveConfig("free_choose", on, mode));
+					changed();
+				}),
+				"选将框保留「自由选将」，可从全部武将中任选",
+				{ tag: "下局生效" }
+			),
+			row(
+				"自由选择身份与座位",
+				sw(changeIdentityOn(), on => {
+					game.saveConfig("change_identity", on, "identity");
+					game.saveConfig("change_identity", on, "versus");
+					changed();
+				}),
+				"选将时允许自选身份与座次号",
+				{ tag: "下局生效" }
+			),
+		])
+	);
+
+	// 紧凑两列界面模块开关
+	const modGrid = h(
+		"div.plus-sys-modgrid",
+		null,
+		TOGGLES.filter(t => MODULE_KEYS.includes(t.key)).map(t =>
+			h("label.plus-sys-moditem", { title: t.intro }, [
+				h("span", { text: t.name }),
+				sw(getToggle(t.key), on => setToggle(t.key, on), t.name),
+			])
+		)
+	);
+	groups.push(group("十周年界面增强模块", [modGrid]));
+
+	groups.push(
+		group("预设与本地档案", [
+			row(
+				"恢复十周年默认预设",
+				h("button.plus-sys-btn.gold", {
+					type: "button",
+					text: "一键恢复",
+					onclick: async () => {
+						playSound("tick");
+						if (!(await confirmBox("把所有设置<b>恢复成官方推荐默认</b>？<br><small>战绩、欢乐豆和收藏的武将不受影响</small>", { ok: "恢复默认" }))) return;
+						restoreDefaults();
+						playSound("confirm");
+						toast("已恢复十周年默认设置", { type: "gold" });
+						changed();
+						active?.render(lastTab);
+					},
+				}),
+				"重置音画、操作与特效为官方推荐配置"
+			),
+			row(
+				"清空战绩与欢乐豆",
+				h("button.plus-sys-btn.red", {
+					type: "button",
+					text: "重置档案",
+					onclick: async () => {
+						playSound("tick");
+						if (!(await confirmBox("确定清空本地<b>战绩、欢乐豆、段位与战功</b>吗？<br><small>此操作不可撤销</small>", { ok: "确认重置" }))) return;
+						resetProfile();
+						playSound("confirm");
+						toast("本地战绩档案已重置", { type: "warn" });
+						changed();
+					},
+				}),
+				"清空官阶、欢乐豆、排位星级与战功记录（不可撤销）"
+			),
+		])
+	);
+
+	return groups;
+}
+
+/** 窗口里摆出来的常用项全部回到官方推荐默认（左右手要重新载入牌桌，不动它） */
 function restoreDefaults() {
 	applyPresets({ force: true });
 	lib.configMenu?.appearence?.config?.cardback_style?.onclick?.("default");
 	noteCardBack();
 	setMusic(true);
-	for (const [key, value] of Object.entries({ volumn_background: 8, volumn_audio: 8, background_audio: true, background_speak: true, game_speed: "mid", auto_confirm: true })) game.saveConfig(key, value);
+	for (const [key, value] of Object.entries({
+		volumn_background: 8,
+		volumn_audio: 8,
+		background_audio: true,
+		background_speak: true,
+		game_speed: "mid",
+		auto_confirm: true,
+		wuxie_self: true,
+		skip_shan: false,
+		show_deckMonitor: true,
+	})) {
+		game.saveConfig(key, value);
+	}
 	if (ui.backgroundMusic) ui.backgroundMusic.volume = 1;
 	if (Number.parseInt(lib.config.ui_zoom, 10) !== 100) applyZoom(100);
-	if (poolInstalled()) game.saveConfig(POOL_KEY, true);
+	if (poolInstalled()) {
+		game.saveConfig(POOL_KEY, true);
+		for (const k of ["pool_doudizhu", "pool_versus", "pool_identity"]) game.saveConfig(`extension_${POOL_EXT}_${k}`, true);
+	}
 	for (const mode of FREE_CHOOSE_MODES) game.saveConfig("free_choose", true, mode);
+	game.saveConfig("change_identity", true, "identity");
+	game.saveConfig("change_identity", true, "versus");
+	syncHudControls();
 }
 
 /* ---------------- 外壳 ---------------- */
@@ -345,15 +665,19 @@ const TABS = [
 	["media", "声音画面", pageMedia],
 	["look", "桌面外观", pageLook],
 	["play", "对局操作", pagePlay],
+	["mode", "模式与数据", pageMode],
 ];
 let lastTab = "media";
 
 /**
  * 打开设置
- * @param {{ context?: "lobby"|"game", openNative?: Function, onClose?: Function, onChanged?: Function }} [ctx]
+ * @param {{ context?: "lobby"|"game", tab?: string, openNative?: Function, onClose?: Function, onChanged?: Function }} [ctx]
  */
 export function openSettings(ctx = {}) {
-	if (active) return active;
+	if (active) {
+		if (ctx.tab && TABS.some(([id]) => id === ctx.tab)) active.render(ctx.tab);
+		return active;
+	}
 	const inGame = ctx.context !== "lobby";
 	const pausedHere = inGame && !_status.paused2;
 	if (pausedHere) game.pause2();
@@ -378,7 +702,6 @@ export function openSettings(ctx = {}) {
 		close();
 	};
 	const onKey = e => {
-		// 确认框在上面时先关确认框
 		if (e.key !== "Escape" || document.querySelector(".plus-confirm-mask")) return;
 		e.stopPropagation();
 		e.preventDefault();
@@ -411,15 +734,6 @@ export function openSettings(ctx = {}) {
 		);
 	}
 
-	const restore = async () => {
-		playSound("tick");
-		if (!(await confirmBox("把所有设置<b>恢复成默认</b>？<br><small>战绩、欢乐豆和收藏的武将不受影响</small>", { ok: "恢复默认" }))) return;
-		restoreDefaults();
-		playSound("confirm");
-		toast("已恢复默认设置", { type: "gold" });
-		ctx.onChanged?.();
-		active?.render(lastTab);
-	};
 	let taps = 0;
 	const tapBrand = () => {
 		if (++taps < NATIVE_TAPS) return;
@@ -428,37 +742,11 @@ export function openSettings(ctx = {}) {
 		else ui.click?.configMenu?.();
 	};
 
-	const openLog = e => {
-		e.stopPropagation();
-		playSound("tick");
-		close();
-		setTimeout(() => {
-			if (!ui.pause) return;
-			const wasHidden = ui.pause.classList.contains("hidden");
-			if (wasHidden) ui.pause.classList.remove("hidden");
-			ui.click?.pause?.();
-			if (wasHidden) ui.pause.classList.add("hidden");
-		}, 0);
-	};
-	const footActions = [
-		inGame
-			? h("button.plus-sys-reset", {
-					type: "button",
-					title: "查看本局出牌历史记录",
-					text: "对局记录",
-					onclick: openLog,
-				})
-			: null,
-		h("button.plus-sys-reset", {
-			type: "button",
-			text: "恢复默认设置",
-			onclick: restore,
-		}),
-	].filter(Boolean);
+	const footHint = inGame ? "设置即时生效 · 打开期间牌局已暂停" : "设置即时生效并自动保存 · Esc 关闭";
 
-	const panel = h("div.plus-sys", { role: "dialog", "aria-modal": "true", "aria-label": "设置" }, [
+	const panel = h("div.plus-sys", { role: "dialog", "aria-modal": "true", "aria-label": "系统设置" }, [
 		h("div.plus-sys-head", null, [
-			h("div.plus-sys-title", null, [h("span", { text: "设置" })]),
+			h("div.plus-sys-title", null, [h("span", { text: "系统设置" })]),
 			h("button.plus-sys-x", {
 				type: "button",
 				title: "关闭（Esc）",
@@ -469,14 +757,14 @@ export function openSettings(ctx = {}) {
 		]),
 		tabs,
 		page,
-		h("div.plus-sys-foot", null, [h("span", { text: "十周年定制版", onclick: tapBrand }), h("div.plus-sys-foot-actions", null, footActions)]),
+		h("div.plus-sys-foot", null, [h("span.plus-sys-brand", { text: "十周年定制版", onclick: tapBrand }), h("span.plus-sys-foothint", { text: footHint })]),
 	]);
 	layer.appendChild(panel);
 	layer.addEventListener("click", e => e.target === layer && dismiss());
 	document.body.appendChild(layer);
 	window.addEventListener("keydown", onKey, true);
 	active = { layer, close, render };
-	render(lastTab);
+	render(ctx.tab && TABS.some(([id]) => id === ctx.tab) ? ctx.tab : lastTab);
 	requestAnimationFrame(() => layer.classList.add("shown"));
 	return active;
 }
