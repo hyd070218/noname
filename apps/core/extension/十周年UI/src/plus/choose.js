@@ -6,6 +6,7 @@
  */
 import { lib, game, ui, _status } from "noname";
 import { h } from "./dom.js";
+import { fillPrefixedName } from "./names.js";
 import { characterInfo, rarityOf } from "./roster.js";
 import { skillScroll, hpGems } from "./scroll.js";
 import { playSound, decadeClickSoundOn } from "./audio.js";
@@ -50,6 +51,8 @@ function tagButtons(dialog) {
 		const group = lib.character[id].group;
 		if (group) button.dataset.plusGroup = group;
 		if (isFavorite(id)) button.dataset.plusFav = "1";
+		const nameEl = button.node?.name || button.querySelector(":scope > .name");
+		if (nameEl) fillPrefixedName(nameEl, id);
 	}
 }
 

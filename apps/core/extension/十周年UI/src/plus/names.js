@@ -1,20 +1,25 @@
 /**
- * @fileoverview 全局去掉“新杀”字样
+ * @fileoverview 全局去掉“新杀”字样 + 武将前缀统一置顶显示
  * @description
- * 本体把十周年服的武将记作“新杀××”（名字、前缀、同名武将标记），背景列表和十周年UI 的更新说明里也有这个词。
- * 我们这套本来就是十周年，所以统一去掉：
- * - 武将名、缩写名：去掉开头的“新杀”（“新杀谋程普”→“谋程普”，“新杀袁术”→“袁术”）；
- * - 名字前缀：“新杀谋”→“谋”、“新杀SP”→“SP”、“新杀|谋”→“谋”，只剩“新杀”的前缀直接删掉（同时也就没有了“新”字角标）；
- * - 作为服务器或背景名称出现的“新杀”改叫“十周年”。
- * 只改运行时的翻译表和菜单数据，不动本体与十周年UI 的任何文件；名字和前缀一起改，本体按前缀拆名字（rawName 等）的逻辑保持一致。
+ * 1. 去掉“新杀”字样：本体把十周年服的武将记作“新杀××”（名字、前缀、同名武将标记），背景列表和十周年UI 的更新说明里也有这个词。
+ *    这里统一清理运行时的翻译表和菜单数据，不动本体与十周年UI 的任何文件。
+ * 2. 武将前缀统一置顶（牌局座位、龙纹选将、武将图鉴列表/详情、自由选将、大厅看板全部一致）：
+ *    - 关闭十周年UI 在牌局座位名字下方追加的黄色前缀角标（`prefixMark` 的 `v-mark` / `sb-mark` / `wu-mark` / `shen-mark` 等），
+ *      不再把前缀从武将名里截掉，而是直接把前缀（武、谋、威、神、乐、冥、界、SP 等）顺排写在武将名字正上方
+ *      （如「武诸葛亮」「威张辽」「谋诸葛亮」「威公孙瓒」）；
+ *    - 导出 `splitPrefixedName` / `fillPrefixedName`，供牌局座位、图鉴、自由选将、龙纹选将、大厅看板统一调用。
  */
-import { lib } from "noname";
+import { lib, game, _status } from "noname";
 import { UPDATE_HISTORY } from "../features/welcomeUpdateHistory.js";
+import { plain } from "./dom.js";
 
 const WORD = "新杀";
 const SERVER_NAME = "十周年";
 /** 作为名称出现的“新杀”（排除“重新杀”之类的正常用语） */
 const WORD_RE = /(?<!重)新杀/g;
+/** 隐藏的渠道/分服前缀（与 characterNamePrefix.js 保持一致） */
+const HIDDEN_PREFIXES = new Set(["新杀", "手杀", "OL", "TW"]);
+const ASCII_PREFIX_RE = /^[A-Za-z0-9★☆]{1,3}$/;
 
 /** 名字前缀：按“|”拆开逐段去掉“新杀” */
 const cleanPrefix = value =>
@@ -107,13 +112,171 @@ export function fillRuleSkillNames() {
 	return filled;
 }
 
+/* ---------------- 武将前缀统一置顶显示 ---------------- */
+
+/**
+ * 拆分武将名的可见前缀与本名（如 wu_zhugeliang → { prefixes: ["武"], base: "诸葛亮", full: "武诸葛亮" }）
+ * @param {string} id
+ */
+export function splitPrefixedName(id) {
+	const translate = lib.translate || {};
+	let full = plain(translate[`${id}_ab`] || translate[id] || id).trim();
+	// 兜底去掉残留的隐藏渠道前缀
+	for (const hidden of HIDDEN_PREFIXES) {
+		if (full.startsWith(hidden) && full.length > hidden.length) {
+			full = full.slice(hidden.length);
+		}
+	}
+	const rawPrefix = plain(translate[`${id}_prefix`] || "").trim();
+	const prefixes = [];
+	let rest = full;
+
+	if (rawPrefix) {
+		const parts = rawPrefix
+			.split("|")
+			.map(p => p.trim())
+			.filter(Boolean);
+		for (const part of parts) {
+			if (HIDDEN_PREFIXES.has(part)) {
+				if (rest.startsWith(part)) rest = rest.slice(part.length);
+				continue;
+			}
+			// 处理“新杀谋”这类连写前缀
+			let clean = part;
+			for (const hidden of HIDDEN_PREFIXES) {
+				if (clean.startsWith(hidden) && clean.length > hidden.length) {
+					clean = clean.slice(hidden.length);
+				}
+			}
+			if (rest.startsWith(clean) && rest.length > clean.length) {
+				prefixes.push(clean);
+				rest = rest.slice(clean.length);
+			} else if (rest.startsWith(part) && rest.length > part.length) {
+				prefixes.push(clean);
+				rest = rest.slice(part.length);
+			}
+		}
+	}
+
+	const cleanFull = prefixes.join("") + rest;
+	return { prefixes, base: rest || cleanFull, full: cleanFull };
+}
+
+/**
+ * 将武将名按「前缀置顶 + 本名顺排」写入竖排/横排容器，避免底部黄色角标割裂名字
+ * @param {HTMLElement | null | undefined} el
+ * @param {string} id
+ */
+export function fillPrefixedName(el, id) {
+	if (!el || !id) return;
+	const { prefixes, base, full } = splitPrefixedName(id);
+	if (!full) return;
+
+	const frag = document.createDocumentFragment();
+	for (const pfx of prefixes) {
+		const span = document.createElement("span");
+		span.className = ASCII_PREFIX_RE.test(pfx) ? "plus-pfx latin" : "plus-pfx";
+		span.dataset.pfx = pfx;
+		span.textContent = pfx;
+		frag.appendChild(span);
+	}
+	const baseSpan = document.createElement("span");
+	baseSpan.className = "plus-bname";
+	baseSpan.textContent = base;
+	frag.appendChild(baseSpan);
+
+	el.replaceChildren(frag);
+	el.classList.add("plus-inline-name");
+	// 英文双字前缀（如 SP）在竖排下走纵中横，只占 1 格视觉高度
+	const visualLen = prefixes.reduce((sum, p) => sum + (ASCII_PREFIX_RE.test(p) ? 1 : p.length), 0) + base.length;
+	el.dataset.plusLen = String(visualLen);
+}
+
+/** 清理座位上遗留的底部黄色前缀角标，并将主副将全名（前缀置顶）写回名称栏 */
+function formatPlayerNames(player) {
+	if (!player || !player.isConnected) return;
+	const pm = window.decadeModule?.prefixMark;
+	if (typeof pm?.clearPrefixMarks === "function") {
+		try {
+			pm.clearPrefixMarks(player);
+		} catch {
+			/* 忽略清理异常 */
+		}
+	}
+	const char1 = player.name1 || player.name;
+	if (char1 && lib.character?.[char1] && player.node?.name) {
+		if (!(getModeSafe() === "guozhan" && player.isUnseen?.(0))) {
+			fillPrefixedName(player.node.name, char1);
+		}
+	}
+	const char2 = player.name2;
+	if (char2 && lib.character?.[char2] && player.node?.name2) {
+		if (!(getModeSafe() === "guozhan" && player.isUnseen?.(1))) {
+			fillPrefixedName(player.node.name2, char2);
+		}
+	}
+}
+
+const getModeSafe = () => _status.mode_name || lib.config?.mode || "";
+
+function sweepPlayers() {
+	const list = game.players?.length ? [...game.players, ...(game.dead || [])] : [...document.querySelectorAll("#arena > .player")];
+	for (const p of list) formatPlayerNames(p);
+}
+
+let prefixInstalled = false;
+
+/** 接管十周年UI 的底部黄色角标模块：不再在名字下方挂角标，统一将前缀置顶顺排 */
+function setupInlinePrefixes() {
+	if (prefixInstalled) return;
+	prefixInstalled = true;
+
+	// 补齐自定义「冥」系列前缀配色（供本体 get.slimName 等同步受益）
+	if (lib.namePrefix instanceof Map && !lib.namePrefix.has("冥")) {
+		lib.namePrefix.set("冥", { color: "#e6b8ff", nature: "blackmm" });
+	}
+
+	const pm = window.decadeModule?.prefixMark;
+	if (pm && !pm._plusInlinePatched) {
+		pm._plusInlinePatched = true;
+		pm.shouldShowPrefixMark = () => false;
+		pm.showPrefixMark = function (_character, playerElement) {
+			if (playerElement) formatPlayerNames(playerElement);
+		};
+	}
+
+	const proto = lib.element?.Player?.prototype;
+	if (proto) {
+		for (const method of ["$init", "reinit", "showCharacter"]) {
+			const original = proto[method];
+			if (typeof original !== "function" || original._plusInlineName) continue;
+			const wrapped = function (...args) {
+				const result = original.apply(this, args);
+				try {
+					formatPlayerNames(this);
+				} catch {
+					/* 名称格式化异常不影响牌局结算 */
+				}
+				return result;
+			};
+			wrapped._plusInlineName = true;
+			proto[method] = wrapped;
+		}
+	}
+
+	sweepPlayers();
+	setTimeout(sweepPlayers, 180);
+}
+
 export function setupNames() {
 	scrubXinsha();
 	scrubUpdateHistory();
 	fillRuleSkillNames();
+	setupInlinePrefixes();
 	// 模式或扩展在开局时才登记的武将与规则技：每局开始前再清一次（很快，没有“新杀”时只是遍历一遍翻译表）
 	lib.onfree?.push?.(() => {
 		scrubXinsha();
 		fillRuleSkillNames();
+		sweepPlayers();
 	});
 }

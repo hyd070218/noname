@@ -2649,3 +2649,146 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 .plus-rec-wipe:hover {
 	color: #ffb9a0;
 }
+
+/* ===================== 武将前缀统一置顶（牌局 / 选将 / 武将图鉴 / 自由选将 / 大厅） ===================== */
+
+.plus-inline-name > .plus-pfx {
+	display: inline;
+	background: none !important;
+	border: 0 !important;
+	padding: 0 !important;
+	color: #ffe38a;
+	font-weight: 700;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.98),
+		0 0 4px rgba(0, 0, 0, 0.88);
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="武"] {
+	color: #ffd170;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="威"] {
+	color: #ffcf82;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="谋"] {
+	color: #d8f7b8;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="神"] {
+	color: #fff2a6;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="乐"] {
+	color: #f0dcff;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="冥"] {
+	color: #e6b8ff;
+}
+
+.plus-inline-name > .plus-pfx[data-pfx="界"] {
+	color: #ffe478;
+}
+
+.plus-inline-name > .plus-pfx.latin {
+	text-combine-upright: all;
+	-webkit-text-combine: horizontal;
+	font-size: 0.78em;
+	letter-spacing: 0 !important;
+	margin-bottom: 1px;
+}
+
+.plus-inline-name > .plus-bname {
+	display: inline;
+}
+
+/* 牌局座位：完整前缀直写于武将名正上方，自适应 2~6 字高度，绝不撞势力徽或底尖 */
+body.dui-plus-hud #arena.decadeUI > .player > .camp-wrap > .avatar-name.plus-inline-name {
+	display: flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	top: 34% !important;
+	bottom: 4% !important;
+	height: auto !important;
+	writing-mode: vertical-rl !important;
+	text-orientation: upright !important;
+	font-family: var(--plus-main) !important;
+	font-size: 16px !important;
+	line-height: 18px !important;
+	letter-spacing: 2px !important;
+	color: #fff8e6 !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.98),
+		0 0 3px rgba(0, 0, 0, 0.86) !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="4"] {
+	font-size: 14.5px !important;
+	letter-spacing: 1px !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="5"] {
+	font-size: 13px !important;
+	letter-spacing: 0 !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="6"],
+body.dui-plus-hud #arena.decadeUI > .player > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="7"] {
+	font-size: 11.5px !important;
+	letter-spacing: 0 !important;
+}
+
+/* 副将名同步保持纵排置顶前缀 */
+body.dui-plus-hud #arena.decadeUI > .player > .name.name2.plus-inline-name {
+	writing-mode: vertical-rl !important;
+	text-orientation: upright !important;
+	font-family: var(--plus-main) !important;
+	color: #fff8e6 !important;
+}
+
+/* 龙纹选将弹窗卡片：统一纵排置顶前缀 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .name.plus-inline-name {
+	writing-mode: vertical-rl !important;
+	text-orientation: upright !important;
+	text-align: center !important;
+	line-height: 1.15 !important;
+	letter-spacing: 1px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .name.plus-inline-name[data-plus-len="4"] {
+	font-size: 15px !important;
+	letter-spacing: 0.5px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .name.plus-inline-name[data-plus-len="5"],
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .name.plus-inline-name[data-plus-len="6"] {
+	font-size: 13.5px !important;
+	letter-spacing: 0 !important;
+}
+
+/* 武将图鉴 / 自由选将卡片：4~6 字自动微调字号不截断 */
+.plus-panel-codex .plus-card-name.plus-inline-name {
+	text-orientation: upright !important;
+	max-height: 126px !important;
+}
+
+.plus-panel-codex .plus-card-name.plus-inline-name[data-plus-len="5"],
+.plus-panel-codex .plus-card-name.plus-inline-name[data-plus-len="6"] {
+	font-size: 14px !important;
+	line-height: 18px !important;
+	letter-spacing: 0 !important;
+}
+
+/* 武将详情竖卡长名自适应 */
+.plus-dp-vname.plus-inline-name[data-plus-len="4"] {
+	font-size: 23px !important;
+	letter-spacing: 1.5px !important;
+}
+
+.plus-dp-vname.plus-inline-name[data-plus-len="5"],
+.plus-dp-vname.plus-inline-name[data-plus-len="6"] {
+	font-size: 20px !important;
+	letter-spacing: 0.5px !important;
+}

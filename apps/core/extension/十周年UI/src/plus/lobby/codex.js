@@ -7,6 +7,7 @@
  */
 import { lib, game } from "noname";
 import { h, setCharacterImage, toast, fxRandom } from "../dom.js";
+import { fillPrefixedName } from "../names.js";
 import { createBrowser } from "../browser.js";
 import { freeIds } from "../catalog.js";
 import { favoriteStar } from "../favorites.js";
@@ -121,7 +122,9 @@ export function openCodex(ctx) {
 			quoteTimer = setTimeout(() => quote.classList.remove("show"), 4200);
 		};
 
-		// 左侧官方竖版大卡（对照威吕布官方实机：龙纹角饰 + 势力竖条 + 名字 + 底部 SSS/SS + 右下竖排体力 + 经典形象条）
+		// 左侧官方竖版大卡（前缀直写于武将名正上方，不再在名字下方额外挂系列/前缀标签）
+		const vname = h("span.plus-dp-vname");
+		fillPrefixedName(vname, info.id);
 		const heroCard = h(
 			"div.plus-dp-card",
 			{
@@ -129,7 +132,7 @@ export function openCodex(ctx) {
 				onclick: () => speak(),
 				title: "点击立绘 · 聆听台词",
 			},
-			[setCharacterImage(h("div.plus-dp-img"), info.id), h("div.plus-dp-strip", null, [factionEmblem(info.group, info.groupName, { size: 38 }), h("span.plus-dp-vname", { text: info.name }), h("span.plus-dp-tier", { text: info.series ? `${info.series}` : "五阶" }), h("span.plus-dp-fseal", { dataset: { group: info.group }, title: `${info.groupName || ""}势力`, text: (info.groupName || "群").slice(0, 1) })]), h("div.plus-dp-card-rarity", { dataset: { rarity: info.rarity } }, [rarityBadge(info.rarity, { size: 70 })]), h("div.plus-dp-card-hp", null, [detailCardHp(info)]), h("div.plus-dp-card-foot", { text: info.title ? `${info.title} · 经典形象` : "经典形象" }), corners()]
+			[setCharacterImage(h("div.plus-dp-img"), info.id), h("div.plus-dp-strip", null, [factionEmblem(info.group, info.groupName, { size: 38 }), vname, h("span.plus-dp-fseal", { dataset: { group: info.group }, title: `${info.groupName || ""}势力`, text: (info.groupName || "群").slice(0, 1) })]), h("div.plus-dp-card-rarity", { dataset: { rarity: info.rarity } }, [rarityBadge(info.rarity, { size: 70 })]), h("div.plus-dp-card-hp", null, [detailCardHp(info)]), h("div.plus-dp-card-foot", { text: info.title ? `${info.title} · 经典形象` : "经典形象" }), corners()]
 		);
 
 		const stage = h("div.plus-dp-stage", null, [heroCard, quote, h("div.plus-dp-stand", null, [plaque("聆听台词", () => speak())])]);

@@ -8,6 +8,7 @@
  */
 import { lib } from "noname";
 import { h, plain, setCharacterImage } from "./dom.js";
+import { fillPrefixedName } from "./names.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 import { favoriteIds, favoriteStar, onFavoriteChange } from "./favorites.js";
 import { playSound } from "./audio.js";
@@ -250,6 +251,8 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	function cardOf({ id, why }) {
 		const info = characterInfo(id);
 		if (!info) return null;
+		const nameEl = h("div.plus-card-name");
+		fillPrefixedName(nameEl, id);
 		const node = h(
 			`div.plus-card${selected().includes(id) ? ".on" : ""}${isBanned(id) ? ".banned" : ""}`,
 			{
@@ -258,7 +261,7 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 				onclick: () => onSelect(id),
 				ondblclick: () => onActivate?.(id),
 			},
-			[h("div.plus-card-img"), h("div.plus-card-strip"), factionEmblem(info.group, info.groupName, { title: false }), h("div.plus-card-name", { text: info.name }), cardHp(info), rarityBadge(info.rarity, { size: 46 }), why ? h("div.plus-card-why", { text: why }) : null, h("div.plus-card-frame"), favoriteStar(id)]
+			[h("div.plus-card-img"), h("div.plus-card-strip"), factionEmblem(info.group, info.groupName, { title: false }), nameEl, cardHp(info), rarityBadge(info.rarity, { size: 46 }), why ? h("div.plus-card-why", { text: why }) : null, h("div.plus-card-frame"), favoriteStar(id)]
 		);
 		images.observe(node);
 		return node;

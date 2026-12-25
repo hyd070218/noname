@@ -8,6 +8,7 @@
  */
 import { lib, game } from "noname";
 import { h, setCharacterImage, fmt, toast, fxRandom } from "../dom.js";
+import { fillPrefixedName } from "../names.js";
 import { getProfile, saveProfile, getOfficialRank, getDuoRank, canClaimRelief, claimRelief, BEAN_ROOMS, getRoom, RELIEF_LINE, RELIEF_BEANS } from "../store.js";
 import { characterInfo, defaultFeatured } from "../roster.js";
 import { characterLines, playLine } from "../skilltext.js";
@@ -178,7 +179,9 @@ export function mountLobby(root, host) {
 		const bubble = h("div.plus-hero-bubble");
 		const stampWord = SEAL_WORDS[info.series] || "名将";
 		const stamp = h("div.plus-hero-stamp", { title: `${info.series ? `${info.series}系列` : "十周年"}珍藏` }, [h("span", { text: `${stampWord}之印` })]);
-		const seal = h("div.plus-hero-seal", null, [h("div.plus-hero-name", { text: info.name }), info.title ? h("div.plus-hero-title", { text: info.title }) : null, stamp]);
+		const heroName = h("div.plus-hero-name");
+		fillPrefixedName(heroName, info.id);
+		const seal = h("div.plus-hero-seal", null, [heroName, info.title ? h("div.plus-hero-title", { text: info.title }) : null, stamp]);
 		const tags = h("div.plus-hero-tags", null, [
 			factionEmblem(info.group, info.groupName, { size: 42 }),
 			h("div.plus-hero-plates", null, [info.series ? h("span.plus-hero-series", { text: `${info.series}系列` }) : null, rarityBadge(info.rarity, { size: 42 })]),
