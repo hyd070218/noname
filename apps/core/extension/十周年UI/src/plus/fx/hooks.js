@@ -12,7 +12,11 @@ import { PLUS_KEYS } from "../keys.js";
 import { playSound } from "../audio.js";
 import { rectOf } from "./stage.js";
 import { replacePopup, settleCast, setupBroadcast } from "./broadcast.js";
-import { slash, bagua, chainLock, runeRing, armorBreak, goldRing, flames } from "./effects.js";
+import { slash, chainLock, runeRing, armorBreak, goldRing, flames } from "./effects.js";
+
+/** 上游十周年UI 挂在 lib.animate.skill 上的金色八卦骨骼动画（移掉后自动回落到单行技能播报） */
+const BAGUA_SKILL_ANIMATIONS = ["bagua_skill", "bazhen_bagua", "linglong_bagua", "rw_bagua_skill"];
+const BAGUA_SPINE_NAMES = new Set(["effect_baguazhen", "XTBGZ_xiao"]);
 
 const LEVELS = { off: 0, low: 1, mid: 2, high: 3 };
 const level = () => LEVELS[lib.config[PLUS_KEYS.fx]] ?? 2;
@@ -186,8 +190,6 @@ function onUseCard(player, event) {
 	if (!L || !event?.card || isFxSuppressed()) return;
 	const name = get.name(event.card, player);
 	if (name === "wuxie") {
-		const arena = rectOf(ui.arena);
-		if (arena) bagua(arena.x, arena.y - arena.h * 0.08, Math.min(arena.w, arena.h) * 0.2, L);
 		playSound("chime");
 	} else if (name === "jiu" && L >= 2) {
 		const rect = rectOf(player);
@@ -222,6 +224,20 @@ export function setupFx() {
 	installed = true;
 	document.documentElement.dataset.plusFx = Object.keys(LEVELS).find(k => LEVELS[k] === level()) || "mid";
 	setupBroadcast();
+	if (lib.animate?.skill) {
+		for (const key of BAGUA_SKILL_ANIMATIONS) delete lib.animate.skill[key];
+	}
+	const anim = window.decadeUI?.animation;
+	if (anim && typeof anim.playSpine === "function" && !anim.playSpine._plusBaguaBlocked) {
+		const rawPlaySpine = anim.playSpine;
+		const wrappedPlaySpine = function (sprite, position) {
+			const name = typeof sprite === "string" ? sprite : sprite?.name;
+			if (name && BAGUA_SPINE_NAMES.has(name)) return null;
+			return rawPlaySpine.call(this, sprite, position);
+		};
+		wrappedPlaySpine._plusBaguaBlocked = true;
+		anim.playSpine = wrappedPlaySpine;
+	}
 	const proto = lib.element.Player.prototype;
 	wrap(proto, "$damage", function (_r, source) {
 		onDamage(this, source);

@@ -1,5 +1,5 @@
 /**
- * @fileoverview 打击特效绘制：刀光、烈焰、紫电、冰霜、无懈八卦、铁索、惩魄符文、护甲碎裂
+ * @fileoverview 打击特效绘制：刀光、烈焰、紫电、冰霜、铁索、惩魄符文、护甲碎裂
  * @description 全部为 Canvas 2D 矢量/预渲染贴图绘制，不使用任何滤镜；光晕用预渲染径向渐变贴图 + lighter 混合。
  */
 import { play, easeOut, rand } from "./stage.js";
@@ -210,81 +210,6 @@ export function armorBreak(rect) {
 		}
 	});
 	shards(rect, "rgba(205,215,228,0.95)", 12);
-}
-
-const TRIGRAMS = [
-	[1, 1, 1],
-	[0, 1, 1],
-	[1, 0, 1],
-	[0, 0, 1],
-	[1, 1, 0],
-	[0, 1, 0],
-	[1, 0, 0],
-	[0, 0, 0],
-];
-
-/** 无懈可击：金色八卦结界 */
-export function bagua(x, y, radius = 110, level = 2) {
-	const sprite = glowSprite("rgba(255,200,80,0.85)", 128);
-	play(level >= 3 ? 1400 : 1100, (ctx, t) => {
-		const appear = easeOut(Math.min(1, t / 0.3));
-		const alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
-		const r = radius * (0.6 + 0.4 * appear);
-		ctx.translate(x, y);
-		ctx.globalAlpha = alpha * 0.8;
-		ctx.globalCompositeOperation = "lighter";
-		ctx.drawImage(sprite, -r * 1.6, -r * 1.6, r * 3.2, r * 3.2);
-		ctx.globalCompositeOperation = "source-over";
-		ctx.globalAlpha = alpha;
-		// 外环
-		ctx.rotate(t * 1.4);
-		ctx.strokeStyle = "rgba(255,214,120,0.95)";
-		ctx.lineWidth = 3;
-		ctx.beginPath();
-		ctx.arc(0, 0, r, 0, Math.PI * 2);
-		ctx.stroke();
-		ctx.lineWidth = 1.2;
-		ctx.beginPath();
-		ctx.arc(0, 0, r * 0.93, 0, Math.PI * 2);
-		ctx.stroke();
-		// 八卦爻
-		ctx.fillStyle = "rgba(255,226,150,0.95)";
-		for (let i = 0; i < 8; i++) {
-			ctx.save();
-			ctx.rotate((i * Math.PI) / 4);
-			ctx.translate(0, -r * 0.74);
-			TRIGRAMS[i].forEach((solid, row) => {
-				const yy = row * 7 - 7;
-				const w = r * 0.32;
-				if (solid) ctx.fillRect(-w / 2, yy, w, 4);
-				else {
-					ctx.fillRect(-w / 2, yy, w * 0.4, 4);
-					ctx.fillRect(w * 0.1, yy, w * 0.4, 4);
-				}
-			});
-			ctx.restore();
-		}
-		// 太极
-		ctx.rotate(-t * 3.2);
-		const ir = r * 0.36;
-		ctx.fillStyle = "rgba(255,236,190,0.95)";
-		ctx.beginPath();
-		ctx.arc(0, 0, ir, 0, Math.PI * 2);
-		ctx.fill();
-		ctx.fillStyle = "rgba(60,36,10,0.9)";
-		ctx.beginPath();
-		ctx.arc(0, 0, ir, -Math.PI / 2, Math.PI / 2);
-		ctx.arc(0, ir / 2, ir / 2, Math.PI / 2, -Math.PI / 2, true);
-		ctx.arc(0, -ir / 2, ir / 2, Math.PI / 2, -Math.PI / 2);
-		ctx.fill();
-		ctx.beginPath();
-		ctx.arc(0, -ir / 2, ir / 7, 0, Math.PI * 2);
-		ctx.fill();
-		ctx.fillStyle = "rgba(255,236,190,0.95)";
-		ctx.beginPath();
-		ctx.arc(0, ir / 2, ir / 7, 0, Math.PI * 2);
-		ctx.fill();
-	});
 }
 
 /** 铁索连环：链环沿椭圆依次扣上 */
