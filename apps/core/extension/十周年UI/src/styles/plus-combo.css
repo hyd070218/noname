@@ -1,0 +1,887 @@
+/**
+ * 十周年体验增强 - 连招技充能剑键与全屏特写动画（src/plus/combo.js）
+ * 严格遵守帧率护航规范：
+ * - 全部动画只使用 transform / translate / scale / opacity / clip-path；
+ * - 绝不使用 filter: blur、A:nth-child(n) > div 或 A ~ B ... div 选择器；
+ * - 尊重 prefers-reduced-motion 降低动态偏好。
+ */
+
+/* 复位本体全局 div 规则 */
+:where(.plus-combo-tip, .plus-combo-cine) div,
+.plus-combo-tip,
+.plus-combo-cine {
+	position: relative;
+	display: block;
+	transition: none;
+}
+
+/* 隐藏本体头像上与连招剑重复的“×× 可连击”纯文字小条 */
+.player > .tipContainer > .tip.plus-combo-tip-hidden {
+	display: none !important;
+}
+.player > .tipContainer.plus-combo-tip-empty {
+	display: none !important;
+}
+
+/* ===================== 角色旁「连招剑 / 连招键」 ===================== */
+
+.player > .plus-combo-key {
+	position: absolute !important;
+	top: 2px;
+	z-index: 91;
+	display: flex !important;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	width: 38px;
+	height: 92px;
+	padding: 0;
+	margin: 0;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	outline: none;
+	pointer-events: auto;
+	user-select: none;
+	translate: 0 var(--plus-combo-lift, 0px);
+	transition:
+		transform 0.16s cubic-bezier(0.2, 0.85, 0.25, 1),
+		translate 0.2s cubic-bezier(0.2, 0.85, 0.25, 1);
+	will-change: transform;
+}
+
+/* 自己座位（默认右手布局在卡面左翼，左手布局镜像至右翼），稳稳位于技能列上方 */
+.player > .plus-combo-key[data-self="1"][data-side="left"] {
+	left: -58px;
+	right: auto;
+	top: -4px;
+}
+.player > .plus-combo-key[data-self="1"][data-side="right"] {
+	right: -46px;
+	left: auto;
+	top: -4px;
+}
+
+/* 其余座位：左翼避开 .camp-wrap（约 19px），右翼贴近卡面右侧 */
+.player > .plus-combo-key[data-self="0"][data-side="left"] {
+	left: -56px;
+	right: auto;
+	top: 8px;
+}
+.player > .plus-combo-key[data-self="0"][data-side="right"] {
+	right: -44px;
+	left: auto;
+	top: 8px;
+}
+
+.player.dead > .plus-combo-key {
+	display: none !important;
+}
+
+.player > .plus-combo-key:hover,
+.player > .plus-combo-key:focus-visible {
+	transform: scale(1.07);
+}
+.player > .plus-combo-key:active {
+	transform: scale(0.95);
+}
+.player > .plus-combo-key:focus-visible > .plus-combo-label {
+	box-shadow: 0 0 0 2px #ffe394;
+}
+
+/* 剑身背后微光：仅在半充能/满能爆发时点亮 */
+.plus-combo-aura {
+	position: absolute;
+	left: 50%;
+	top: 40%;
+	width: 44px;
+	height: 74px;
+	transform: translate(-50%, -50%) scale(0.75);
+	border-radius: 50%;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(ellipse at center, rgba(255, 198, 72, 0.72), rgba(255, 132, 28, 0.28) 52%, transparent 74%);
+	transition:
+		opacity 0.28s ease-out,
+		transform 0.28s ease-out;
+}
+
+.plus-combo-key[data-charge="half"] > .plus-combo-aura {
+	opacity: 0.78;
+	transform: translate(-50%, -44%) scale(0.95);
+	animation: plus-combo-aura-breathe 2.2s ease-in-out infinite;
+}
+
+.plus-combo-key[data-charge="full"] > .plus-combo-aura {
+	opacity: 1;
+	background: radial-gradient(ellipse at center, rgba(255, 248, 198, 0.95), rgba(255, 186, 52, 0.55) 48%, transparent 74%);
+	transform: translate(-50%, -50%) scale(1.22);
+}
+
+/* 满能冲击金环 */
+.plus-combo-ring {
+	position: absolute;
+	left: 50%;
+	top: 42%;
+	width: 34px;
+	height: 34px;
+	margin-left: -17px;
+	margin-top: -17px;
+	border-radius: 50%;
+	border: 2px solid #ffe594;
+	box-shadow: 0 0 12px rgba(255, 200, 70, 0.9);
+	pointer-events: none;
+	opacity: 0;
+}
+.plus-combo-ring.burst {
+	animation: plus-combo-ring-burst 0.72s cubic-bezier(0.16, 0.9, 0.3, 1) forwards;
+}
+
+/* SVG 剑体 */
+.plus-combo-svg {
+	position: relative;
+	z-index: 2;
+	width: 34px;
+	height: 76px;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* 能量柱：锚定剑格底端（y=58.5），通过 scaleY(0 -> 0.49 -> 1) 顺滑充能并精准对齐中段刻度 */
+.plus-combo-energy-scale {
+	transform-box: view-box;
+	transform-origin: 20px 58.5px;
+	transform: scaleY(0);
+	transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.plus-combo-key[data-charge="half"] .plus-combo-energy-scale {
+	transform: scaleY(0.49);
+}
+.plus-combo-key[data-charge="full"] .plus-combo-energy-scale {
+	transform: scaleY(1);
+	transition-duration: 0.22s;
+}
+
+.plus-combo-energy-meniscus {
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+.plus-combo-key[data-charge="half"] .plus-combo-energy-meniscus,
+.plus-combo-key[data-charge="full"] .plus-combo-energy-meniscus {
+	opacity: 0.95;
+}
+
+.plus-combo-energy-sheen {
+	opacity: 0;
+	transform: translateY(34px);
+}
+.plus-combo-key[data-charge="half"] .plus-combo-energy-sheen {
+	opacity: 0.85;
+	animation: plus-combo-sheen-half 1.8s ease-in-out infinite;
+}
+.plus-combo-key[data-charge="full"] .plus-combo-energy-sheen {
+	opacity: 1;
+	animation: plus-combo-sheen-full 0.7s ease-out infinite;
+}
+
+/* 护手宝珠状态 */
+.plus-combo-gem {
+	fill: #241911;
+	stroke: #c49242;
+	stroke-width: 1.2;
+	transition: fill 0.25s;
+}
+.plus-combo-key[data-charge="half"] .plus-combo-gem {
+	fill: #ffbe3d;
+	stroke: #fff2be;
+}
+.plus-combo-key[data-charge="full"] .plus-combo-gem {
+	fill: #fffbe6;
+	stroke: #ffffff;
+}
+
+/* 半充能/满能角标 */
+.plus-combo-pip {
+	position: absolute;
+	top: 1px;
+	right: -4px;
+	z-index: 4;
+	padding: 1px 4px;
+	border-radius: 7px;
+	font-family: var(--plus-main);
+	font-size: 10px;
+	line-height: 1.1;
+	font-weight: 700;
+	letter-spacing: 0;
+	color: #3a1904;
+	background: linear-gradient(180deg, #fff0b4, #e5a938);
+	border: 1px solid #fff8dc;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+	opacity: 0;
+	transform: scale(0.6);
+	pointer-events: none;
+	transition:
+		opacity 0.22s,
+		transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.plus-combo-key[data-charge="half"] > .plus-combo-pip,
+.plus-combo-key[data-charge="full"] > .plus-combo-pip {
+	opacity: 1;
+	transform: scale(1);
+}
+.plus-combo-key[data-charge="full"] > .plus-combo-pip {
+	color: #fff6e0;
+	background: linear-gradient(180deg, #df3f24, #90180c);
+	border-color: #ffe396;
+}
+
+/* 底座铭牌（2 字技能名，如「破戎」「骁贲」） */
+.plus-combo-label {
+	position: relative;
+	z-index: 3;
+	margin-top: -4px;
+	min-width: 34px;
+	padding: 1px 4px 2px;
+	border-radius: 3px;
+	border: 1px solid rgba(206, 166, 98, 0.62);
+	background: linear-gradient(180deg, rgba(56, 36, 20, 0.94), rgba(24, 14, 8, 0.96));
+	box-shadow:
+		inset 0 1px 0 rgba(255, 232, 180, 0.22),
+		0 2px 5px rgba(0, 0, 0, 0.65);
+	font-family: var(--plus-main);
+	font-size: 11px;
+	line-height: 1.15;
+	letter-spacing: 1px;
+	text-align: center;
+	white-space: nowrap;
+	color: #dfd0b2;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	pointer-events: none;
+	transition:
+		border-color 0.22s,
+		color 0.22s;
+}
+.plus-combo-key[data-charge="half"] > .plus-combo-label {
+	border-color: #ffd97a;
+	background: linear-gradient(180deg, rgba(112, 68, 22, 0.96), rgba(48, 26, 8, 0.98));
+	color: #fff0b8;
+}
+.plus-combo-key[data-charge="full"] > .plus-combo-label {
+	border-color: #fff4c8;
+	background: linear-gradient(180deg, #c2371e, #6e150a);
+	color: #fff7d6;
+}
+.plus-combo-key[data-charge="full"] {
+	animation: plus-combo-key-surge 0.52s cubic-bezier(0.18, 0.95, 0.3, 1.15);
+}
+
+@keyframes plus-combo-aura-breathe {
+	50% {
+		opacity: 1;
+		transform: translate(-50%, -44%) scale(1.06);
+	}
+}
+@keyframes plus-combo-sheen-half {
+	0% {
+		transform: translateY(34px);
+		opacity: 0;
+	}
+	30% {
+		opacity: 0.72;
+	}
+	85% {
+		transform: translateY(8px);
+		opacity: 0.1;
+	}
+	100% {
+		transform: translateY(8px);
+		opacity: 0;
+	}
+}
+@keyframes plus-combo-sheen-full {
+	0% {
+		transform: translateY(36px);
+		opacity: 0;
+	}
+	35% {
+		opacity: 0.9;
+	}
+	100% {
+		transform: translateY(-24px);
+		opacity: 0;
+	}
+}
+@keyframes plus-combo-ring-burst {
+	0% {
+		opacity: 0.95;
+		transform: scale(0.5);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(2.6);
+	}
+}
+@keyframes plus-combo-key-surge {
+	0% {
+		transform: scale(1);
+	}
+	32% {
+		transform: scale(1.22);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+/* ===================== 连招公式浮卡 ===================== */
+
+.plus-combo-tip {
+	position: fixed !important;
+	z-index: 95;
+	width: 280px;
+	max-width: calc(100vw - 24px);
+	padding: 10px 12px;
+	box-sizing: border-box;
+	border-radius: 7px;
+	border: 1px solid rgba(232, 194, 114, 0.78);
+	background: linear-gradient(180deg, rgba(40, 26, 16, 0.84), rgba(20, 13, 8, 0.88));
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 232, 178, 0.16),
+		0 10px 26px rgba(0, 0, 0, 0.62);
+	font-family: var(--plus-main);
+	color: #f3e6cc;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+	opacity: 0;
+	transform: translateY(4px) scale(0.97);
+	pointer-events: none;
+	transition:
+		opacity 0.16s ease-out,
+		transform 0.16s ease-out;
+}
+.plus-combo-tip.show {
+	opacity: 1;
+	transform: none;
+	pointer-events: auto;
+}
+.plus-combo-tip-item + .plus-combo-tip-item {
+	margin-top: 9px;
+	padding-top: 9px;
+	border-top: 1px solid rgba(226, 184, 108, 0.25);
+}
+.plus-combo-tip-head {
+	display: flex !important;
+	align-items: center;
+	gap: 7px;
+}
+.plus-combo-tip-seal {
+	display: inline-block;
+	padding: 1px 6px;
+	border-radius: 3px;
+	border: 1px solid rgba(255, 224, 152, 0.82);
+	background: linear-gradient(180deg, #b52d1a, #6c140a);
+	color: #fff2cc;
+	font-size: 11px;
+	line-height: 1.3;
+	letter-spacing: 1px;
+}
+.plus-combo-tip-name {
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: 1px;
+	color: #ffe396;
+}
+.plus-combo-tip-state {
+	margin-left: auto;
+	font-size: 11.5px;
+	color: rgba(235, 214, 172, 0.78);
+}
+.plus-combo-tip-item[data-stage="half"] .plus-combo-tip-state {
+	color: #ffd86e;
+	font-weight: 700;
+}
+.plus-combo-tip-item[data-stage="full"] .plus-combo-tip-state {
+	color: #ff9c6e;
+	font-weight: 700;
+}
+.plus-combo-tip-formula {
+	display: flex !important;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 7px 0 6px;
+	padding: 5px 8px;
+	border-radius: 5px;
+	border: 1px solid rgba(220, 178, 104, 0.34);
+	background: rgba(12, 8, 5, 0.56);
+}
+.plus-combo-step {
+	display: inline-block;
+	padding: 1px 7px;
+	border-radius: 3px;
+	border: 1px solid rgba(196, 162, 104, 0.4);
+	background: rgba(66, 46, 26, 0.55);
+	font-size: 12.5px;
+	color: #dccbb0;
+}
+.plus-combo-step.lit {
+	border-color: #ffe28c;
+	background: linear-gradient(180deg, rgba(212, 146, 36, 0.85), rgba(132, 74, 14, 0.9));
+	color: #fff9e2;
+	box-shadow: 0 0 8px rgba(255, 198, 72, 0.45);
+}
+.plus-combo-step.ready {
+	border-color: rgba(255, 212, 114, 0.86);
+	background: rgba(128, 56, 18, 0.72);
+	color: #ffdf9a;
+}
+.plus-combo-plus {
+	font-size: 12px;
+	color: #e6ba64;
+	font-weight: 700;
+}
+.plus-combo-tip-desc {
+	font-size: 12.5px;
+	line-height: 1.48;
+	color: #e9dcc2;
+}
+
+/* ===================== 全屏连招技爆发特写动画 ===================== */
+
+.plus-combo-cine {
+	position: fixed !important;
+	inset: 0;
+	/* 位于画布层 .plus-fx-canvas (z-index: 30) 正下方，让剑芒与金尘自然飞溅在立绘与大字之上 */
+	z-index: 29;
+	pointer-events: none !important;
+	overflow: hidden;
+	contain: layout paint;
+	--cine-a: 124, 28, 16;
+	--cine-b: 42, 12, 8;
+	--cine-accent: #ffd978;
+	animation: plus-combo-cine-life 1.68s linear forwards;
+}
+
+.plus-combo-cine[data-group="wei"] {
+	--cine-a: 28, 66, 138;
+	--cine-b: 12, 24, 58;
+	--cine-accent: #a6d4ff;
+}
+.plus-combo-cine[data-group="shu"] {
+	--cine-a: 148, 36, 20;
+	--cine-b: 56, 12, 8;
+	--cine-accent: #ffb878;
+}
+.plus-combo-cine[data-group="wu"] {
+	--cine-a: 24, 102, 58;
+	--cine-b: 10, 40, 24;
+	--cine-accent: #9ef2b8;
+}
+.plus-combo-cine[data-group="qun"] {
+	--cine-a: 112, 74, 24;
+	--cine-b: 36, 22, 10;
+	--cine-accent: #ffe08a;
+}
+.plus-combo-cine[data-group="jin"] {
+	--cine-a: 86, 44, 138;
+	--cine-b: 30, 14, 56;
+	--cine-accent: #d8b8ff;
+}
+.plus-combo-cine[data-group="shen"] {
+	--cine-a: 152, 98, 22;
+	--cine-b: 48, 26, 6;
+	--cine-accent: #fff0a8;
+}
+.plus-combo-cine[data-group="ming"] {
+	--cine-a: 96, 28, 142;
+	--cine-b: 28, 8, 48;
+	--cine-accent: #e0a8ff;
+}
+
+/* 全屏暗影压场 */
+.plus-combo-cine-dim {
+	position: absolute !important;
+	inset: 0;
+	background: radial-gradient(ellipse 75% 60% at 46% 50%, rgba(16, 10, 6, 0.42), rgba(6, 4, 2, 0.78) 85%);
+	animation: plus-combo-dim 1.68s ease-out forwards;
+}
+
+/* 斜切大横幅舞台 */
+.plus-combo-cine-band {
+	position: absolute !important;
+	left: -6vw;
+	top: 50%;
+	width: 112vw;
+	height: clamp(230px, 42vh, 340px);
+	margin-top: calc(clamp(230px, 42vh, 340px) * -0.5);
+	transform: rotate(-4.5deg);
+	background:
+		linear-gradient(115deg, rgba(255, 224, 142, 0.14) 0%, transparent 34%, rgba(255, 210, 108, 0.16) 66%, transparent 100%),
+		linear-gradient(90deg, rgba(var(--cine-b), 0.94) 0%, rgba(var(--cine-a), 0.92) 38%, rgba(var(--cine-b), 0.94) 100%);
+	box-shadow:
+		0 22px 60px rgba(0, 0, 0, 0.72),
+		inset 0 0 60px rgba(0, 0, 0, 0.45);
+	overflow: hidden;
+	animation: plus-combo-band 1.68s cubic-bezier(0.16, 0.92, 0.24, 1) forwards;
+	will-change: transform, opacity;
+}
+
+/* 极速流光线条：横向锐利剑风流光 + 斜向金光扫影 */
+.plus-combo-cine-streaks {
+	position: absolute !important;
+	inset: 0 -24vw;
+	background:
+		linear-gradient(
+			180deg,
+			transparent 0%,
+			transparent 11%,
+			rgba(255, 236, 174, 0.22) 11.6%,
+			transparent 12.6%,
+			transparent 26%,
+			rgba(255, 224, 144, 0.1) 26.8%,
+			transparent 28.2%,
+			transparent 51%,
+			rgba(255, 246, 206, 0.14) 51.5%,
+			transparent 52.8%,
+			transparent 74%,
+			rgba(255, 220, 132, 0.12) 74.6%,
+			transparent 76%,
+			transparent 86%,
+			rgba(255, 238, 182, 0.2) 86.6%,
+			transparent 87.8%,
+			transparent 100%
+		),
+		linear-gradient(108deg, transparent 22%, rgba(255, 234, 168, 0.14) 38%, rgba(255, 248, 214, 0.22) 44%, transparent 56%);
+	animation: plus-combo-streaks 1.68s linear forwards;
+	will-change: transform;
+}
+
+/* 上下鎏金刀锋压边 */
+.plus-combo-cine-rim {
+	position: absolute !important;
+	left: 0;
+	right: 0;
+	height: 3px;
+	background: linear-gradient(90deg, transparent 4%, #c98f32 18%, #fff3bc 50%, #c98f32 82%, transparent 96%);
+	box-shadow: 0 0 12px rgba(255, 214, 108, 0.85);
+}
+.plus-combo-cine-rim.top {
+	top: 0;
+}
+.plus-combo-cine-rim.bottom {
+	bottom: 0;
+}
+
+/* 左侧大尺寸武将当前皮肤特写（反向回正，避免人物歪斜与头冠裁切） */
+.plus-combo-cine-art-wrap {
+	position: absolute !important;
+	left: 10vw;
+	top: -10%;
+	bottom: -16%;
+	width: clamp(330px, 40vw, 560px);
+	transform: rotate(4.5deg);
+	pointer-events: none;
+}
+
+.plus-combo-cine-aura {
+	position: absolute !important;
+	inset: 6% 4%;
+	background: radial-gradient(ellipse at 52% 46%, rgba(255, 214, 108, 0.42), rgba(var(--cine-a), 0.25) 48%, transparent 74%);
+	animation: plus-combo-art-aura 1.68s ease-out forwards;
+}
+
+.plus-combo-cine-art {
+	position: absolute !important;
+	inset: 0;
+	background-size: cover !important;
+	background-position: center 7% !important;
+	background-repeat: no-repeat !important;
+	-webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 75%, transparent 100%);
+	mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 75%, transparent 100%);
+	animation: plus-combo-art 1.68s cubic-bezier(0.16, 0.9, 0.26, 1) forwards;
+	will-change: transform, opacity;
+}
+
+/* 横扫刀锋强光 */
+.plus-combo-cine-slash {
+	position: absolute !important;
+	left: -25%;
+	top: 46%;
+	width: 150%;
+	height: 16px;
+	margin-top: -8px;
+	background: linear-gradient(90deg, transparent 0%, rgba(255, 212, 102, 0.85) 36%, #ffffff 52%, rgba(255, 224, 132, 0.78) 68%, transparent 100%);
+	box-shadow: 0 0 26px rgba(255, 224, 120, 0.95);
+	animation: plus-combo-slash 0.46s cubic-bezier(0.16, 0.92, 0.24, 1) forwards;
+	will-change: transform, opacity;
+}
+
+/* 右侧技能与连招信息群（反向回正，文字端庄利落） */
+.plus-combo-cine-info {
+	position: absolute !important;
+	left: clamp(390px, 47vw, 660px);
+	right: 8vw;
+	top: 50%;
+	transform: translateY(-50%) rotate(4.5deg);
+	display: flex !important;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	font-family: var(--plus-main);
+	animation: plus-combo-info 1.68s cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
+	will-change: transform, opacity;
+}
+
+.plus-combo-cine-badges {
+	display: flex !important;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.plus-combo-cine-seal {
+	display: inline-block;
+	padding: 3px 12px;
+	border-radius: 4px;
+	border: 1.5px solid #ffe49c;
+	background: linear-gradient(180deg, #cf341c, #7a140a);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 240, 200, 0.4),
+		0 4px 12px rgba(0, 0, 0, 0.55);
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: 3px;
+	text-indent: 3px;
+	color: #fff6d6;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.plus-combo-cine-formula {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 7px;
+	padding: 3px 13px;
+	border-radius: 16px;
+	border: 1px solid rgba(255, 224, 144, 0.72);
+	background: rgba(16, 10, 6, 0.72);
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+	font-size: 15px;
+	color: #fff2c6;
+}
+.plus-combo-cine-formula em {
+	font-style: normal;
+	font-weight: 700;
+	color: #ffe38c;
+}
+.plus-combo-cine-formula i {
+	font-style: normal;
+	color: #ff9a52;
+	font-weight: 700;
+}
+
+/* 巨幅烫金大字技能名 */
+.plus-combo-cine-skill {
+	font-family: var(--plus-brush);
+	font-size: clamp(64px, 7.6vw, 102px);
+	line-height: 1.04;
+	letter-spacing: 12px;
+	color: #fff0b4;
+	text-shadow:
+		0 -2px 0 #fffbe2,
+		0 3px 0 #9c5b10,
+		0 6px 0 #4d2606,
+		0 10px 26px rgba(0, 0, 0, 0.88),
+		0 0 28px rgba(255, 196, 68, 0.72);
+	animation: plus-combo-skill-slam 0.44s 0.08s cubic-bezier(0.14, 0.96, 0.24, 1.08) both;
+	will-change: transform, opacity;
+}
+
+/* 双段充能满贯金条 */
+.plus-combo-cine-bar {
+	width: clamp(220px, 28vw, 380px);
+	height: 5px;
+	border-radius: 3px;
+	background: rgba(14, 9, 6, 0.72);
+	border: 1px solid rgba(255, 218, 134, 0.52);
+	overflow: hidden;
+}
+.plus-combo-cine-bar-fill {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(90deg, #ff7a22, #ffd666 55%, #fffce4 100%);
+	transform-origin: left center;
+	animation: plus-combo-bar-fill 0.42s 0.1s cubic-bezier(0.16, 0.9, 0.26, 1) both;
+}
+
+/* 武将名与称号 */
+.plus-combo-cine-who {
+	font-size: 20px;
+	letter-spacing: 2px;
+	color: #f4e6c6;
+	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+}
+.plus-combo-cine-who b {
+	font-weight: 700;
+	color: var(--cine-accent);
+}
+.plus-combo-cine-who span {
+	font-size: 16px;
+	color: rgba(242, 224, 186, 0.84);
+}
+
+/* 关键帧：全部只操作 transform / opacity / clip-path */
+@keyframes plus-combo-cine-life {
+	0%,
+	80% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+@keyframes plus-combo-dim {
+	0% {
+		opacity: 0;
+	}
+	12%,
+	78% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+@keyframes plus-combo-band {
+	0% {
+		opacity: 0;
+		transform: rotate(-4.5deg) scaleY(0.08);
+	}
+	11% {
+		opacity: 1;
+		transform: rotate(-4.5deg) scaleY(1.03);
+	}
+	18%,
+	80% {
+		opacity: 1;
+		transform: rotate(-4.5deg) scaleY(1);
+	}
+	100% {
+		opacity: 0;
+		transform: rotate(-4.5deg) scaleY(0.14);
+	}
+}
+@keyframes plus-combo-streaks {
+	from {
+		transform: translateX(-14vw);
+	}
+	to {
+		transform: translateX(14vw);
+	}
+}
+@keyframes plus-combo-art {
+	0% {
+		opacity: 0;
+		transform: translateX(-84px) scale(1.18);
+	}
+	16% {
+		opacity: 1;
+		transform: translateX(0) scale(1.03);
+	}
+	82% {
+		opacity: 1;
+		transform: translateX(16px) scale(1.08);
+	}
+	100% {
+		opacity: 0;
+		transform: translateX(36px) scale(1.1);
+	}
+}
+@keyframes plus-combo-art-aura {
+	0% {
+		opacity: 0;
+		transform: scale(0.7);
+	}
+	20% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
+	82% {
+		opacity: 0.85;
+		transform: scale(1);
+	}
+	100% {
+		opacity: 0;
+	}
+}
+@keyframes plus-combo-slash {
+	0% {
+		opacity: 0;
+		transform: translateX(-60%) scaleY(0.4);
+	}
+	28% {
+		opacity: 1;
+		transform: translateX(0) scaleY(1.4);
+	}
+	100% {
+		opacity: 0;
+		transform: translateX(52%) scaleY(0.15);
+	}
+}
+@keyframes plus-combo-info {
+	0% {
+		opacity: 0;
+		transform: translate(38px, -50%) rotate(4.5deg);
+	}
+	16% {
+		opacity: 1;
+		transform: translate(0, -50%) rotate(4.5deg);
+	}
+	82% {
+		opacity: 1;
+		transform: translate(-10px, -50%) rotate(4.5deg);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-24px, -50%) rotate(4.5deg);
+	}
+}
+@keyframes plus-combo-skill-slam {
+	0% {
+		opacity: 0;
+		transform: scale(1.75) translateX(24px);
+	}
+	65% {
+		opacity: 1;
+		transform: scale(0.96) translateX(0);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1) translateX(0);
+	}
+}
+@keyframes plus-combo-bar-fill {
+	from {
+		transform: scaleX(0.48);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+/* ===================== 降低动态偏好 ===================== */
+@media (prefers-reduced-motion: reduce) {
+	.plus-combo-key[data-charge="half"] > .plus-combo-aura,
+	.plus-combo-key[data-charge="half"] .plus-combo-energy-sheen,
+	.plus-combo-key[data-charge="full"] .plus-combo-energy-sheen,
+	.plus-combo-key[data-charge="full"],
+	.plus-combo-cine-streaks,
+	.plus-combo-cine-slash,
+	.plus-combo-cine-skill {
+		animation: none !important;
+	}
+	.plus-combo-cine-band,
+	.plus-combo-cine-art,
+	.plus-combo-cine-info {
+		animation-name: plus-combo-dim !important;
+	}
+}

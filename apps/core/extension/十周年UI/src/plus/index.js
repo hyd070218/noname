@@ -22,6 +22,7 @@ import { setupChoose } from "./choose.js";
 import { setupPicker } from "./picker.js";
 import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
+import { setupCombo } from "./combo.js";
 import { setupTheme } from "./theme.js";
 import { setupNames } from "./names.js";
 import { setupHandFeel } from "./hand/index.js";
@@ -44,7 +45,7 @@ import { setupPerf } from "./perf.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {
@@ -97,6 +98,7 @@ const start = () => {
 	step("自由选将", setupPicker);
 	step("结算大屏", setupResults);
 	step("打击特效", setupFx);
+	step("连招技键与动画", setupCombo);
 	step("大厅浮层", () => maybeShowLobbyOverlay(mountLobby));
 };
 

@@ -29,6 +29,7 @@
 | `src/plus/browser.js`、`catalog.js`、`favorites.js`、`picker.js` | 新增（第八期） | 武将浏览器（图鉴与自由选将共用）、搜索与名单、收藏、自由选将整屏面板 |
 | `src/plus/equips.js`、`ask.js`、`words.js` | 新增（第八期） | 装备区的样子与点按、“是否发动”问话的由来与按钮字、武将名与牌名的取法 |
 | `src/plus/fx/broadcast.js` | 新增（第八期） | 技能播报：代替十周年UI 盖在立绘上的技能名 |
+| `src/plus/combo.js` | 新增（第九期） | 连招技专属「连招剑/连招键」充能器（未充能/50%半充能/100%爆发、悬停连招公式卡、隐藏重复可连击小条）与发动时全屏立绘特写动画（复用 `fx/stage.js` 剑芒火星） |
 | `src/plus/hand/*` | 新增（第七期） | 涟漪手牌：`motion.js`（临界阻尼弹簧轨迹，采样成 Web Animations）、`ripple.js`（排布与让位的纯计算，不碰 DOM）、`hand.js`（接管手牌布局、悬停让位、点击提牌、摸牌飞入）、`drag.js`（横拖整理、横滑连选）、`aim.js`（拖到目标出牌与鎏金指向线）、`preview.js`（悬停看大牌） |
 | `src/plus/guide.js` | 新增（第七期） | 操作引导：提示条按当前这一步改写（选什么、选几个、谁对你出了什么牌），长说明放提示条上方的说明栏，出牌者/目标/身份标在座位顶上 |
 | `src/plus/shortcuts.js`、`feedback.js`、`selection.js` | 新增（第七期） | 快捷键与右键取消；点到不能选的牌、角色或选项时轻晃并写一句原因；选牌、选目标的公用小工具（直接换选、多选时只收回点的那一项） |
@@ -39,7 +40,7 @@
 | `src/plus/perf.js` | 新增（第七期） | 帧率护航：运行时处理录性能轨迹找到的几处耗时（见第 9 节） |
 | `src/plus/assets/cardback.webp` | 新增（第七期） | 自绘的朱漆鎏金卡背 |
 | `src/styles/plus-fonts/*` | 新增 | 两款 SIL OFL 开源字体的子集（思源宋体 SemiBold、马善政毛笔楷书）及许可证，说明见该目录 `README.md` |
-| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
+| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-combo.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-combo.css` 是第九期连招技键与全屏特写；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
 上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。第六期另外接了：`lib.hooks.checkEnd` / `lib.hooks.uncheckEnd`（同步取消键与分支选项）、`Player.prototype.$dieflip`（开 HUD 时不再翻转）、`Player.prototype.tryCardAnimate` 与 `popup`（出牌期间不弹牌名，“判定生效”等状态字照常）、十周年UI 的 `ui.cardDialog` 提示条（选项事件时换成“请点选上方的一个选项”），并且不再包装 `game.playAudio`（技能横幅去掉了台词字幕）。第七期另外接了：`decadeUI.layout.updateHand` 与 `decadeUI.layoutHandDraws`（手牌布局与摸牌飞入）、`Player.prototype` 的 `$throw` / `$give` / `$compare` / `$compareMultiple`、`lib.element.card.updateTransform`、`ui.click.cardmouseenter` / `cardmouseleave`、本体的拖拽状态 `_status.mousedragging` 等（拖牌出牌时在本体处理之前先校正）、`lib.hooks.checkEnd` 里的 `_decadeUI_autoSelect`（没点牌之前不替玩家提牌）、`game.linexy`、`skillButtonTooltip` 的 `positionTooltip` / `show` / `hide`、`decadeUI.APNode.prototype.update`、`lib.updateCanvas`、`ui.arena` 的 `offsetWidth` / `offsetHeight`、观星、分牌弹窗换位时的 `game.$elementGoto` / `game.$swapElement`、一格里的牌怎么叠 `lib.hooks.checkOverflow`、双击武将看资料的 `ui.click.avatar` / `avatar2`（选目标时不弹）、弹窗里牌的 `_hoverfunc` / `_nointro`（说明改写在弹窗底部）。第八期另外接了：`Player.prototype.trySkillAnimate`（分清弹出来的是技能名还是别的字）、`ui.create.characterDialog` 与 `ui.cheat2`（自由选将）、`lib.config.favouriteCharacter` / `recentCharacter`（收藏与最近，和本体共用）、`player.node.equips` 里的装备牌与 `_equipSkills`、“是否发动”那一问的 `_trigger`（完整清单见 noname 仓库 `CLAUDE.md` 第 6.4 节）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
@@ -231,6 +232,7 @@
 7. **过场**：换模式、再来一局、返回大厅都要整页刷新，以前会闪空牌桌和灰底。现在离开前先化成空牌桌，刷新后接着同一张牌桌亮出模式名，选将框摆好才揭开。
 8. 清掉约 1300 行已经没有界面在用的旧样式。
 9. **第八期实机修补**：大厅底栏补 `box-sizing: border-box` 修正三栏整体居中；悬停/右键武将详情弹窗的武将名、品质图标与分包改为绝对定位锚定顶栏基线（解决长技能加宽面板时名字上浮与 460px 顶栏接缝）；局内隐藏本体白色悬浮圆钮 `#roundmenu`（其对局记录入口收进「设置」底栏）及左下角四个单机无效按钮（笑脸/玫瑰/聊天/换肤），装备栏顺势左靠 `14px..162px` 并与手牌左界（`186px`）留出净空，不再重叠。
+10. **连招技键与全屏爆发特写**（`combo.js`、`plus-combo.css`）：所有含 `comboSkill: true` 的武将（威张辽、威马腾、威马超、威吕布、威公孙瓒、威董卓及后续新增连招武将）身旁自动挂载立体「连招剑/连招键」——满足第一段条件时（本体 `${skill}_mark` 生效）剑身下半截充入 50% 鎏金能量并轻鸣，同时隐藏立绘上重复的纯文字可连击小条；真正触发连招技（`logSkill`）时剑身 100% 满能爆发，并播放不阻塞交互（`pointer-events: none`）的全屏武将皮肤特写横幅 + 剑芒金尘粒子；悬停/点击连招键可随时查看两段公式与实时充能进度。
 
 ## 三、从原作者拉取更新
 

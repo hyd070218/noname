@@ -250,6 +250,26 @@ const SOUNDS = {
 		tone(c, { type: "sawtooth", freq: 220, endFreq: 110, t, attack: 0.05, peak: 0.1, decay: 1.2 });
 		SOUNDS.wardrum(c, t + 0.1);
 	},
+	/** 连招技一段充能：清脆上扬的剑鸣晶振 */
+	comboCharge(c, t) {
+		tone(c, { type: "sine", freq: 587.33, endFreq: 880, t, attack: 0.015, peak: 0.16, decay: 0.28 });
+		tone(c, { type: "triangle", freq: 1174.66, endFreq: 1760, t: t + 0.04, attack: 0.012, peak: 0.09, decay: 0.34 });
+		noise(c, { t, attack: 0.01, peak: 0.08, decay: 0.14, filter: "bandpass", freq: 2400, endFreq: 4800, q: 3 });
+	},
+	/** 连招技满能爆发：拔剑斩击 + 战鼓重响 + 鎏金和弦 */
+	comboUnleash(c, t) {
+		SOUNDS.wardrum(c, t);
+		noise(c, { t, attack: 0.015, peak: 0.45, decay: 0.24, filter: "bandpass", freq: 900, endFreq: 6200, q: 2.2 });
+		for (const [freq, delay, peak] of [
+			[1046.5, 0.03, 0.2],
+			[1318.5, 0.08, 0.16],
+			[1567.98, 0.13, 0.14],
+			[2093.0, 0.18, 0.11],
+		]) {
+			tone(c, { type: "triangle", freq, t: t + delay, attack: 0.01, peak, decay: 0.55 });
+			tone(c, { type: "sine", freq: freq * 0.5, t: t + delay, attack: 0.015, peak: peak * 0.7, decay: 0.45 });
+		}
+	},
 };
 
 /**
