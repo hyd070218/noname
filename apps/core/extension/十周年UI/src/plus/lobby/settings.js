@@ -428,6 +428,34 @@ export function openSettings(ctx = {}) {
 		else ui.click?.configMenu?.();
 	};
 
+	const openLog = e => {
+		e.stopPropagation();
+		playSound("tick");
+		close();
+		setTimeout(() => {
+			if (!ui.pause) return;
+			const wasHidden = ui.pause.classList.contains("hidden");
+			if (wasHidden) ui.pause.classList.remove("hidden");
+			ui.click?.pause?.();
+			if (wasHidden) ui.pause.classList.add("hidden");
+		}, 0);
+	};
+	const footActions = [
+		inGame
+			? h("button.plus-sys-reset", {
+					type: "button",
+					title: "查看本局出牌历史记录",
+					text: "对局记录",
+					onclick: openLog,
+				})
+			: null,
+		h("button.plus-sys-reset", {
+			type: "button",
+			text: "恢复默认设置",
+			onclick: restore,
+		}),
+	].filter(Boolean);
+
 	const panel = h("div.plus-sys", { role: "dialog", "aria-modal": "true", "aria-label": "设置" }, [
 		h("div.plus-sys-head", null, [
 			h("div.plus-sys-title", null, [h("span", { text: "设置" })]),
@@ -441,14 +469,7 @@ export function openSettings(ctx = {}) {
 		]),
 		tabs,
 		page,
-		h("div.plus-sys-foot", null, [
-			h("span", { text: "十周年定制版", onclick: tapBrand }),
-			h("button.plus-sys-reset", {
-				type: "button",
-				text: "恢复默认设置",
-				onclick: restore,
-			}),
-		]),
+		h("div.plus-sys-foot", null, [h("span", { text: "十周年定制版", onclick: tapBrand }), h("div.plus-sys-foot-actions", null, footActions)]),
 	]);
 	layer.appendChild(panel);
 	layer.addEventListener("click", e => e.target === layer && dismiss());

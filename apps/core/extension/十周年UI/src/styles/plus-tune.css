@@ -280,7 +280,7 @@ body.dui-plus-theme #window > .dialog.popped:not(.menu),
 
 #window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills {
 	scale: var(--plus-hover-scale, 0.66) !important;
-	background: linear-gradient(180deg, rgba(38, 25, 16, 0.56) 0%, rgba(18, 11, 6, 0.52) 100%) !important;
+	background: linear-gradient(180deg, rgba(16, 10, 6, 0.56) 0 48px, rgba(38, 25, 16, 0.56) 48px, rgba(18, 11, 6, 0.52) 100%) !important;
 	border: 1px solid rgba(214, 174, 102, 0.54) !important;
 	border-radius: 6px !important;
 	box-shadow:
@@ -288,22 +288,26 @@ body.dui-plus-theme #window > .dialog.popped:not(.menu),
 		0 10px 26px rgba(0, 0, 0, 0.48) !important;
 }
 
-/* 顶部势力徽纹保持原始纵横比不拉伸，自然渐隐融入通透暗金底板 */
+/* 顶部势力徽纹保持原始纵横比不拉伸，右侧与底侧同步渐隐融入通透暗金顶栏（加宽面板无接缝） */
 #window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > .plus-char-bg-layer {
-	height: 54px !important;
+	width: 460px !important;
+	right: auto !important;
+	height: 64px !important;
 	bottom: auto !important;
 	background-size: 460px 248px !important;
 	background-position: top left !important;
 	background-repeat: no-repeat !important;
-	opacity: 0.72 !important;
-	-webkit-mask-image: linear-gradient(to bottom, #000 0 36px, transparent 54px);
-	mask-image: linear-gradient(to bottom, #000 0 36px, transparent 54px);
+	opacity: 0.78 !important;
+	-webkit-mask-image: linear-gradient(to bottom, #000 0 38px, transparent 62px), linear-gradient(to right, #000 0 320px, transparent 456px);
+	-webkit-mask-composite: source-in;
+	mask-image: linear-gradient(to bottom, #000 0 38px, transparent 62px), linear-gradient(to right, #000 0 320px, transparent 456px);
+	mask-composite: intersect;
 }
 
 #window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right {
 	height: auto !important;
 	overflow: visible !important;
-	padding: 46px 18px 14px 22px !important;
+	padding: 52px 18px 14px 22px !important;
 }
 
 #window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right > div {

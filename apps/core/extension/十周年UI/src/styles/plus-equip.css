@@ -9,7 +9,7 @@
 
 body.dui-plus-equips #arena.decadeUI > .equips-wrap {
 	--eq-dir: 1;
-	width: 154px;
+	width: 148px;
 	min-width: 0;
 	bottom: 9px;
 	height: calc(100% - 9px);
@@ -18,6 +18,28 @@ body.dui-plus-equips #arena.decadeUI > .equips-wrap {
 
 body.dui-plus-equips #arena.decadeUI:not([data-right-layout="on"]) > .equips-wrap {
 	--eq-dir: -1;
+}
+
+/* 开 HUD 时左下角四个无用按钮已隐藏，装备栏顺势贴边停靠（14px..162px），手牌区从 186px 起排，两者彻底留出 24px 净空 */
+body.dui-plus-hud.dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .equips-wrap {
+	left: 14px !important;
+	right: auto !important;
+}
+
+body.dui-plus-hud.dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .hand-wrap,
+body.dui-plus-hud.dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .hand-back {
+	left: 186px !important;
+}
+
+body.dui-plus-hud.dui-plus-equips #arena.decadeUI:not([data-right-layout="on"]):not([data-alone-equip="off"]) > .equips-wrap {
+	right: 14px !important;
+	left: auto !important;
+}
+
+/* 若单独关闭 HUD 但开着装备区，装备栏仍在 90px..238px，把右手布局手牌左界让到 256px 同样不重叠 */
+body:not(.dui-plus-hud).dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .hand-wrap,
+body:not(.dui-plus-hud).dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .hand-back {
+	left: 256px !important;
 }
 
 body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips-back,

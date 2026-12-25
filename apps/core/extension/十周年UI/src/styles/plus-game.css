@@ -11,14 +11,25 @@
 	transition: none;
 }
 
-/* ============ 收纳本体顶栏 ============ */
+/* ============ 收纳本体顶栏、白色悬浮圆钮与左下角无用装饰键 ============ */
 body.dui-plus-hud #window > #system {
 	opacity: 0 !important;
+	pointer-events: none !important;
+}
+/* 本体白色悬浮圆形菜单钮：功能已收进右上角「设置」（含对局记录与原版菜单），不再漂在牌桌上挡队友明牌 */
+body.dui-plus-hud #window > #roundmenu,
+body.dui-plus-hud #roundmenu {
+	display: none !important;
 	pointer-events: none !important;
 }
 /* 十周年UI 皮肤自带的圆形「菜单」「?」按钮：设置、托管、返回大厅都在顶栏上了 */
 body.dui-plus-hud > .plus-native-hidden {
 	display: none !important;
+}
+/* 十周年UI 触屏布局左下角四个单机无效按钮（笑脸/玫瑰/聊天/换肤）：隐藏以释放左侧空间，避免把装备栏挤进手牌区 */
+body.dui-plus-hud #arena > :is(.xiaolianButton_new, .xiaolianButton_new1, .meiguiButton_new, .meiguiButton_new1, .jiluButton_new, .jiluButton_new1, .huanfuButton_new, .huanfuButton_new1) {
+	display: none !important;
+	pointer-events: none !important;
 }
 
 /* ============ 座次自适应（窄屏时整体缩小，顶排不重叠）============ */

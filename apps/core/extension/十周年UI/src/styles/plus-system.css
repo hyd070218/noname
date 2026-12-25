@@ -569,6 +569,12 @@
 	letter-spacing: 1px;
 }
 
+.plus-sys-foot-actions {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 18px;
+}
+
 .plus-sys-reset {
 	padding: 0;
 	border: 0;

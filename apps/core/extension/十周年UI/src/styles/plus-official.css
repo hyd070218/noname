@@ -652,15 +652,16 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	font-weight: 600;
 }
 
-/* 底部通栏 52px 官方极简黑金导航坞（矢量图标 + 竖细金分隔线） */
+/* 底部通栏 52px 官方极简黑金导航坞（矢量图标 + 竖细金分隔线，border-box 防止 padding 撑宽偏移） */
 .plus-lobby.plus-lobby-official .plus-lobby-nav {
 	left: 0;
 	right: 0;
 	bottom: 0;
 	transform: none;
+	box-sizing: border-box;
 	width: 100%;
 	height: 52px;
-	padding: 0 10%;
+	padding: 0 24px;
 	gap: 0;
 	justify-content: center;
 	align-items: stretch;
@@ -2554,13 +2555,42 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 	z-index: -1;
 }
 
+/* 武将名与分包改用绝对定位钉在顶栏基线上，避免弹窗加宽后 skin1/skin2/pe1 合并同行导致 top:-415px 往上飞 */
 #window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name {
+	position: absolute !important;
+	left: 66px !important;
+	top: 12px !important;
+	right: 128px !important;
+	width: auto !important;
+	height: 32px !important;
+	display: inline-flex !important;
+	align-items: center !important;
 	font-size: 24px !important;
+	line-height: 32px !important;
 	letter-spacing: 1px !important;
+	white-space: nowrap !important;
+	z-index: 2;
+}
+
+#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name > img {
+	position: relative !important;
+	top: -1px !important;
+	width: auto !important;
+	height: 36px !important;
+	margin-left: 6px !important;
+	flex: none !important;
 }
 
 #window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.pack {
+	position: absolute !important;
+	top: 16px !important;
+	right: 18px !important;
+	left: auto !important;
+	float: none !important;
+	height: 24px !important;
+	line-height: 24px !important;
 	font-size: 20px !important;
+	z-index: 2;
 }
 
 #window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right {
