@@ -25,7 +25,8 @@ let pressed = false;
 
 const enabled = () => handOn() && plusOn(lib, "cardPreview");
 
-function build(card) {
+/** 一张牌的大图与说明（手牌悬停、装备条悬停共用） */
+export function cardInfo(card) {
 	const intro = readIntro(card);
 	if (!intro) return null;
 	const { subs, body } = intro;
@@ -106,7 +107,7 @@ export function hidePreview() {
 function show(card) {
 	timer = 0;
 	if (!enabled() || _status.over || !card.isConnected || !handCards().includes(card) || _status.dragged || _status.mousedragging) return false;
-	const next = build(card);
+	const next = cardInfo(card);
 	if (!next) return false;
 	const warm = !!panel;
 	panel?.remove();

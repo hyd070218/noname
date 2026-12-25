@@ -9,10 +9,10 @@
 | `extension.js` | 改动 1 行 | 末尾 import 之后加了 `import "./src/plus/index.js";`，这是唯一的挂载点 |
 | `src/plus/index.js` | 新增 | 入口：加载样式、注册大厅启动页、把配置项追加进菜单；推入 `lib.arenaReady`，牌桌建好后启动各模块 |
 | `src/plus/keys.js`、`config.js`、`toggles.js`、`presets.js` | 新增 | 配置键（统一 `extension_十周年UI_plus*` 前缀）、菜单分组、功能开关、一次性官方预设 |
-| `src/plus/lobby/*` | 新增 | 十周年主大厅：`host.js`（启动页/浮层/模式跳转）、`lobby.js`、`particles.js`（Canvas 微粒）、`codex.js`（武将图鉴）、`records.js`（战绩与战功）、`settings.js`、`panel.js`、`inGameSettings.js` |
+| `src/plus/lobby/*` | 新增 | 十周年主大厅：`host.js`（启动页/浮层/模式跳转）、`lobby.js`、`particles.js`（Canvas 微粒）、`codex.js`（武将图鉴）、`records.js`（战绩与战功）、`settings.js`（大厅与牌桌共用的唯一一个设置窗口，第八期重写）、`curtain.js`（换页时的过场遮罩，第八期）、`panel.js` |
 | `src/plus/store.js` | 新增 | 本地档案：官阶、欢乐豆、救济、欢乐成双段位星级、战功徽章、最近 30 场记录（存一个配置键 `extension_十周年UI_plusProfile`） |
 | `src/plus/roster.js` | 新增 | 图鉴名单：系列分组、稀有度、武将信息；可由其它扩展登记（见第五节） |
-| `src/plus/hud.js` | 新增 | 局内 HUD：原版顶栏收进右上角折叠菜单、记牌器/托管浮标、返回大厅、座次装饰 |
+| `src/plus/hud.js` | 新增 | 局内 HUD：隐藏原版顶栏，右上角只留记牌器、托管、设置、返回大厅；座次装饰 |
 | `src/plus/choose.js` | 新增 | 龙纹选将弹窗 + 右侧技能卷轴；斗地主叫分牌匾 |
 | `src/plus/results.js` | 新增 | 结算大屏：战印、全场数据与 MVP、欢乐豆/星级变化、再来一局/返回大厅 |
 | `src/plus/fx/*` | 新增 | 打击特效：`stage.js`（唯一一块 Canvas 舞台）、`effects.js`（刀光/火焰/闪电/八卦/锁链/符文环…）、`hooks.js`（挂到受伤、阵亡、技能、出牌事件上） |
@@ -26,7 +26,9 @@
 | `src/plus/skillKeys.js` | 新增（第七期） | 技能键点选：提着牌、开着别的技能时也能直接换过去，再点一次取消，发动不了的写明原因；技能说明浮窗的位置与收起 |
 | `src/plus/controls.js` | 新增（第六期） | 操作区：「取消」的三种状态（可撤销选择 / 隐藏 / 正常）、分支选项弹窗内点选、十几个选项时换成小按钮、弹窗与底部按钮至少留 18px |
 | `src/plus/table.js` | 新增（第六期） | 阵亡不翻转（包装 `$dieflip`）、出牌时不在武将脸上弹牌名（包装 `tryCardAnimate` 与 `popup`，只拦这一种弹字）；第七期起给拼点牌写上是谁出的 |
-| `src/plus/lobby/systemCenter.js` | 新增（第六期） | 十周年「系统设置中心」：大厅底栏与局内「菜单 → 系统设置」都打开它，四个分页，仍可进入引擎原生菜单 |
+| `src/plus/browser.js`、`catalog.js`、`favorites.js`、`picker.js` | 新增（第八期） | 武将浏览器（图鉴与自由选将共用）、搜索与名单、收藏、自由选将整屏面板 |
+| `src/plus/equips.js`、`ask.js`、`words.js` | 新增（第八期） | 装备区的样子与点按、“是否发动”问话的由来与按钮字、武将名与牌名的取法 |
+| `src/plus/fx/broadcast.js` | 新增（第八期） | 技能播报：代替十周年UI 盖在立绘上的技能名 |
 | `src/plus/hand/*` | 新增（第七期） | 涟漪手牌：`motion.js`（临界阻尼弹簧轨迹，采样成 Web Animations）、`ripple.js`（排布与让位的纯计算，不碰 DOM）、`hand.js`（接管手牌布局、悬停让位、点击提牌、摸牌飞入）、`drag.js`（横拖整理、横滑连选）、`aim.js`（拖到目标出牌与鎏金指向线）、`preview.js`（悬停看大牌） |
 | `src/plus/guide.js` | 新增（第七期） | 操作引导：提示条按当前这一步改写（选什么、选几个、谁对你出了什么牌），长说明放提示条上方的说明栏，出牌者/目标/身份标在座位顶上 |
 | `src/plus/shortcuts.js`、`feedback.js`、`selection.js` | 新增（第七期） | 快捷键与右键取消；点到不能选的牌、角色或选项时轻晃并写一句原因；选牌、选目标的公用小工具（直接换选、多选时只收回点的那一项） |
@@ -37,10 +39,10 @@
 | `src/plus/perf.js` | 新增（第七期） | 帧率护航：运行时处理录性能轨迹找到的几处耗时（见第 9 节） |
 | `src/plus/assets/cardback.webp` | 新增（第七期） | 自绘的朱漆鎏金卡背 |
 | `src/styles/plus-fonts/*` | 新增 | 两款 SIL OFL 开源字体的子集（思源宋体 SemiBold、马善政毛笔楷书）及许可证，说明见该目录 `README.md` |
-| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是系统设置中心；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
+| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
-上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。第六期另外接了：`lib.hooks.checkEnd` / `lib.hooks.uncheckEnd`（同步取消键与分支选项）、`Player.prototype.$dieflip`（开 HUD 时不再翻转）、`Player.prototype.tryCardAnimate` 与 `popup`（出牌期间不弹牌名，“判定生效”等状态字照常）、十周年UI 的 `ui.cardDialog` 提示条（选项事件时换成“请点选上方的一个选项”），并且不再包装 `game.playAudio`（技能横幅去掉了台词字幕）。第七期另外接了：`decadeUI.layout.updateHand` 与 `decadeUI.layoutHandDraws`（手牌布局与摸牌飞入）、`Player.prototype` 的 `$throw` / `$give` / `$compare` / `$compareMultiple`、`lib.element.card.updateTransform`、`ui.click.cardmouseenter` / `cardmouseleave`、本体的拖拽状态 `_status.mousedragging` 等（拖牌出牌时在本体处理之前先校正）、`lib.hooks.checkEnd` 里的 `_decadeUI_autoSelect`（没点牌之前不替玩家提牌）、`game.linexy`、`skillButtonTooltip` 的 `positionTooltip` / `show` / `hide`、`decadeUI.APNode.prototype.update`、`lib.updateCanvas`、`ui.arena` 的 `offsetWidth` / `offsetHeight`、观星、分牌弹窗换位时的 `game.$elementGoto` / `game.$swapElement`、一格里的牌怎么叠 `lib.hooks.checkOverflow`、双击武将看资料的 `ui.click.avatar` / `avatar2`（选目标时不弹）、弹窗里牌的 `_hoverfunc` / `_nointro`（说明改写在弹窗底部）（完整清单见 noname 仓库 `CLAUDE.md` 第 6.4 节）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
+上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。第六期另外接了：`lib.hooks.checkEnd` / `lib.hooks.uncheckEnd`（同步取消键与分支选项）、`Player.prototype.$dieflip`（开 HUD 时不再翻转）、`Player.prototype.tryCardAnimate` 与 `popup`（出牌期间不弹牌名，“判定生效”等状态字照常）、十周年UI 的 `ui.cardDialog` 提示条（选项事件时换成“请点选上方的一个选项”），并且不再包装 `game.playAudio`（技能横幅去掉了台词字幕）。第七期另外接了：`decadeUI.layout.updateHand` 与 `decadeUI.layoutHandDraws`（手牌布局与摸牌飞入）、`Player.prototype` 的 `$throw` / `$give` / `$compare` / `$compareMultiple`、`lib.element.card.updateTransform`、`ui.click.cardmouseenter` / `cardmouseleave`、本体的拖拽状态 `_status.mousedragging` 等（拖牌出牌时在本体处理之前先校正）、`lib.hooks.checkEnd` 里的 `_decadeUI_autoSelect`（没点牌之前不替玩家提牌）、`game.linexy`、`skillButtonTooltip` 的 `positionTooltip` / `show` / `hide`、`decadeUI.APNode.prototype.update`、`lib.updateCanvas`、`ui.arena` 的 `offsetWidth` / `offsetHeight`、观星、分牌弹窗换位时的 `game.$elementGoto` / `game.$swapElement`、一格里的牌怎么叠 `lib.hooks.checkOverflow`、双击武将看资料的 `ui.click.avatar` / `avatar2`（选目标时不弹）、弹窗里牌的 `_hoverfunc` / `_nointro`（说明改写在弹窗底部）。第八期另外接了：`Player.prototype.trySkillAnimate`（分清弹出来的是技能名还是别的字）、`ui.create.characterDialog` 与 `ui.cheat2`（自由选将）、`lib.config.favouriteCharacter` / `recentCharacter`（收藏与最近，和本体共用）、`player.node.equips` 里的装备牌与 `_equipSkills`、“是否发动”那一问的 `_trigger`（完整清单见 noname 仓库 `CLAUDE.md` 第 6.4 节）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
 
 没有复制任何官方素材：立绘、势力书法字、品质徽章、勾玉、背景、龙纹都来自本体和十周年UI 自带的图片，界面音效用的是十周年UI 自带的音效文件，其余全部是 CSS 与 Canvas 自绘、代码实时合成，字体是可商用的开源字体。对照官方版面时只把官方宣传截图（App Store、Steam、TapTap 商店页）当作本地参考，没有放进仓库。
 
@@ -59,7 +61,7 @@
 - 顶栏：横向木纹条 + 双金线压边；头像框、官阶印章（大将军起步）、欢乐豆（初始 50,000，低于 1,000 每日可领一次 5,000 救济）、欢乐成双段位与星级、音效开关、设置（金环圆钮）。
 - 左侧看板将：默认武诸葛亮（依次退到武陆逊、神荀彧；冥赵云借用的是神赵云的图，所以不再默认，图鉴里仍可设为看板将），呼吸动画、势力光晕、竖排烫金称号印章；左下角是官方式势力徽记 + 燕尾红签系列名 + 品质徽章；立绘按原图比例限高，避免放大发糊；点击立绘随机播放一句台词并弹出水墨气泡。
 - 右侧三张模式卡：木框金线卡面，「进入」和选中的场次/玩法都是官方米黄牌匾；斗地主（配图界徐盛；新手/精英/大师三档底分 + 休闲/欢乐/智斗三种玩法）、欢乐成双（2V2，段位星级，未点亮的星是描金空心星）、经典身份（“八人军争 · 1主2忠4反1内”“五人军争 · 1主1忠2反1内”两行横条）。底部导航固定单行。
-- 底部木纹导航条：金环圆章图标 + 下方文字，依次是武将图鉴、战绩与战功（胜率、MVP、连杀、12 枚战功徽章）、体验设置、系统设置（打开本体原来的设置菜单）。面板统一是木纹底 + 金线木框；面板打开时背后大厅的呼吸、漂移、微粒全部暂停；关闭面板立即移除，不留半透明残影。
+- 底部木纹导航条：金环圆章图标 + 下方文字，依次是武将图鉴、战绩与战功（胜率、MVP、连杀、12 枚战功徽章）、设置（第八期起只有这一个）。面板统一是木纹底 + 金线木框；面板打开时背后大厅的呼吸、漂移、微粒全部暂停；关闭面板立即移除，不留半透明残影。
 - 武将图鉴照官方十周年「武将」页做成两级：
   - 列表页：左侧势力栏（全部/魏/蜀/吴/群/晋/神/冥，按当前系列计数），顶部系列页签（全部/武庙/冥/谋/威/乐/神将）固定一行，右上角中文搜索；武将卡是官方收藏卡样式——左侧势力色竖条、左上势力徽记、竖排名字、右下竖排勾玉、底部“传说/史诗/稀有”毛笔字，传说卡金边更亮，被禁用的盖“禁”字印。
   - 详情页：左边圆形木框（月洞门）里放金龙框立绘，底座牌匾「聆听台词」（点立绘也可以）；右边木纹信息板依次是势力徽记 + 名字 + 勾玉 + 盾形小头像、「评价」菱形签 + 品质徽章 + 称号、「推荐使用」（神仙精选将池生效的斗地主 / 欢乐成双 / 八人军争，禁用后变灰）、「武将技能」横条 + 系列牌、官方技能框（米黄尖头名牌 + 小喇叭台词试听），底部「返回图鉴 / 设为看板 / 禁用此将」三块牌匾。按 Esc 先退回列表，再按一次关闭图鉴。
@@ -85,10 +87,10 @@
 - 出牌提示条：十周年UI 的手牌提示（如“弃牌阶段，请弃置0/3张手牌”“请打出1张杀响应南蛮入侵”）改成一条深色半透明提示条，放在确定/取消按钮正上方，技能名、牌名用金色；有手牌提示时本体的提示框让位，不再上下两行重复；没有手牌提示时本体提示框也画成同一条。
 - 倒计时：十周年UI 的出牌倒计时从 body 挪进牌桌，变成紧贴提示条下方的细条（总时长、变红时机仍按十周年UI 的设置）。第七期起改成合成线程播放的匀速动画，而且只有真的轮到自己选择时才出现。
 - 按钮：确定/取消/回合结束/AI代选等变成浅棕六角牌 + 深棕宋体字（`clip-path` 画形状），悬停变亮、按下压缩；出牌阶段本体左侧多出来的「结束回合」在十周年UI 的「回合结束」在场时隐藏（官方只有「确定 / 回合结束」两个键）。
-- 技能名弹字：毛笔字 + 暗红墨色横幅，从中间展开。
+- 技能名：第八期起写在牌桌中央上方，不再弹在立绘上，见第 10 节。
 - 托管：十周年UI 皮肤的「取消托管」牌子原来压在手牌区被挡住，挪到手牌上沿之上。
 - 字体：定制层全部改用 `--plus-serif`（思源宋体 SemiBold）和 `--plus-brush`（马善政毛笔楷书），子集化后约 3.5MB；电脑上装了同名字体时直接用本机的。
-- 其它：折叠菜单改用“游戏设置 / 暂停对局 / 查看牌堆”等叫法，已有浮标的托管、记牌器不再重复，「关闭其他扩展」「重来」「十周年UI 菜单」收进底部“更多工具”；大厅底部「原版设置」改叫「系统设置」；十周年UI 每个版本首次启动弹出的作者公告换成暗金配色、去掉常驻弹跳动画；大厅与 HUD 的按钮统一加了按下的压缩反馈。
+- 其它：十周年UI 每个版本首次启动弹出的作者公告换成暗金配色、去掉常驻弹跳动画；大厅与 HUD 的按钮统一加了按下的压缩反馈。
 
 全部是样式覆盖加类名，没有 `filter` 模糊，也没有常驻动画。实测（同上的 8 人局托管 30 秒）：开启 58.9 帧、关闭 54.4 帧，样式重算 2058 次对 2005 次，没有额外开销。
 
@@ -105,7 +107,7 @@
 - 普通杀猩红刀光、火杀烈焰、雷杀紫电、冰杀碎晶；酒杀或 2 点以上伤害 120ms 震屏；护甲碎裂。
 - 掉血红字、回血绿字（十周年UI 已有骨骼数字的情况只补空缺，不重复）。
 - 无懈可击金色八卦，铁索连环锁链，出牌带一段抛物线落桌。
-- 核心技能侧边水墨横幅：半身像、金字技能名、台词弹幕（和实际播放的语音对上）；冥赵云【惩魄】幽冥符文光环。
+- 限定技、觉醒技、使命技的带半身像条幅（第八期并入技能播报）；冥赵云【惩魄】幽冥符文光环。
 - 连杀：一破·卧龙出山 … 七连·横扫千军，水墨大字 + 金龙。
 
 性能约束（硬性）：不用 `filter: blur`，不逐帧读布局。所有粒子、刀光都画在**同一块** Canvas 上，只在有特效时跑 `requestAnimationFrame`，播完立即停；位置只在特效生成那一刻读一次。其余动画以 `transform` / `translate` / `opacity` 为主（悬停高光等少量 `box-shadow` 过渡只触发重绘，不触发布局）。特效用的随机数和本体的 `Math.random` 分开，开关特效不会改变牌局走向。
@@ -134,7 +136,7 @@
 
 1. **取消键**：选将、选势力等强制事件里，没选东西时「取消」直接隐藏；选中了武将/牌/目标时「取消」可点，等于撤销当前选择（与点牌桌空白处相同）；条件没满足的「确定」画成暗石置灰态、禁止光标。
 2. **按钮居中**：`#dui-controls` 左右撑满、内容居中，按钮统一 `0 8px` 外边距（实测与屏幕中线偏差 1.5px，即牌桌本身的偏移）；「请选择你的势力」等弹窗离底部按钮至少 18px，不够就整体上提。
-3. **系统设置中心**：暗金木匾外框 + 宣纸云纹内页，四个分页——音画与外观（背景音乐/音效开关与实时音量、武将配音、台词文字气泡、牌桌背景缩略图按需加载、牌面样式与卡背样式（第七期加）、全屏、界面缩放、打击特效、帧率）、操作与战斗（出牌节奏、自动确认、单选直接切换（第七期起叫「直接换选，收回不连坐」）、双击出牌、手牌自动整理、悬停查技能、左右手布局）、模式与将池（神仙精选将池及生效模式、身份局人数、斗地主玩法、自由选将）、数据与高级（界面模块开关、恢复官方预设、重置档案、打开引擎底层高级菜单）。× / 点遮罩 / Esc 关闭，局内打开自动暂停。
+3. **系统设置中心**（第八期已换成更精简的「设置」，见第 10 节）：暗金木匾外框 + 宣纸云纹内页，四个分页——音画与外观（背景音乐/音效开关与实时音量、武将配音、台词文字气泡、牌桌背景缩略图按需加载、牌面样式与卡背样式（第七期加）、全屏、界面缩放、打击特效、帧率）、操作与战斗（出牌节奏、自动确认、单选直接切换（第七期起叫「直接换选，收回不连坐」）、双击出牌、手牌自动整理、悬停查技能、左右手布局）、模式与将池（神仙精选将池及生效模式、身份局人数、斗地主玩法、自由选将）、数据与高级（界面模块开关、恢复官方预设、重置档案、打开引擎底层高级菜单）。× / 点遮罩 / Esc 关闭，局内打开自动暂停。
 4. **阵亡端正**：阵亡角色不再倒转镜像，平滑置灰并盖竖直阵亡印。
 5. **技能横幅**：去掉台词字幕，横幅收成 400×84；十周年UI 自带的「中二模式」台词气泡（盖在头像上）由预设 v4 默认关闭，语音照常，可在系统设置里打开。
 6. **界面音效**：换成十周年UI 自带的音效文件（见上表），连点 5 下只响 1 声，跟随本体「游戏音效」开关与音量。
@@ -196,7 +198,7 @@
 
 **观感**
 
-25. 手牌默认换成官方同款水墨牌面，缺图的牌从同风格的「caise」补齐；卡背默认是朱漆鎏金。想换别的，「系统设置 → 音画与外观」里有「牌面样式」「卡背样式」两排样张，点哪张换哪张。桃园结义补回了打出时的特效。
+25. 手牌默认换成官方同款水墨牌面，缺图的牌从同风格的「caise」补齐；卡背默认是朱漆鎏金。想换别的，「设置 → 桌面外观」里有「牌面」「卡背」两排样张，点哪张换哪张。桃园结义补回了打出时的特效。
 26. 指向线换成鎏金箭头，别人打你时真正指到你的武将卡（原来指向桌面空处）。
 27. 同一名武将接连发动几个技能时，先弹出的技能名往上让一行，不会叠成一团。拼点翻开的牌保持原亮度并写明是谁的；结算按钮换成六角牌，MVP 从胜方里选。
 28. 「打开引擎底层高级菜单」里的下拉选项（游戏速度、体力条样式……）原来在牌局里被菜单自己盖住、点不到，带样张的还会挤成一列、伸出窗口底边；现在排在最上层、样张三张一行、整块留在窗口里，底色和菜单一致。双击武将弹出的资料卡，也换成了同一套暗金样式。
@@ -215,6 +217,19 @@
 另外三人同时回血时，单帧从最长 417 毫秒降到首次 133 毫秒以内、之后基本不掉帧。有显卡的电脑数值会更好，以上只用来比较前后。最终版又单独测了两次，平均 53.3 和 55.7 帧；12 张手牌来回快速扫过，平均 58.7 帧。
 
 以后加样式时，别写 `A:nth-child(n) > div` 和 `A ~ B … div` 这两种：牌桌上每增删一个节点，浏览器就会把全桌的 `div` 重算一遍。需要认“排在某某后面的那块”时，由脚本给它加个类名。
+
+### 10. 第八期：自由选将与收藏、装备区、技能播报、设置精简（样式在 `plus-picker.css`、`plus-equip.css`、`plus-cast.css`、`plus-system.css`）
+
+1. **自由选将**改成整屏。上面一排是收藏、最近、精选、武庙、冥、谋、威、乐、神将、全部，左边按势力，再加品质；搜索框认名字、拼音、首字母、称号、技能名和技能说明，多个词用空格隔开（“吴 摸牌”），当前页没有就自动去全部里找。点一下看技能，点「确定出战」或双击直接选定，Esc 先清空搜索、再按返回候选。双将模式先后点两名。
+   本体原来的窗口一进牌局就把两千多个武将按钮全建好；现在打开时才列，而且滚到哪建到哪，打开约 70 毫秒。只接管身份局、斗地主、欢乐成双。
+2. **收藏**：武将卡右上角的 ☆、技能栏里的「收藏」都能点，图鉴、自由选将、选将框三处通用；用的是本体自己的收藏名单，以前收藏过的还在。选将候选里有收藏过的，角上会有金星。
+3. **技能播报**：谁发动了什么写在牌桌中央上方一行（“威孙策 发动了 猘锋”），最多两行，同一技能连着发动只记次数；发动者卡面亮一圈金框。限定技、觉醒技、使命技是带半身像的宽条。判定、拼点这类字写在座位外沿的小牌上。立绘和打出去的牌都不再被字盖住。
+4. **装备区**：五格统一成“图标、牌名、花色点数”的横条，别人的贴着卡面下沿。能发动的装备发亮，点一下就发动，再点一下收回；被问到要不要用时（八卦阵），那件装备亮起，点它等于点「发动」；点不了的，点一下或停一会儿会说明原因。
+5. **技能问话**：“是否发动”下面多一行写清是因为谁的什么，按钮写「发动 / 不发动」，点亮着的技能键也等于点「发动」。
+6. **设置**：原来的体验设置（17 项）和系统设置（四页）合成一个，只留 16 项，分声音画面、桌面外观、对局操作三页，每页一屏看完。音量拖到最左就是关。牌桌右上角 12 项的菜单去掉，只剩记牌器、托管、设置、返回大厅。「清空战绩」挪到官阶战绩页右上角。
+   其余开关没有删，仍在本体菜单的「扩展 → 十周年UI → 十周年体验增强」里；本体菜单连点五下设置窗口左下角的「十周年定制版」打开。
+7. **过场**：换模式、再来一局、返回大厅都要整页刷新，以前会闪空牌桌和灰底。现在离开前先化成空牌桌，刷新后接着同一张牌桌亮出模式名，选将框摆好才揭开。
+8. 清掉约 1300 行已经没有界面在用的旧样式。
 
 ## 三、从原作者拉取更新
 

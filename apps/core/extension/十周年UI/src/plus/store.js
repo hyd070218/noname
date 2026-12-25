@@ -95,8 +95,11 @@ export function getProfile() {
 }
 
 /** 清空档案，恢复初始欢乐豆 */
+/** 清空战绩（看板武将留着）。原地改：大厅一直拿着同一个对象 */
 export function resetProfile() {
-	cache = DEFAULT_PROFILE();
+	const { featured } = getProfile();
+	for (const key of Object.keys(cache)) delete cache[key];
+	Object.assign(cache, DEFAULT_PROFILE(), { featured });
 	saveProfile();
 	return cache;
 }

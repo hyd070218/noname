@@ -4,7 +4,7 @@
  */
 
 /* 复位本体全局 div 规则（见 plus-lobby.css） */
-:where(.plus-hud, .plus-hud-menu, .plus-result, .plus-choose-scroll) div,
+:where(.plus-hud, .plus-result, .plus-choose-scroll) div,
 .plus-seat-fx {
 	position: relative;
 	display: block;
@@ -16,7 +16,7 @@ body.dui-plus-hud #window > #system {
 	opacity: 0 !important;
 	pointer-events: none !important;
 }
-/* 十周年UI 皮肤自带的圆形「菜单」「?」按钮：功能已并入右上角折叠菜单 */
+/* 十周年UI 皮肤自带的圆形「菜单」「?」按钮：设置、托管、返回大厅都在顶栏上了 */
 body.dui-plus-hud > .plus-native-hidden {
 	display: none !important;
 }
@@ -115,75 +115,6 @@ body:not(.dui-plus-hud) .plus-hud {
 }
 .plus-hud-lobby i {
 	background: radial-gradient(circle at 35% 30%, #fff1c2, #f2c14e 55%, #b67b1c);
-}
-.plus-hud-menu {
-	position: fixed;
-	z-index: 70;
-	min-width: 168px;
-	padding: 6px;
-	border-radius: 10px;
-	border: 1px solid rgba(232, 194, 114, 0.8);
-	background: linear-gradient(180deg, rgba(36, 20, 12, 0.97), rgba(14, 8, 5, 0.97));
-	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	opacity: 0;
-	transform: translateY(-6px) scale(0.98);
-	transform-origin: top right;
-	transition:
-		opacity 0.18s,
-		transform 0.18s;
-	font-family: var(--plus-serif);
-}
-.plus-hud-menu.open {
-	opacity: 1;
-	transform: none;
-}
-.plus-hud-item {
-	height: 32px;
-	padding: 0 14px;
-	border: 0;
-	border-radius: 6px;
-	background: transparent;
-	color: #f0dcae;
-	font-family: inherit;
-	font-size: 15px;
-	text-align: left;
-	cursor: pointer;
-}
-.plus-hud-item:hover {
-	background: rgba(232, 194, 114, 0.16);
-}
-.plus-hud-item.on {
-	color: #ffd779;
-}
-.plus-hud-item.on::after {
-	content: " ●";
-	font-size: 10px;
-}
-.plus-hud-item.gold {
-	color: #ffd779;
-}
-.plus-hud-sep {
-	height: 1px;
-	margin: 4px 6px;
-	background: rgba(232, 194, 114, 0.3);
-}
-.plus-hud-item:active {
-	background: rgba(232, 194, 114, 0.26);
-	transform: scale(0.98);
-}
-.plus-hud-label {
-	padding: 2px 14px 0;
-	font-size: 12px;
-	letter-spacing: 2px;
-	color: rgba(240, 220, 174, 0.5);
-}
-.plus-hud-item.tool {
-	height: 28px;
-	font-size: 13px;
-	color: rgba(240, 220, 174, 0.72);
 }
 body.dui-plus-hud .dui-plus-fps {
 	top: 8px;

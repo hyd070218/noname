@@ -8,6 +8,8 @@ export const PLUS_KEYS = {
 	presetVersion: "extension_十周年UI_plusPresetVersion",
 	/** 主大厅（启动页 + 返回大厅） */
 	lobby: "extension_十周年UI_plusLobby",
+	/** 已经进过一次大厅 */
+	lobbySeen: "extension_十周年UI_plusLobbySeen",
 	/** 局内 HUD：收纳原版顶栏、座次卡与手牌精修 */
 	hud: "extension_十周年UI_plusHud",
 	/** 龙纹选将弹窗 */

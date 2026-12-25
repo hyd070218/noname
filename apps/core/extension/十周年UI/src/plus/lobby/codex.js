@@ -7,7 +7,10 @@
  */
 import { lib, game } from "noname";
 import { h, setCharacterImage, toast, fxRandom } from "../dom.js";
-import { getRoster, characterInfo, rosterSource, allRosterIds, defaultFeatured } from "../roster.js";
+import { createBrowser } from "../browser.js";
+import { freeIds } from "../catalog.js";
+import { favoriteStar } from "../favorites.js";
+import { characterInfo, defaultFeatured } from "../roster.js";
 import { skillScroll, isBanned, markPlaying } from "../scroll.js";
 import { characterLines, dieLines, skillName, playLine } from "../skilltext.js";
 import { factionEmblem, rarityBadge, RARITY_TEXT } from "../emblem.js";
@@ -15,7 +18,6 @@ import { getProfile } from "../store.js";
 import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
 
-const FACTION_ORDER = ["wei", "shu", "wu", "qun", "jin", "shen", "ming"];
 const POOL_MODES = ["斗地主", "欢乐成双", "八人军争"];
 const CARD_GEMS = 5;
 
@@ -26,19 +28,6 @@ function toggleBan(id) {
 	else banned.push(id);
 	game.saveConfig("banned", banned);
 	return index < 0;
-}
-
-function cardHp(info) {
-	const finite = Number.isFinite(info.hp) && Number.isFinite(info.maxHp);
-	const hpText = finite ? `${info.hp}/${info.maxHp}` : "∞";
-	const node = h("div.plus-card-hp", { title: `体力 ${hpText}` });
-	if (!finite || info.maxHp > CARD_GEMS) {
-		node.classList.add("compact");
-		node.append(h("span.plus-hp-num", { text: finite ? String(info.hp) : "∞" }), h("span.plus-hp-slash", { text: "/" }), h("span.plus-hp-num", { text: finite ? String(info.maxHp) : "∞" }), h("i.plus-gem"));
-		return node;
-	}
-	for (let i = 0; i < info.maxHp; i++) node.append(h(`i.plus-gem${i < info.hp ? "" : ".empty"}`));
-	return node;
 }
 
 /**
@@ -69,38 +58,19 @@ const corners = () =>
 const plaque = (text, onclick, extra = "") => h(`button.plus-plaque${extra}`, { type: "button", onclick }, [h("span", { text })]);
 
 export function openCodex(ctx) {
-	const roster = getRoster();
-	const tabs = ["全部", ...Object.keys(roster)];
-	const infos = new Map();
-	for (const id of allRosterIds()) {
-		const info = characterInfo(id);
-		if (info) infos.set(id, info);
-	}
-	let tab = ctx.initialTab && tabs.includes(ctx.initialTab) ? ctx.initialTab : "全部";
-	let faction = "all";
-	let keyword = "";
 	let detailTab = "skills";
 	const currentFeatured = () => (typeof ctx.featuredId === "function" ? ctx.featuredId() : getProfile().featured || defaultFeatured());
 	let selected = currentFeatured();
 
-	const search = h("input.plus-search", {
-		type: "search",
-		placeholder: "搜索关键字（如：赵云）",
-		oninput: e => {
-			keyword = e.target.value.trim();
-			showList();
-			renderGrid();
-		},
+	const browser = createBrowser({
+		universe: () => freeIds(null, { banned: true }),
+		selected: () => [selected],
+		initialTab: ctx.initialTab || "精选",
+		onSelect: id => openDetail(id),
 	});
-	const panel = createPanel(ctx, "武将图鉴", "codex", [search]);
-
-	const rail = h("div.plus-faction-rail");
-	const tabBar = h("div.plus-tabs");
-	const grid = h("div.plus-codex-grid");
-	const footer = h("div.plus-codex-source");
-	const listView = h("div.plus-codex-list", null, [rail, h("div.plus-codex-main", null, [tabBar, grid, footer])]);
+	const panel = createPanel(ctx, "武将图鉴", "codex", [browser.searchBox]);
 	const page = h("div.plus-codex-page");
-	panel.body.append(listView, page);
+	panel.body.append(browser.root, page);
 
 	const setView = view => {
 		panel.root.dataset.view = view;
@@ -109,117 +79,19 @@ export function openCodex(ctx) {
 	const showList = () => setView("list");
 	setView("list");
 
-	const lazy = new IntersectionObserver(
-		entries => {
-			for (const entry of entries) {
-				if (!entry.isIntersecting) continue;
-				const node = entry.target;
-				setCharacterImage(node.querySelector(".plus-card-img"), node.dataset.id);
-				lazy.unobserve(node);
-			}
-		},
-		{ root: grid, rootMargin: "160px" }
-	);
-
-	const idsOfTab = () => (tab === "全部" ? [...infos.keys()] : (roster[tab] || []).filter(id => infos.has(id)));
-
-	/* ---------------- 左侧势力栏 ---------------- */
-	const renderRail = () => {
-		const counts = new Map();
-		for (const id of idsOfTab()) {
-			const group = infos.get(id).group;
-			counts.set(group, (counts.get(group) || 0) + 1);
-		}
-		const groups = [...counts.keys()].sort((a, b) => {
-			const ia = FACTION_ORDER.indexOf(a);
-			const ib = FACTION_ORDER.indexOf(b);
-			return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-		});
-		if (faction !== "all" && !counts.has(faction)) faction = "all";
-		const total = [...counts.values()].reduce((a, b) => a + b, 0);
-		const button = (key, emblem, label, count) =>
-			h(
-				`button.plus-rail-btn${faction === key ? ".on" : ""}`,
-				{
-					type: "button",
-					onclick: () => {
-						if (faction === key) return;
-						faction = key;
-						playSound("tab");
-						renderRail();
-						renderGrid();
-					},
-					title: `${label}（${count}）`,
-				},
-				[emblem, h("span.plus-rail-label", { text: label }), h("small", { text: count })]
-			);
-		rail.replaceChildren(
-			button("all", h("span.plus-emblem.all", { dataset: { glyph: "text" } }, [h("b.plus-emblem-text", { text: "全" })]), "全部", total),
-			...groups.map(group => {
-				const name = plainGroupName(group);
-				return button(group, factionEmblem(group, name, { title: false }), name, counts.get(group));
-			})
-		);
-	};
-
-	/* ---------------- 顶部系列标签 ---------------- */
-	const renderTabs = () => {
-		tabBar.replaceChildren(
-			...tabs.map(name =>
-				h(`button.plus-tab${name === tab ? ".on" : ""}`, {
-					type: "button",
-					html: `${name}<small>${name === "全部" ? infos.size : (roster[name] || []).filter(id => infos.has(id)).length}</small>`,
-					onclick: () => {
-						if (tab === name) return;
-						tab = name;
-						playSound("tab");
-						renderTabs();
-						renderRail();
-						renderGrid();
-					},
-				})
-			)
-		);
-	};
-
-	/* ---------------- 武将卡网格 ---------------- */
-	const renderGrid = () => {
-		lazy.disconnect();
-		const kw = keyword.toLowerCase();
-		const list = idsOfTab()
-			.map(id => infos.get(id))
-			.filter(info => (faction === "all" || info.group === faction) && (!kw || info.name.toLowerCase().includes(kw) || info.id.toLowerCase().includes(kw) || info.title.toLowerCase().includes(kw)));
-		grid.replaceChildren(
-			...list.map(info => {
-				const node = h(`div.plus-card${info.id === selected ? ".on" : ""}${isBanned(info.id) ? ".banned" : ""}`, {
-					dataset: { id: info.id, group: info.group, rarity: info.rarity },
-					title: info.title ? `${info.name}「${info.title}」` : info.name,
-					onclick: () => openDetail(info.id),
-				});
-				node.append(...[h("div.plus-card-img"), h("div.plus-card-strip"), factionEmblem(info.group, info.groupName, { title: false }), h("div.plus-card-name", { text: info.name }), cardHp(info), rarityBadge(info.rarity, { size: 46 }), h("div.plus-card-frame")].filter(Boolean));
-				lazy.observe(node);
-				return node;
-			})
-		);
-		if (!list.length) grid.append(h("div.plus-empty", { text: "没有找到符合条件的武将" }));
-		footer.textContent = `共 ${list.length} 名 · 名单来源：${rosterSource()}`;
-	};
-
 	/* ---------------- 官方风格详情页（对照威吕布官方图） ---------------- */
 	let quoteTimer = 0;
 	const openDetail = id => {
 		selected = id;
 		detailTab = "skills";
 		playSound("open");
-		grid.querySelectorAll(".plus-card.on").forEach(n => n.classList.remove("on"));
-		const safeId = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(id) : id.replace(/"/g, '\\"');
-		grid.querySelector(`.plus-card[data-id="${safeId}"]`)?.classList.add("on");
+		browser.mark();
 		renderDetail();
 		setView("detail");
 	};
 
 	const renderDetail = () => {
-		const info = infos.get(selected) || characterInfo(selected);
+		const info = characterInfo(selected);
 		if (!info) {
 			page.replaceChildren(h("div.plus-empty", { text: "选择武将查看详情" }));
 			return;
@@ -312,6 +184,7 @@ export function openCodex(ctx) {
 				h("div.plus-dp-headbar", null, [h("span.plus-dp-rec-tag", { text: "排位推荐" }), info.series ? h("span.plus-dp-series", { text: `${info.series}系列` }) : null, h("span.plus-dp-grade", { text: `品质：${RARITY_TEXT[info.rarity] || "史诗"}` }), h("div.plus-dp-modes", null, modes)]),
 				contentArea,
 				h("div.plus-dp-actions", null, [
+					favoriteStar(info.id, { label: true }),
 					plaque("返回图鉴", () => {
 						playSound("tick");
 						showList();
@@ -334,8 +207,7 @@ export function openCodex(ctx) {
 							playSound("tick");
 							toast(nowBanned ? `${info.name} 已禁用，下一局生效` : `${info.name} 已启用`, { type: nowBanned ? "warn" : "info" });
 							renderDetail();
-							const safeId = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(info.id) : info.id.replace(/"/g, '\\"');
-							grid.querySelector(`.plus-card[data-id="${safeId}"]`)?.classList.toggle("banned", nowBanned);
+							browser.setBanned(info.id, nowBanned);
 						},
 						banned ? ".red" : ""
 					),
@@ -346,25 +218,19 @@ export function openCodex(ctx) {
 		page.replaceChildren(stage, sheet);
 	};
 
-	renderTabs();
-	renderRail();
-	renderGrid();
+	browser.render();
 
 	panel.back = () => {
-		if (panel.root.dataset.view !== "detail") return false;
+		// 列表里搜着东西时，Esc 先清空搜索
+		if (panel.root.dataset.view !== "detail") return browser.clearSearch();
 		showList();
 		return true;
 	};
 	const close = panel.close;
 	panel.close = () => {
 		clearTimeout(quoteTimer);
-		lazy.disconnect();
+		browser.destroy();
 		close();
 	};
 	return panel;
-}
-
-function plainGroupName(group) {
-	const text = String(lib.translate?.[group] || "").replace(/<[^>]*>/g, "");
-	return text.slice(0, 1) || group;
 }

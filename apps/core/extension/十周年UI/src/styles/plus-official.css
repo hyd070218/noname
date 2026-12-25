@@ -5,7 +5,7 @@
  * - 主字体：方正北魏楷书（PlusBeiWei，WOFF2 压缩加速加载），严格限定在开启体验增强时生效；
  * - 主大厅：全幅大气看板舞台、极细黑金顶栏、非重叠左侧名匾与标签、官方烫金六角模式切换带、矢量图标黑金导航坞；
  * - 武将图鉴 / 详情：暖宣纸云纹画布、左贴边武将卡、威吕布同款详情竖卡（龙纹角饰 + 右下竖排体力）、半透可可技能卷轴与配音页；
- * - 官阶战绩 / 体验设置：高对比暗金木匾、八角古铜/鎏金战功章、十周年金属质感拨动开关；
+ * - 官阶战绩：高对比暗金木匾、八角古铜/鎏金战功章、十周年金属质感拨动开关；
  * - 选将舞台：6 将单排横排展开不裁切「选择身份 / 选择座位」、暗底防炫字条、官方六角确定/取消牌匾；
  * - 战斗牌桌：34px 通栏极细顶栏 + 全布局顶排让位、技能键紧贴自己卡面不撞手牌数、主动技选中亮态、清晰金色目标高亮、零滑屏悬停/右键详情窗。
  * 性能：全程仅动画 transform/opacity/scale，不使用持续动画 filter/drop-shadow，且禁止全局 div transition 拖慢弹窗与菜单。
@@ -51,8 +51,6 @@ body.dui-plus-theme .popupContainer.deckMonitor *,
 .plus-panel *,
 .plus-hud,
 .plus-hud *,
-.plus-hud-menu,
-.plus-hud-menu *,
 .plus-choose-scroll,
 .plus-choose-scroll *,
 .plus-result,
@@ -64,7 +62,7 @@ body.dui-plus-theme .popupContainer.deckMonitor *,
 	font-family: var(--plus-main) !important;
 }
 
-/* 大厅或牌局内点击「系统设置」：固定 z-index: 85，禁止继承全局 div { transition: all 0.5s } 动画 z-index */
+/* 打开本体菜单时：固定 z-index: 85，禁止继承全局 div { transition: all 0.5s } 动画 z-index */
 body #window > .menu-container {
 	z-index: 85 !important;
 	transition:
@@ -303,24 +301,6 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	font-size: 14px;
 	color: #ffe392;
 	margin-left: 2px;
-}
-
-.plus-lobby.plus-lobby-official .plus-icon-btn {
-	width: 30px;
-	height: 30px;
-	line-height: 30px;
-	font-size: 15px;
-	border-radius: 50%;
-	background: linear-gradient(180deg, rgba(44, 30, 19, 0.88), rgba(24, 16, 10, 0.94));
-	box-shadow: 0 0 0 1px rgba(212, 178, 118, 0.48);
-	color: #f0d8a8;
-}
-
-.plus-lobby.plus-lobby-official .plus-icon-btn:hover {
-	transform: none;
-	scale: 1.06;
-	background: rgba(78, 52, 30, 0.92);
-	color: #fff4d2;
 }
 
 /* 中央全幅看板大将舞台（解除 plus-lobby.css 的 535px 与 aspect-ratio 锁定，全屏呼吸感呈现） */
@@ -864,6 +844,7 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 
 /* 暖宣纸画布上的空状态提示高对比度深栗色（修复 P1-15 低对比） */
 .plus-panel .plus-empty {
+	text-shadow: none;
 	color: rgba(68, 40, 18, 0.78) !important;
 	font-size: 17px;
 }
@@ -1030,11 +1011,6 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	opacity: 1;
 }
 
-.plus-panel-codex .plus-codex-source {
-	color: rgba(58, 35, 16, 0.86) !important;
-	font-size: 14.5px !important;
-}
-
 /* 图鉴列表卡片（对照 04_codex_grid.jpg） */
 .plus-panel-codex .plus-card {
 	border-radius: 6px !important;
@@ -1119,10 +1095,6 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	translate: -50% 0 !important;
 	z-index: 3 !important;
 	pointer-events: none !important;
-}
-
-.plus-panel-codex .plus-card-rarity {
-	display: none !important;
 }
 
 /* 详情页（1:1 复刻威吕布官方实机 03_codex_detail_weilvbu.jpg） */
@@ -1593,10 +1565,9 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
 }
 
-/* ===================== 4. 官阶战绩 & 体验设置（高对比暗金木匾 + 八角战功印 + 金属开关） ===================== */
+/* ===================== 4. 官阶战绩（高对比暗金木匾 + 八角战功印） ===================== */
 
-.plus-panel-records .plus-panel-body,
-.plus-panel-settings .plus-panel-body {
+.plus-panel-records .plus-panel-body {
 	padding: 20px 30px 24px !important;
 }
 
@@ -1653,6 +1624,7 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 }
 
 .plus-panel-records .plus-sub {
+	text-shadow: none;
 	color: #482108 !important;
 	border-left: 4px solid #964816 !important;
 	padding-left: 10px !important;
@@ -1706,66 +1678,6 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 .plus-panel-records .plus-badge.on .plus-badge-medal {
 	background: linear-gradient(180deg, #fce8a8 0%, #d89c38 60%, #986214 100%) !important;
 	color: #3d1804 !important;
-}
-
-/* 体验设置：双列古风暗金配置卡 + 真实 DOM 选择器（修复 P2-5 死选择器） */
-.plus-panel-settings .plus-set-list {
-	display: grid !important;
-	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-	gap: 12px !important;
-}
-
-.plus-panel-settings .plus-set-row {
-	background: linear-gradient(180deg, rgba(48, 31, 19, 0.88), rgba(34, 21, 13, 0.92)) !important;
-	border: 1px solid rgba(216, 182, 122, 0.4) !important;
-	border-radius: 6px !important;
-	padding: 14px 16px !important;
-	box-shadow:
-		inset 0 1px 0 rgba(255, 236, 196, 0.14),
-		0 4px 12px rgba(28, 14, 5, 0.22) !important;
-	color: #faf0da !important;
-}
-
-.plus-panel-settings .plus-set-row:last-child {
-	grid-column: 1 / -1 !important;
-}
-
-.plus-panel-settings .plus-set-text b {
-	font-size: 18px !important;
-	color: #ffe49e !important;
-}
-
-.plus-panel-settings .plus-set-text small {
-	font-size: 14.5px !important;
-	line-height: 1.55 !important;
-	color: rgba(244, 232, 206, 0.82) !important;
-}
-
-.plus-panel-settings .plus-switch {
-	width: 54px !important;
-	height: 28px !important;
-	border-radius: 4px !important;
-	border: 1px solid rgba(214, 178, 120, 0.5) !important;
-	background: linear-gradient(180deg, #2b1d13, #1a110b) !important;
-}
-
-.plus-panel-settings .plus-switch::after {
-	border-radius: 3px !important;
-	background: linear-gradient(180deg, #c8b698, #8e7b5e) !important;
-}
-
-.plus-panel-settings .plus-switch.on {
-	border-color: #f5d484 !important;
-	background: linear-gradient(180deg, #b87e28, #784b10) !important;
-}
-
-.plus-panel-settings .plus-switch.on::after {
-	background: linear-gradient(180deg, #fff5d0, #e5b858) !important;
-}
-
-.plus-panel-settings .plus-set-foot {
-	color: rgba(58, 34, 15, 0.84) !important;
-	font-size: 14.5px !important;
 }
 
 /* ===================== 5. 官方 4K 战斗牌桌：通栏 34px 极细深褐顶栏（对照 07_battle_4k.jpg） ===================== */
@@ -1853,20 +1765,6 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 }
 
 /* 局内折叠菜单精致古风卷轴样式 */
-.plus-hud-menu {
-	min-width: 158px !important;
-	padding: 6px !important;
-	border-radius: 6px !important;
-	border: 1px solid rgba(220, 186, 124, 0.6) !important;
-	background: linear-gradient(180deg, rgba(44, 29, 18, 0.96), rgba(24, 15, 9, 0.98)) !important;
-	box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65) !important;
-}
-
-.plus-hud-item {
-	font-size: 15.5px !important;
-	padding: 6px 12px !important;
-	border-radius: 4px !important;
-}
 
 /* 全布局顶部给 34px 顶栏 + 顶排武将凸出势力徽章留足 52px 安全空间（杜绝顶排武将压顶栏） */
 body.dui-plus-hud #arena {
@@ -2704,4 +2602,20 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 	max-height: 55% !important;
 	z-index: 80 !important;
 	transition: none !important;
+}
+
+/* 官阶战绩标题栏右侧：清空战绩 */
+.plus-rec-wipe {
+	padding: 0 6px;
+	border: 0;
+	background: none;
+	color: rgba(238, 214, 170, 0.66);
+	font-family: var(--plus-main);
+	font-size: 16px;
+	letter-spacing: 1px;
+	cursor: pointer;
+}
+
+.plus-rec-wipe:hover {
+	color: #ffb9a0;
 }

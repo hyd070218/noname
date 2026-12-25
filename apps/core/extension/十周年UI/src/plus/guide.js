@@ -12,9 +12,10 @@
  * 因此不会闪一下旧文字；长说明放进提示条上方的说明栏 .plus-guide。只读事件与已选内容，不改任何规则与流程。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { dropLoneQuote } from "./dom.js";
+import { askContext, writeContext } from "./ask.js";
 import { selectRange, supposing } from "./selection.js";
 import { onTipWrite, tipFits } from "./theme.js";
+import { cardName, nameOf, namesOf, plain, skillName } from "./words.js";
 
 const STEP_TYPES = ["button", "card", "target"];
 const UNIT = { button: "项", card: "张牌", target: "名目标" };
@@ -35,33 +36,6 @@ let marked = [];
 let tagged = [];
 
 /* ---------------- 文字工具 ---------------- */
-
-/** 去掉标签与多余空白，得到能直接显示的一行字 */
-const plain = html => {
-	if (typeof html !== "string" || !html) return "";
-	const text = get.plainText?.(html) ?? html.replace(/<[^>]*>/g, "");
-	return dropLoneQuote(text.replace(/[＃#]/g, "").replace(/\s+/g, " ").trim());
-};
-
-const nameOf = player => {
-	if (player === game.me) return "你";
-	return plain(get.slimNameHorizontal?.(player.name) || get.translation(player)) || "对方";
-};
-
-const namesOf = players => {
-	const names = players.map(player => (player === game.me ? "自己" : nameOf(player)));
-	return names.length > 3 ? `${names.slice(0, 2).join("、")}等 ${names.length} 名角色` : names.join("、");
-};
-
-/** 牌名，不带花色点数；属性杀写成“火杀” */
-const cardName = card => plain(get.translation(typeof card === "string" ? card : { name: card.name, nature: card.nature }));
-
-const skillName = skill => {
-	const clean = String(skill).replace(/_(backup|cost)$/, "");
-	const source = get.sourceSkillFor?.(clean) || clean;
-	const id = [skill, clean, source].find(key => typeof lib.translate[key] === "string" && lib.translate[key]);
-	return plain(id ? lib.translate[id] : get.translation(source));
-};
 
 /** 是哪个技能（或哪张牌）在问：没有译名就返回空串，不把内部代号写给玩家看 */
 function askerOf(event) {
@@ -584,6 +558,28 @@ export function syncTip() {
 	else if (!asking || !tipAsks(event)) closeTip();
 }
 
+/** 座位上的标记是不是由“是否发动”那类询问写上去的 */
+let causeShown = false;
+
+/** 只问“是否”的事件（chooseBool）不经过 game.check，由 controls.js 在按钮进出时叫一声：写起因、标座位，问完收掉 */
+export function syncCause() {
+	const event = _status.event;
+	if (event?.name !== "chooseBool" || !isAsking(event)) {
+		if (causeShown) markSeats();
+		causeShown = false;
+		return;
+	}
+	let cause = null;
+	try {
+		cause = askContext(event);
+	} catch {
+		// 个别技能的起因依赖特殊状态，读不出来就不写
+	}
+	writeContext(event, cause);
+	markSeats(cause?.from, cause?.to, cause?.fromTag);
+	causeShown = true;
+}
+
 function render() {
 	const event = _status.event;
 	// 托管时轮不到我选：十周年UI 照样写出“请打出一张杀”，而且要到下次轮到我才收
@@ -591,15 +587,18 @@ function render() {
 	syncTip();
 	if (!isAsking(event) || event.name === "chooseControl") return;
 	let guide = null;
+	let cause = null;
 	try {
 		guide = describe(event) ?? describeOverflow(event);
+		cause = guide ? null : askContext(event);
 	} catch (e) {
 		// 个别技能的条件函数依赖特殊状态：读不出来就保留十周年UI 原来的提示
 		console.warn("[十周年UI·体验增强] 操作引导读取失败：", e);
 	}
 	if (guide?.segs) writeTip(guide.segs, guide.whole);
 	setPanel(guide?.info || "");
-	markSeats(guide?.from, guide?.to, guide?.fromTag);
+	writeContext(event, cause);
+	markSeats(guide?.from ?? cause?.from, guide?.to ?? cause?.to, guide?.fromTag ?? cause?.fromTag);
 	markTags(event);
 }
 

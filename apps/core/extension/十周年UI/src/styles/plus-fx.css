@@ -4,8 +4,10 @@
  */
 
 /* 复位本体全局 div 规则（见 plus-lobby.css），含根元素本身 */
-:where(.plus-banner, .plus-streak) div,
-.plus-banner,
+:where(.plus-cast, .plus-streak) div,
+.plus-cast,
+.plus-cast-ring,
+.plus-seat-tag,
 .plus-streak,
 .plus-float {
 	position: relative;
@@ -96,168 +98,6 @@
 	100% {
 		opacity: 0;
 		transform: translate(-50%, -130%) scale(1);
-	}
-}
-
-/* ============ 技能横幅（侧边水墨金字 + 半身像 + 台词） ============ */
-.plus-banner {
-	position: fixed;
-	top: 30%;
-	z-index: 32;
-	width: min(560px, 52vw);
-	height: 120px;
-	pointer-events: none;
-	animation: plus-banner-left 2.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-	will-change: transform, opacity;
-	--gc: #c8a050;
-}
-.plus-banner.left {
-	left: 0;
-}
-.plus-banner.right {
-	right: 0;
-	animation-name: plus-banner-right;
-}
-.plus-banner-ink {
-	position: absolute;
-	inset: 10px 0;
-	background: radial-gradient(ellipse at 30% 50%, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.75) 45%, transparent 75%), linear-gradient(90deg, rgba(0, 0, 0, 0.85), rgba(20, 10, 5, 0.7) 60%, transparent);
-	border-top: 2px solid rgba(232, 194, 114, 0.8);
-	border-bottom: 2px solid rgba(232, 194, 114, 0.8);
-	-webkit-mask-image: linear-gradient(90deg, #000 70%, transparent);
-	mask-image: linear-gradient(90deg, #000 70%, transparent);
-}
-.plus-banner.right .plus-banner-ink {
-	transform: scaleX(-1);
-}
-.plus-banner-img {
-	position: absolute;
-	left: 18px;
-	bottom: 10px;
-	width: 120px;
-	height: 140px;
-	background-size: cover;
-	background-position: center 12% !important;
-	-webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-	mask-image: linear-gradient(to bottom, #000 70%, transparent);
-	border-radius: 6px 6px 0 0;
-	box-shadow: 0 0 0 2px var(--gc);
-}
-.plus-banner.right .plus-banner-img {
-	left: auto;
-	right: 18px;
-}
-.plus-banner-text {
-	position: absolute;
-	left: 156px;
-	top: 18px;
-}
-.plus-banner.right .plus-banner-text {
-	left: auto;
-	right: 156px;
-	text-align: right;
-}
-.plus-banner-skill {
-	font-family: var(--plus-brush);
-	font-size: 46px;
-	line-height: 1.05;
-	letter-spacing: 6px;
-	color: #ffe08a;
-	text-shadow:
-		0 -1px 0 #fff6d0,
-		0 2px 0 #8a5412,
-		0 3px 0 #4a2a06,
-		0 0 16px rgba(255, 190, 70, 0.7);
-}
-.plus-banner-who {
-	margin-top: 2px;
-	font-family: var(--plus-serif);
-	font-size: 15px;
-	color: #f3e6c8;
-	text-shadow: 0 1px 2px #000;
-}
-.plus-banner-quote {
-	position: absolute;
-	left: 156px;
-	right: 20px;
-	bottom: 14px;
-	font-family: var(--plus-brush);
-	font-size: 17px;
-	color: #fff4d6;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	text-shadow: 0 1px 3px #000;
-	animation: plus-quote 2.5s linear forwards;
-}
-.plus-banner.right .plus-banner-quote {
-	left: 20px;
-	right: 156px;
-	text-align: right;
-}
-.plus-banner[data-group="wei"] {
-	--gc: #3a6ccf;
-}
-.plus-banner[data-group="shu"] {
-	--gc: #c8382a;
-}
-.plus-banner[data-group="wu"] {
-	--gc: #2f9a58;
-}
-.plus-banner[data-group="qun"] {
-	--gc: #8a8a94;
-}
-.plus-banner[data-group="shen"] {
-	--gc: #e2b23a;
-}
-.plus-banner[data-group="ming"] {
-	--gc: #8a4ae9;
-}
-@keyframes plus-banner-left {
-	0% {
-		opacity: 0;
-		transform: translateX(-60%);
-	}
-	14% {
-		opacity: 1;
-		transform: translateX(0);
-	}
-	82% {
-		opacity: 1;
-		transform: translateX(2%);
-	}
-	100% {
-		opacity: 0;
-		transform: translateX(-20%);
-	}
-}
-@keyframes plus-banner-right {
-	0% {
-		opacity: 0;
-		transform: translateX(60%);
-	}
-	14% {
-		opacity: 1;
-		transform: translateX(0);
-	}
-	82% {
-		opacity: 1;
-		transform: translateX(-2%);
-	}
-	100% {
-		opacity: 0;
-		transform: translateX(20%);
-	}
-}
-@keyframes plus-quote {
-	0%,
-	12% {
-		opacity: 0;
-		transform: translateX(30px);
-	}
-	25% {
-		opacity: 1;
-		transform: none;
 	}
 }
 
@@ -356,7 +196,6 @@
 }
 
 /* 特效强度：简约档去掉横幅台词与连杀龙纹 */
-html[data-plus-fx="low"] .plus-banner-quote,
 html[data-plus-fx="low"] .plus-streak-dragon {
 	display: none;
 }

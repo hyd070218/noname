@@ -12,9 +12,7 @@ import { onMeanPrettifyClick } from "../config/handlers/appearance-handlers.js";
 import { onLoadingStyleUpdate } from "../config/handlers/component-handlers.js";
 import { PLUS_KEYS } from "./keys.js";
 import { adoptLobbySplash } from "./lobby/host.js";
-import { setHudEnabled } from "./hud.js";
-import { setThemeEnabled } from "./theme.js";
-import { setHandEnabled } from "./hand/index.js";
+import { TOGGLES, setFxLevel, setToggle } from "./toggles.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
 const PRESET_VERSION = 5;
@@ -71,18 +69,13 @@ const presetBackground = (force, replaceable = ["default"]) => {
 };
 
 /**
- * 第二期（v2）：启动页使用十周年大厅；强制恢复时把体验增强各开关恢复为默认开启
+ * 第二期（v2）：启动页使用十周年大厅；强制恢复时把体验增强各开关恢复为默认
  * @param {boolean} force
  */
 const presetLobby = force => {
 	if (force) {
-		for (const key of ["lobby", "hud", "choose", "results", "sound", "polish", "theme", "hand", "cardPreview", "shortcuts", "dblPlay"]) game.saveConfig(PLUS_KEYS[key], true);
-		game.saveConfig(PLUS_KEYS.fx, "mid");
-		document.body.classList.add("dui-plus", "dui-plus-choose");
-		document.documentElement.dataset.plusFx = "mid";
-		setHudEnabled(true);
-		setThemeEnabled(true);
-		setHandEnabled(true);
+		for (const { key, init } of TOGGLES) setToggle(key, init);
+		setFxLevel("mid");
 	}
 	if (lib.config[PLUS_KEYS.lobby] !== false) adoptLobbySplash(true);
 };

@@ -33,21 +33,18 @@ const PREFIX_RULES = [
 
 /** @type {Map<string, string[]>} */
 const registered = new Map();
-let source = "";
 
 /**
  * 登记图鉴名单
  * @param {Object<string, string[]>} series - { 系列名: [武将ID...] }
- * @param {{ source?: string }} [options]
  */
-export function registerRoster(series, options = {}) {
+export function registerRoster(series) {
 	if (!series || typeof series !== "object") return;
 	for (const [name, list] of Object.entries(series)) {
 		const tab = SERIES_ALIAS[name] || name;
 		const merged = new Set([...(registered.get(tab) || []), ...(Array.isArray(list) ? list : [])]);
 		registered.set(tab, [...merged]);
 	}
-	if (options.source) source = options.source;
 	cached = null;
 }
 
@@ -78,8 +75,6 @@ export function getRoster() {
 	return result;
 }
 
-export const rosterSource = () => source || (registered.size ? "扩展登记" : "按武将前缀自动归类");
-
 /** 武将所属图鉴系列 */
 export function seriesOf(id) {
 	for (const [tab, list] of Object.entries(getRoster())) {
@@ -100,7 +95,6 @@ export function rarityOf(id) {
 }
 
 /** 势力 → 十周年配色键 */
-export const GROUP_KEYS = ["wei", "shu", "wu", "qun", "shen", "ming", "jin", "key", "western"];
 
 /**
  * 汇总一个武将的展示信息
