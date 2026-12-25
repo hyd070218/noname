@@ -11,6 +11,7 @@ import { skillScroll, hpGems } from "./scroll.js";
 import { playSound, decadeClickSoundOn } from "./audio.js";
 import { plusOn } from "./keys.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
+import { favoriteStar, isFavorite, onFavoriteChange } from "./favorites.js";
 const BID_WORDS = ["不叫地主", "不叫", "一倍", "两倍", "二倍", "三倍", "叫地主", "抢地主", "不抢"];
 /** 叫分牌匾分档（0 = 放弃，3 = 最高倍率） */
 const BID_LEVEL = { 不叫地主: "0", 不叫: "0", 不抢: "0", 一倍: "1", 叫地主: "1", 两倍: "2", 二倍: "2", 抢地主: "2", 三倍: "3" };
@@ -48,6 +49,7 @@ function tagButtons(dialog) {
 		button.dataset.plusRarity = rarityOf(id);
 		const group = lib.character[id].group;
 		if (group) button.dataset.plusGroup = group;
+		if (isFavorite(id)) button.dataset.plusFav = "1";
 	}
 }
 
@@ -120,7 +122,7 @@ function attach(dialog) {
 		const info = characterInfo(id);
 		if (!info) return;
 		scroll.dataset.group = info.group;
-		scroll.replaceChildren(...[h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), skillScroll(info, { voice: true, compact: true })].filter(Boolean));
+		scroll.replaceChildren(...[h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), favoriteStar(id, { label: true }), skillScroll(info, { voice: true, compact: true })].filter(Boolean));
 	};
 
 	const onOver = e => {
@@ -137,6 +139,14 @@ function attach(dialog) {
 	};
 	dialog.addEventListener("pointerover", onOver);
 	dialog.addEventListener("click", onClick, true);
+
+	const stopFavorite = onFavoriteChange((id, on) => {
+		for (const button of dialog.querySelectorAll(".button.character")) {
+			if (button.link !== id) continue;
+			if (on) button.dataset.plusFav = "1";
+			else delete button.dataset.plusFav;
+		}
+	});
 
 	let placeRaf = 0;
 	const schedulePlace = () => {
@@ -157,6 +167,7 @@ function attach(dialog) {
 	const place = () => placePair(dialog, scroll);
 	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(schedulePlace) : null;
 	resizer?.observe(dialog);
+	if (dialog.content) resizer?.observe(dialog.content);
 	window.addEventListener("resize", schedulePlace);
 	schedulePlace();
 
@@ -164,6 +175,7 @@ function attach(dialog) {
 		dialog,
 		destroy() {
 			if (placeRaf) cancelAnimationFrame(placeRaf);
+			stopFavorite();
 			observer.disconnect();
 			resizer?.disconnect();
 			window.removeEventListener("resize", schedulePlace);

@@ -14,10 +14,12 @@ import { applyPresets, quietStart } from "./presets.js";
 import { setFpsMeterEnabled } from "./fpsMeter.js";
 import { registerRoster, getRoster } from "./roster.js";
 import { getProfile } from "./store.js";
-import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby, hideBootCover, setupMenuChrome } from "./lobby/host.js";
+import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby, setupMenuChrome } from "./lobby/host.js";
+import { hideCover } from "./lobby/curtain.js";
 import { mountLobby } from "./lobby/lobby.js";
 import { setupHud } from "./hud.js";
 import { setupChoose } from "./choose.js";
+import { setupPicker } from "./picker.js";
 import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
 import { setupTheme } from "./theme.js";
@@ -34,6 +36,7 @@ import { setupInfoBar } from "./infoBar.js";
 import { setupGuide } from "./guide.js";
 import { setupShortcuts } from "./shortcuts.js";
 import { setupFeedback } from "./feedback.js";
+import { setupEquips } from "./equips.js";
 import { setupAimLine } from "./aimLine.js";
 import { setupCardFace } from "./cardFace.js";
 import { setupTable } from "./table.js";
@@ -41,7 +44,7 @@ import { setupPerf } from "./perf.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {
@@ -60,7 +63,7 @@ const step = (name, fn) => {
 const start = () => {
 	if (started) return;
 	if (!window.decadeUI || !ui.arena) {
-		hideBootCover();
+		hideCover();
 		return;
 	}
 	started = true;
@@ -80,6 +83,7 @@ const start = () => {
 	step("技能键点选与说明", setupSkillKeys);
 	step("技能键分类着装", setupSkillDress);
 	step("操作按钮与分支选项", setupControls);
+	step("装备区", setupEquips);
 	step("弹窗拖动范围", setupDialogs);
 	step("观星分牌手感", setupArrange);
 	step("弹窗说明栏", setupInfoBar);
@@ -90,6 +94,7 @@ const start = () => {
 	step("阵亡端正与出牌弹字", setupTable);
 	step("局内 HUD", setupHud);
 	step("龙纹选将", setupChoose);
+	step("自由选将", setupPicker);
 	step("结算大屏", setupResults);
 	step("打击特效", setupFx);
 	step("大厅浮层", () => maybeShowLobbyOverlay(mountLobby));

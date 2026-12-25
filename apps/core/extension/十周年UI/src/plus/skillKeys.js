@@ -15,10 +15,11 @@
  */
 import { lib, game, ui, get, _status } from "noname";
 import { skillButtonTooltip } from "../ui/skillButtonTooltip.js";
+import { askedSkill, canConfirmAsk } from "./ask.js";
 import { declineAsk } from "./controls.js";
 import { isAsking } from "./guide.js";
 import { plusOn } from "./keys.js";
-import { pickCard } from "./selection.js";
+import { pickCard, pressNode } from "./selection.js";
 import { STRIPS } from "./theme.js";
 
 /** 三列技能键：自己的（右手 / 左手布局）、别人给的 */
@@ -65,26 +66,43 @@ function openWaiting(event) {
 	});
 }
 
-function press(key) {
+/** 同一个技能的两种写法（【龙胆】的 longdan_sha、询问时的 xxx_cost）算不算同一个 */
+export const sameSkill = (a, b) => !!a && !!b && (a === b || (get.sourceSkillFor?.(a) || a) === (get.sourceSkillFor?.(b) || b));
+
+/**
+ * 点了某个技能（技能键、装备条共用）：
+ * 正在问要不要发动它 → 发动；正在发动它 → 退回来；能发动 → 换过去，提着的牌用得上就接着提着
+ * @returns {boolean} 有没有用上；false 表示眼下发动不了，由调用的一方说明原因
+ */
+export function pressSkill(skill) {
 	const event = _status.event;
-	const skill = key.dataset.id;
+	if (sameSkill(skill, askedSkill(event))) {
+		if (canConfirmAsk(event)) pressNode(ui.confirm.node.ok);
+		return true;
+	}
 	if (skill === activeSkill() && plusOn(lib, "switchPick")) {
 		if (isOptionAsk(event)) declineAsk(event);
 		else if (!event.norestore) ui.click.cancel();
-	} else if (!readySkills().includes(skill)) {
-		explain(key);
-	} else if (isOptionAsk(event)) {
+		return true;
+	}
+	if (!readySkills().includes(skill)) return false;
+	if (isOptionAsk(event)) {
 		waiting = { skill, from: event.getParent() };
 		if (!declineAsk(event)) waiting = null;
-	} else {
-		const lifted = [...ui.selected.cards];
-		if (event.skill) ui.click.cancel();
-		ui.click.skill(skill);
-		// 提着的牌，换过去以后也用得上就接着提着：先选牌再点技能、先点技能再选牌都行
-		for (const card of lifted) {
-			if (card.classList.contains("selectable") && !card.classList.contains("selected")) pickCard(card);
-		}
+		return true;
 	}
+	const lifted = [...ui.selected.cards];
+	if (event.skill) ui.click.cancel();
+	ui.click.skill(skill);
+	// 提着的牌，换过去以后也用得上就接着提着：先选牌再点技能、先点技能再选牌都行
+	for (const card of lifted) {
+		if (card.classList.contains("selectable") && !card.classList.contains("selected")) pickCard(card);
+	}
+	return true;
+}
+
+function press(key) {
+	if (!pressSkill(key.dataset.id)) explain(key);
 }
 
 function onPress(e) {
@@ -101,7 +119,7 @@ function onPress(e) {
 
 const fitsNow = (enable, event) => (Array.isArray(enable) ? enable.some(item => fitsNow(item, event)) : typeof enable === "function" ? enable(event) : enable === "phaseUse" ? event.type === "phase" : enable === event.name);
 
-function whyNot(skill) {
+export function whyNot(skill) {
 	const player = game.me;
 	const event = _status.event;
 	const info = get.info(skill);

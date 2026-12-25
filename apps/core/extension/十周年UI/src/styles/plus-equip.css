@@ -1,0 +1,412 @@
+/**
+ * 十周年体验增强 - 装备区（src/plus/equips.js）
+ * 自己的五格：图标在左、牌名居中、花色点数在右；空槽只留暗色图标。
+ * 别人的：贴着卡面下沿的暗色细条，少一件少一条，不再留空格挡立绘。
+ * 状态写在 data-plus-eq 上：ready 能发动 / on 正在发动 / asked 正在问 / pick 可选作代价 / picked 已选 / off 这一步不能选。
+ */
+
+/* ---------------- 1. 自己的装备区 ---------------- */
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap {
+	--eq-dir: 1;
+	width: 154px;
+	min-width: 0;
+	bottom: 9px;
+	height: calc(100% - 9px);
+	pointer-events: none;
+}
+
+body.dui-plus-equips #arena.decadeUI:not([data-right-layout="on"]) > .equips-wrap {
+	--eq-dir: -1;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips-back,
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips {
+	row-gap: 4px;
+	pointer-events: none;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips-back > div {
+	flex: none;
+	width: 100%;
+	height: 27px;
+	box-sizing: border-box;
+	border: 0 !important;
+	border-radius: 3px !important;
+	background-color: transparent !important;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	box-shadow: none !important;
+	opacity: 0.6;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card {
+	position: relative;
+	inset: 0 auto auto 0 !important;
+	flex: none;
+	width: 100%;
+	height: 27px;
+	margin: 0;
+	box-sizing: border-box;
+	border: 1px solid #7d5a33 !important;
+	border-radius: 3px !important;
+	background: linear-gradient(180deg, #f3e6c8 0%, #dcc49a 100%) !important;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+	opacity: 1;
+	overflow: visible;
+	pointer-events: auto;
+	cursor: help;
+	transform: none !important;
+	transition:
+		translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 0.18s linear !important;
+}
+
+/* 上游四角黄框与贴图描边都不要；::after 改作发光层，只动透明度 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card::before {
+	display: none !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card::after {
+	content: "";
+	position: absolute;
+	display: block;
+	inset: -2px;
+	width: auto;
+	height: auto;
+	border: 2px solid #ffd778;
+	border-radius: 5px;
+	background: none !important;
+	box-shadow:
+		0 0 9px rgba(255, 196, 82, 0.75),
+		inset 0 0 6px rgba(255, 214, 120, 0.5);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.16s linear;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card.emptyequip {
+	visibility: hidden;
+	pointer-events: none;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card > div:not(.image):not(.name2) {
+	display: none !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card > .image {
+	position: absolute;
+	left: 2px;
+	top: 1px;
+	width: 27px;
+	height: 23px;
+	border-radius: 2px;
+	background-size: cover !important;
+	background-position: center 30% !important;
+	pointer-events: none;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card > .name2 {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	width: auto;
+	height: auto;
+	padding: 0 6px 0 34px;
+	box-sizing: border-box;
+	border: 0;
+	background: none;
+	font-size: 0;
+	color: #2b1a0e;
+	pointer-events: none;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card > .name2::before {
+	content: attr(data-plus-name);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-family: var(--plus-main);
+	font-size: 15px;
+	font-weight: normal;
+	line-height: 25px;
+	letter-spacing: 0.5px;
+	text-align: left;
+	white-space: nowrap;
+	color: #2b1a0e;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card > .name2::after {
+	content: attr(data-plus-num);
+	flex: none;
+	margin-left: 4px;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 15px;
+	font-weight: bold;
+	line-height: 25px;
+	color: #1d1713;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card:is([data-suit="heart"], [data-suit="diamond"]) > .name2::after {
+	color: #b0201a;
+}
+
+/* 已废除的装备栏 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card.feichu {
+	background: repeating-linear-gradient(135deg, #2e231a 0 7px, #251b13 7px 14px) !important;
+	border-color: #4d3a28 !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card.feichu > .name2 {
+	padding-left: 10px;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card.feichu > .name2::before {
+	text-align: center;
+	color: #a8957a;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card.feichu > .image {
+	display: none !important;
+}
+
+/* ---------------- 2. 状态 ---------------- */
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card:is([data-plus-eq="ready"], [data-plus-eq="on"], [data-plus-eq="asked"], [data-plus-eq="pick"], [data-plus-eq="picked"]) {
+	cursor: pointer;
+}
+
+/* 能发动：金底，外框缓缓明暗 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card:is([data-plus-eq="ready"], [data-plus-eq="asked"]) {
+	background: linear-gradient(180deg, #fff1c4 0%, #efc873 100%) !important;
+	border-color: #a8701f !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="ready"]::after {
+	animation: plus-eq-breathe 2.2s ease-in-out infinite;
+}
+
+/* 正在问要不要发动它：往外探一截，亮得更快 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="asked"] {
+	translate: calc(12px * var(--eq-dir)) 0;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="asked"]::after {
+	animation: plus-eq-breathe 1.1s ease-in-out infinite;
+}
+
+/* 正在发动：朱漆底，常亮 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="on"] {
+	translate: calc(12px * var(--eq-dir)) 0;
+	background: linear-gradient(180deg, #c8472b 0%, #84200f 100%) !important;
+	border-color: #ffd98a !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="on"] > .name2::before,
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="on"] > .name2::after {
+	color: #fff2d2;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="on"]::after {
+	opacity: 1;
+}
+
+/* 可以选来当代价：细金边；悬停才亮满。选中：探出去、金底、右边盖一枚朱红勾 */
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="pick"]::after {
+	border-width: 1px;
+	box-shadow: none;
+	opacity: 0.95;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="picked"] {
+	translate: calc(16px * var(--eq-dir)) 0;
+	background: linear-gradient(180deg, #fff1c4 0%, #efc873 100%) !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="picked"]::after {
+	opacity: 1;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="picked"] > .image::after {
+	content: "✓";
+	position: absolute;
+	inset: 0;
+	border-radius: 2px;
+	background: rgba(150, 30, 16, 0.86);
+	font-family: Arial, sans-serif;
+	font-size: 17px;
+	font-weight: bold;
+	line-height: 23px;
+	text-align: center;
+	color: #ffe9b8;
+}
+
+body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card[data-plus-eq="off"] {
+	opacity: 0.46;
+}
+
+@media (hover: hover) {
+	body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card:is([data-plus-eq="ready"], [data-plus-eq="pick"]):hover {
+		translate: calc(6px * var(--eq-dir)) 0;
+	}
+
+	body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card:is([data-plus-eq="ready"], [data-plus-eq="pick"]):hover::after {
+		animation: none;
+		opacity: 1;
+	}
+}
+
+/* 装上：从外侧滑进来 */
+body.dui-plus-equips .equips > .card.plus-eq-in {
+	animation: plus-eq-in 0.42s cubic-bezier(0.16, 0.9, 0.3, 1);
+}
+
+@keyframes plus-eq-in {
+	from {
+		translate: calc(-26px * var(--eq-dir, 1)) 0;
+		opacity: 0;
+	}
+}
+
+@keyframes plus-eq-breathe {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
+/* ---------------- 3. 别人的装备条 ---------------- */
+
+body.dui-plus-equips #arena.decadeUI > .player:not(.minskin) > .equips {
+	justify-content: flex-end;
+	row-gap: 1px;
+	left: 21px;
+	right: 17px;
+	bottom: 7px;
+	height: auto;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card.emptyequip {
+	display: none !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card.card.card {
+	position: relative;
+	inset: 0 auto auto 0 !important;
+	flex: none;
+	height: 15px;
+	border: 0 !important;
+	border-radius: 2px !important;
+	background: linear-gradient(90deg, rgba(18, 11, 6, 0.86) 0%, rgba(18, 11, 6, 0.74) 100%) !important;
+	box-shadow: inset 2px 0 0 #b98a45 !important;
+	transition: opacity 0.18s linear !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card::after,
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card::before,
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card > div:not(.name2) {
+	display: none !important;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card > .name2 {
+	inset: 0;
+	justify-content: flex-start;
+	padding: 0 4px 0 6px;
+	box-sizing: border-box;
+	font-size: 0;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card > .name2::before {
+	content: attr(data-plus-name);
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-family: var(--plus-main);
+	font-size: 12px;
+	font-weight: normal;
+	line-height: 15px;
+	text-align: left;
+	white-space: nowrap;
+	color: #f1e3c4;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card > .name2::after {
+	content: attr(data-plus-num);
+	flex: none;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 11px;
+	line-height: 15px;
+	color: #d9cdb6;
+}
+
+body.dui-plus-equips #arena.decadeUI > .player > .equips > .card:is([data-suit="heart"], [data-suit="diamond"]) > .name2::after {
+	color: #ff8a72;
+}
+
+@media (hover: hover) {
+	body.dui-plus-equips #arena.decadeUI > .player > .equips > .card:hover {
+		box-shadow:
+			inset 2px 0 0 #ffd778,
+			inset 0 0 0 1px rgba(255, 215, 120, 0.7) !important;
+	}
+}
+
+/* ---------------- 4. 说明浮窗 ---------------- */
+
+.plus-card-info.plus-eq-info {
+	width: 350px;
+	background: linear-gradient(180deg, rgba(56, 38, 24, 0.95), rgba(28, 18, 11, 0.96));
+}
+
+.plus-eq-why {
+	position: static !important;
+	margin-top: 7px;
+	padding: 3px 8px;
+	border-left: 2px solid #e3b25a;
+	background: linear-gradient(90deg, rgba(227, 178, 90, 0.2), transparent);
+	font-size: 14px;
+	line-height: 1.45;
+	color: #ffdc92;
+}
+
+/* ---------------- 5. “是否发动”的询问 ---------------- */
+
+/* 起因：谁对谁做了什么 */
+body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > .dialog.prompt:not(.addNewRow) > .content-container > .content > .caption.plus-cause {
+	flex: 0 0 100%;
+	margin: 0 !important;
+	font-size: 16px !important;
+	line-height: 22px !important;
+	color: #f2cf8a;
+}
+
+/* 正在问的技能键：点它就等于点「发动」 */
+body.dui-plus-theme[data-style] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > div > [data-plus-asked][data-plus-asked][data-plus-asked] {
+	border-color: #fff0b8 !important;
+	background-image: linear-gradient(180deg, #d79a3a 0%, #93591a 100%) !important;
+	color: #fffbe9 !important;
+	opacity: 1 !important;
+	cursor: pointer !important;
+}
+
+body.dui-plus-theme[data-style] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > div > [data-plus-asked][data-plus-asked][data-plus-asked]::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border: 2px solid #ffd778;
+	border-radius: 5px;
+	box-shadow: 0 0 12px rgba(255, 196, 82, 0.8);
+	pointer-events: none;
+	animation: plus-eq-breathe 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.dui-plus-equips .equips > .card.plus-eq-in,
+	body.dui-plus-equips #arena.decadeUI > .equips-wrap > .equips > .card::after {
+		animation: none !important;
+	}
+}

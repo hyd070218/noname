@@ -4,12 +4,13 @@
  * 大厅以浮层形式盖在牌桌上（lib.arenaReady 之后），此时武将、技能、台词、稀有度等数据都已载入。
  * - 通过本体公开的 lib.onloadSplashes 注册「十周年大厅」启动页样式，开启大厅时强制使用它，
  *   老存档里记住的原版模式选择页不会再出现；
- * - 扩展导入那一刻就铺一层“宫门开启中”遮罩，一直盖到大厅浮层出现，中间不露牌桌；
+ * - 扩展导入那一刻就铺一层遮罩（curtain.js），一直盖到大厅浮层或选将框出现，中间不露半成品的牌桌；
  * - 大厅显示期间用 game.pause2() 暂停牌局（与本体打开菜单时相同），选将不会在大厅底下开始、计时不空转。
  * 全程只调用本体公开接口（saveConfig / reload / directstart / pause2），不改任何上游文件。
  */
 import { lib, game, ui, get, _status } from "noname";
 import { PLUS_KEYS, LOBBY_SPLASH_ID, plusOn } from "../keys.js";
+import { hideCover, leaveThen, revealTable, showCover } from "./curtain.js";
 
 const GOTO_LOBBY_KEY = "dui-plus-goto-lobby";
 
@@ -68,36 +69,15 @@ const BOOT = (() => {
 function wantLobby() {
 	if (!lobbyEnabled()) return false;
 	if (safeSession.get(GOTO_LOBBY_KEY) === "1") return true;
-	return !BOOT.directStart && !BOOT.reloaded;
+	if (BOOT.directStart) return false;
+	// 触屏设备第一次打开时，本体问完“是否切换到触屏模式”会自己刷新一次；还没见过大厅的照样先进大厅
+	return !BOOT.reloaded || !lib.config[PLUS_KEYS.lobbySeen];
 }
 
-/* ---------------- 开屏遮罩 ---------------- */
-let bootCover = null;
+/** 牌局内刷新（换模式、再来一局）时，遮罩上写的模式名 */
+const modeName = () => Object.values(LOBBY_MODES).find(item => item.mode === lib.config.mode)?.name ?? "";
 
-function showBootCover() {
-	const host = document.documentElement || document.body;
-	if (bootCover || !host) return;
-	bootCover = document.createElement("div");
-	bootCover.className = "plus-boot-cover";
-	bootCover.style.cssText =
-		"position:fixed;inset:0;width:100vw;height:100vh;z-index:100000;background:#0b0705;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;margin:0;padding:0;transform:none;opacity:1;transition:opacity .28s ease";
-	bootCover.innerHTML =
-		`<div class="plus-splash-bg" style="position:absolute;inset:-3%;width:auto;height:auto;background-size:cover;background-position:center;opacity:.55;transform:none;transition:none;background-image:url('${lib.assetURL}image/background/xinsha_bg.jpg')"></div>` +
-		`<div class="plus-splash-text" style="position:relative;z-index:1;left:auto;right:auto;top:auto;text-align:center;font-family:'FZBeiWeiKaiShu','Kaiti SC','STKaiti','KaiTi',serif;font-size:52px;line-height:1.25;letter-spacing:12px;text-indent:12px;color:#ffe08a;text-shadow:0 -1px 0 #fff6d0,0 3px 0 #8a5412,0 6px 14px rgba(0,0,0,.9);transform:none;transition:none">十周年大厅` +
-		`<small style="display:block;margin-top:12px;font-family:'FZBeiWeiKaiShu','Noto Serif SC','Songti SC',serif;font-size:16px;line-height:1.4;letter-spacing:4px;text-indent:4px;color:#e9d6aa;text-shadow:0 1px 3px #000;transform:none;transition:none">宫门开启中……</small></div>`;
-	host.appendChild(bootCover);
-	// 兜底：无论如何 20 秒后撤掉
-	setTimeout(hideBootCover, 20000);
-}
-
-export function hideBootCover() {
-	const node = bootCover;
-	if (!node) return;
-	bootCover = null;
-	node.classList.add("leaving");
-	node.style.opacity = "0";
-	setTimeout(() => node.remove(), 320);
-}
+const coverLobby = () => showCover("lobby", "十周年大厅", "宫门开启中……");
 
 /**
  * 写入模式相关设置，返回是否有改动（牌桌浮层据此判断能否直接关闭大厅）
@@ -141,8 +121,13 @@ export function enterMode(key, options, host) {
 		return;
 	}
 	game.saveConfig("mode", target);
+	directStart();
+}
+
+/** 刷新后不弹大厅，直接进当前模式 */
+function directStart() {
 	localStorage.setItem(`${lib.configprefix}directstart`, "true");
-	game.reload();
+	leaveThen(() => game.reload());
 }
 
 /** 返回大厅：刷新后由启动页（或牌桌浮层）展示大厅 */
@@ -152,15 +137,16 @@ export function backToLobby() {
 	}
 	safeSession.set(GOTO_LOBBY_KEY, "1");
 	localStorage.removeItem(`${lib.configprefix}directstart`);
-	game.reload();
-	// game.reload 会写入 show_splash_off 以跳过启动页；返回大厅时需要启动页，因此紧接着清掉
-	localStorage.removeItem("show_splash_off");
+	leaveThen(() => {
+		game.reload();
+		// game.reload 会写入 show_splash_off 以跳过启动页；返回大厅时需要启动页，因此紧接着清掉
+		localStorage.removeItem("show_splash_off");
+	});
 }
 
 /** 再来一局：保持当前模式直接开局 */
 export function playAgain() {
-	localStorage.setItem(`${lib.configprefix}directstart`, "true");
-	game.reload();
+	directStart();
 }
 
 /** 启动页阶段要进入的模式：优先上次的模式（若在大厅支持列表中），否则身份局 */
@@ -184,7 +170,7 @@ export function registerLobbySplash() {
 		init(node, resolve) {
 			// 画面由开屏遮罩负责（它会一直盖到大厅出现），这里直接进入上次的模式
 			node.classList.add("plus-lobby-splash");
-			showBootCover();
+			if (wantLobby()) coverLobby();
 			resolve(startupMode());
 		},
 		dispose() {
@@ -199,7 +185,8 @@ export function registerLobbySplash() {
 		lib.onloadSplashes.unshift(splash);
 		// 老存档会记住第一次见到的原版启动页（style1 等），开启大厅时改为大厅，否则一打开还是旧的模式选择页
 		if (lib.config.splash_style !== LOBBY_SPLASH_ID) game.saveConfig("splash_style", LOBBY_SPLASH_ID);
-		if (wantLobby()) showBootCover();
+		if (wantLobby()) coverLobby();
+		else if (BOOT.directStart || BOOT.reloaded) showCover("table", modeName(), "正在入席……");
 	} else {
 		lib.onloadSplashes.push(splash);
 	}
@@ -298,7 +285,7 @@ export function maybeShowLobbyOverlay(mountLobby) {
 	const show = wantLobby();
 	safeSession.remove(GOTO_LOBBY_KEY);
 	if (!show || _status.connectMode || _status.video || !SUPPORTED_LOBBY_MODES.includes(lib.config.mode)) {
-		hideBootCover();
+		revealTable();
 		return;
 	}
 
@@ -393,11 +380,12 @@ export function maybeShowLobbyOverlay(mountLobby) {
 			ui.click.menuTab("选项");
 		}
 	};
+	if (!lib.config[PLUS_KEYS.lobbySeen]) game.saveConfig(PLUS_KEYS.lobbySeen, true);
 	mounted = mountLobby(root, { context: "overlay", close, openMenu });
 	// 大厅画好后再撤掉开屏遮罩，并在空闲片刻后静默预建系统菜单，保证点击「系统设置」秒开无卡顿
 	requestAnimationFrame(() =>
 		requestAnimationFrame(() => {
-			hideBootCover();
+			hideCover();
 			prewarmTimer = setTimeout(ensureMenuReady, 350);
 		})
 	);

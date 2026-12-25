@@ -295,6 +295,11 @@ function onPointerMove(e) {
 		if (track) leaveTracked();
 		return;
 	}
+	// 指着装备条时看的是装备（equips.js），不弹武将资料
+	if (e.target?.closest?.(".equips > .card")) {
+		leaveTracked();
+		return;
+	}
 	const x = e.clientX;
 	const y = e.clientY;
 	if (track) {

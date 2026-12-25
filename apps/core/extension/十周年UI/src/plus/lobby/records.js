@@ -2,15 +2,28 @@
  * @fileoverview 战绩与战功：各模式胜率、MVP、连杀、官阶进度、段位、战功徽章、最近战报
  */
 import { lib } from "noname";
-import { h, fmt, plain } from "../dom.js";
-import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS } from "../store.js";
+import { h, fmt, plain, toast, confirmBox } from "../dom.js";
+import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS, resetProfile } from "../store.js";
+import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
 
 const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局" };
 const rate = (wins, games) => (games ? `${Math.round((wins / games) * 100)}%` : "—");
 
 export function openRecords(ctx) {
-	const panel = createPanel(ctx, "战绩与战功", "records");
+	const wipe = h("button.plus-rec-wipe", {
+		type: "button",
+		text: "清空战绩",
+		onclick: async () => {
+			playSound("tick");
+			if (!(await confirmBox("清空<b>战绩、欢乐豆、段位与战功</b>？<br><small>清空后找不回来</small>", { ok: "确认清空" }))) return;
+			resetProfile();
+			toast("战绩已清空", { type: "warn" });
+			panel.close();
+			ctx.refresh?.();
+		},
+	});
+	const panel = createPanel(ctx, "战绩与战功", "records", [wipe]);
 	const profile = getProfile();
 	const rank = getOfficialRank(profile);
 	const duo = getDuoRank(profile.stars);

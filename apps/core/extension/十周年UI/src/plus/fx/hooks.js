@@ -6,13 +6,12 @@
  */
 import { lib, game, ui, get, _status } from "noname";
 import { onControlsSync } from "../controls.js";
-import { h, setCharacterImage } from "../dom.js";
+import { h } from "../dom.js";
 import { isAsking } from "../guide.js";
 import { PLUS_KEYS } from "../keys.js";
 import { playSound } from "../audio.js";
-import { seriesOf } from "../roster.js";
-import { skillName } from "../skilltext.js";
 import { rectOf } from "./stage.js";
+import { replacePopup, settleCast, setupBroadcast } from "./broadcast.js";
 import { slash, bagua, chainLock, runeRing, armorBreak, goldRing, flames } from "./effects.js";
 
 const LEVELS = { off: 0, low: 1, mid: 2, high: 3 };
@@ -49,10 +48,11 @@ function isChoosing() {
 	return !!dialog?.isConnected && !dialog.classList.contains("prompt") && !dialog.classList.contains("hidden");
 }
 
-/** 弹窗摊出来等我选时，连杀大字和技能横幅马上淡出：它们叠在弹窗上，会把选项盖住一两秒 */
+/** 弹窗摊出来等我选时，连杀大字马上淡出（它叠在弹窗上，会把选项盖住一两秒），技能播报让到弹窗上沿 */
 function clearTitles() {
+	settleCast();
 	if (!isChoosing()) return;
-	for (const node of document.querySelectorAll(".plus-streak:not(.plus-fx-gone), .plus-banner:not(.plus-fx-gone)")) {
+	for (const node of document.querySelectorAll(".plus-streak:not(.plus-fx-gone)")) {
 		node.classList.add("plus-fx-gone");
 		node.animate({ opacity: 0 }, { duration: 160, fill: "forwards" }).onfinish = () => node.remove();
 	}
@@ -106,26 +106,8 @@ function onDamage(player, source) {
 }
 
 /** 浮字：十周年UI 已对 ≥2 点伤害与回复播放数字动画，这里只补它不显示的部分，避免重复 */
-/* ---------------- 技能名弹字 ---------------- */
-/** 两行弹字之间隔多高 */
-const POPUP_ROW = 46;
-/** 座位 → 还在显示的技能名弹字，先弹的在前 */
-const popups = new WeakMap();
-
-/** 同一个人接连弹出几个技能名（“回合开始”紧跟着“权谋”），十周年UI 都写在同一处，字叠成一团：先弹的往上让一行 */
-function stackPopups(player) {
-	const node = ui.arena?.lastElementChild;
-	if (!node?.classList.contains("skill-popup")) return;
-	const alive = (popups.get(player) ?? []).filter(item => item.isConnected && !item.classList.contains("removing"));
-	alive.forEach((item, i) => (item.style.translate = `0 ${-POPUP_ROW * (alive.length - i)}px`));
-	popups.set(player, [...alive, node]);
-	// 五个字以上（“青龙偃月刀”）按座位宽度缩小，不伸到旁边座位上
-	const count = node.textContent.length;
-	if (count > 4) node.style.fontSize = `${Math.max(20, Math.floor((parseFloat(node.style.width) * 1.15) / count) - 2)}px`;
-}
-
 function onDamagePop(player, num, nature) {
-	if (typeof num === "string") return stackPopups(player);
+	if (typeof num === "string") return replacePopup(player, nature, isFxSuppressed());
 	if (typeof num !== "number" || !num || !level() || isFxSuppressed()) return;
 	const decadeNumbers = lib.config.extension_十周年UI_newDecadeStyle && lib.config.extension_十周年UI_newDecadeStyle !== "off";
 	if (num < 0 && nature === "water") floatText(player, `失去 ${-num}`, "lose");
@@ -180,48 +162,7 @@ function onKill(source, victim) {
 	showKillStreak(source, count);
 }
 
-/* ---------------- 技能横幅 ---------------- */
-let bannerUntil = 0;
-const bannerSeen = new Set();
-
-function bannerAllowed(player, skill) {
-	const L = level();
-	if (L < 2 || !isPlayer(player) || typeof skill !== "string") return false;
-	const info = lib.skill[skill];
-	if (!info || skill.startsWith("_") || info.popup === false || info.skillAnimation || info.charlotte) return false;
-	if (!lib.translate[skill]) return false;
-	const owner = player.name1 || player.name;
-	const special = info.limited || info.juexingji || info.zhuanhuanji || info.dutySkill;
-	const series = seriesOf(owner);
-	if (!special && !series) return false;
-	if (!special && L < 3) {
-		const key = `${player.playerid}|${skill}|${game.roundNumber}`;
-		if (bannerSeen.has(key)) return false;
-		bannerSeen.add(key);
-	}
-	return true;
-}
-
-/**
- * 技能横幅：侧边一条窄墨带 + 武将小半身像 + 金字技能名（第六期起不显示台词字幕，语音照常由本体播放）
- * @param {object} player
- * @param {string} skill
- */
-export function showBanner(player, skill) {
-	if (isFxSuppressed() || isChoosing()) return;
-	const now = performance.now();
-	if (now < bannerUntil) return;
-	bannerUntil = now + 1500;
-	const owner = player.name1 || player.name;
-	const rect = rectOf(player);
-	const side = rect && rect.x > window.innerWidth * 0.55 ? "right" : "left";
-	const portrait = setCharacterImage(h("div.plus-banner-img"), owner);
-	const series = seriesOf(owner);
-	const node = h(`div.plus-banner.${side}`, { dataset: { group: player.group || "" } }, [h("div.plus-banner-ink"), portrait, h("div.plus-banner-text", null, [h("div.plus-banner-skill", { text: skillName(skill) }), h("div.plus-banner-who", { text: `${get.translation(owner)}${series ? ` · ${series}` : ""}` })])]);
-	document.documentElement.appendChild(node);
-	setTimeout(() => node.remove(), 2200);
-}
-
+/* ---------------- 冥赵云【惩魄】领域 ---------------- */
 function onSkill(player, name, targets) {
 	const skill = Array.isArray(name) ? name[0] : name;
 	if (typeof skill !== "string") return;
@@ -237,7 +178,6 @@ function onSkill(player, name, targets) {
 		});
 		playSound("thunder");
 	}
-	if (bannerAllowed(player, skill)) showBanner(player, skill);
 }
 
 /* ---------------- 无懈 / 铁索 ---------------- */
@@ -281,6 +221,7 @@ export function setupFx() {
 	if (installed) return;
 	installed = true;
 	document.documentElement.dataset.plusFx = Object.keys(LEVELS).find(k => LEVELS[k] === level()) || "mid";
+	setupBroadcast();
 	const proto = lib.element.Player.prototype;
 	wrap(proto, "$damage", function (_r, source) {
 		onDamage(this, source);

@@ -418,12 +418,6 @@
 	padding: 4px 8px 6px 2px;
 	align-content: start;
 }
-.plus-codex-source {
-	flex: none;
-	font-size: 12px;
-	color: rgba(243, 230, 200, 0.5);
-}
-
 /* ---------- 官方收藏卡 ---------- */
 .plus-card {
 	position: relative;
@@ -508,41 +502,6 @@
 	color: #b6f7b0;
 	text-shadow: 0 1px 1px #000;
 }
-.plus-card-rarity {
-	position: absolute;
-	left: 26px;
-	right: 18px;
-	bottom: 5px;
-	text-align: center;
-	font-family: var(--plus-brush);
-	font-size: 23px;
-	line-height: 1;
-	letter-spacing: 1px;
-	z-index: 2;
-	color: #ffdb5c;
-	-webkit-text-stroke: 0.6px #7a1606;
-	text-shadow:
-		0 1px 0 #b0300c,
-		0 2px 0 #5a0e02,
-		0 3px 5px rgba(0, 0, 0, 0.85);
-}
-.plus-card-rarity[data-rarity="epic"] {
-	color: #f2c6ff;
-	-webkit-text-stroke-color: #4a1272;
-	text-shadow:
-		0 1px 0 #7a2ab0,
-		0 2px 0 #2c0848,
-		0 3px 5px rgba(0, 0, 0, 0.85);
-}
-.plus-card-rarity[data-rarity="rare"] {
-	font-size: 20px;
-	color: #c6e6ff;
-	-webkit-text-stroke-color: #0e3a72;
-	text-shadow:
-		0 1px 0 #1e5aa8,
-		0 2px 0 #0a2446,
-		0 3px 5px rgba(0, 0, 0, 0.85);
-}
 .plus-card-frame {
 	position: absolute;
 	inset: 0;
@@ -600,67 +559,12 @@
 	container-type: size;
 }
 /* 圆形木框（月洞门）：多层同心环，全部 box-shadow，不需要图片 */
-.plus-dp-moon {
-	position: absolute;
-	left: 50%;
-	top: 45%;
-	width: 86%; /* 不支持容器单位的旧内核回退 */
-	width: min(94cqw, 86cqh);
-	aspect-ratio: 1;
-	translate: -50% -50%;
-	border-radius: 50%;
-	background: radial-gradient(circle, rgba(var(--fc), 0.16) 0%, rgba(var(--fc), 0.05) 45%, transparent 66%), radial-gradient(circle, rgba(20, 11, 6, 0.55) 0 64%, rgba(10, 5, 2, 0.75) 70%);
-	box-shadow:
-		0 0 0 2px #0e0703,
-		inset 0 0 0 9px #3d2515,
-		inset 0 0 0 10px #a77b45,
-		inset 0 0 0 13px #24140b,
-		inset 0 0 30px 13px rgba(0, 0, 0, 0.55),
-		0 0 0 9px #4b2e19,
-		0 0 0 10px #a77b45,
-		0 0 0 13px #1a0d06,
-		0 16px 40px rgba(0, 0, 0, 0.6);
-}
-.plus-dp-frame {
-	position: absolute;
-	left: 50%;
-	top: 43%;
-	height: 70%;
-	height: min(70cqh, 84cqw);
-	aspect-ratio: 350 / 464;
-	translate: -50% -50%;
-	padding: 4px;
-	cursor: pointer;
-	background: linear-gradient(135deg, #fff1c0, #c8902e 28%, #7a4f16 52%, #e9c66e 76%, #9a6a20);
-	box-shadow:
-		0 0 0 1px #2a1606,
-		0 12px 30px rgba(0, 0, 0, 0.7);
-}
 .plus-dp-img {
 	position: absolute;
 	inset: 4px;
 	background-size: cover;
 	background-position: center 12% !important;
 	box-shadow: inset 0 0 0 1px rgba(40, 20, 4, 0.9);
-}
-.plus-dp-dragon {
-	position: absolute;
-	background: center / 100% 100% no-repeat;
-	pointer-events: none;
-}
-.plus-dp-dragon.head {
-	left: -26px;
-	top: -34px;
-	width: 74px;
-	height: 146px;
-	background-image: url("../../image/ui/frame/long_gold1.png");
-}
-.plus-dp-dragon.tail {
-	right: -18px;
-	bottom: -14px;
-	width: 118px;
-	height: 47px;
-	background-image: url("../../image/ui/frame/long_gold2.png");
 }
 .plus-dp-quote {
 	position: absolute;
@@ -748,15 +652,6 @@
 	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.035) 0 1px, transparent 1px 4px), linear-gradient(180deg, #3e2716, #26170c);
 	box-shadow: inset 0 -1px 0 rgba(201, 160, 99, 0.6);
 }
-.plus-dp-name {
-	font-family: var(--plus-serif);
-	font-size: 30px;
-	font-weight: 600;
-	letter-spacing: 3px;
-	color: #fff8ea;
-	text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9);
-	white-space: nowrap;
-}
 .plus-dp-head .plus-hp {
 	margin-left: 8px;
 	gap: 2px;
@@ -765,63 +660,6 @@
 	--gs: 21px;
 }
 /* 右上角盾形小头像（官方详情页同款） */
-.plus-dp-shield {
-	position: absolute;
-	right: 14px;
-	top: 0;
-	width: 56px;
-	height: 70px;
-	background: linear-gradient(180deg, #e0b766, #8a1c10 30%, #5a0c06);
-	clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
-}
-.plus-dp-shield-img {
-	position: absolute;
-	inset: 3px 3px 4px;
-	background-size: 210% auto;
-	background-position: 50% 8% !important;
-	clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
-}
-.plus-dp-rate {
-	flex: none;
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	height: 64px;
-	padding: 0 16px 0 12px;
-	background: radial-gradient(ellipse at 70% 50%, rgba(120, 150, 190, 0.12), transparent 70%), linear-gradient(180deg, #27303c, #1a212b);
-	box-shadow:
-		inset 0 1px 0 rgba(0, 0, 0, 0.6),
-		inset 0 -1px 0 rgba(201, 160, 99, 0.35);
-}
-.plus-dp-diamond {
-	position: relative;
-	flex: none;
-	width: 50px;
-	height: 50px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-.plus-dp-diamond::before {
-	content: "";
-	position: absolute;
-	inset: 8px;
-	transform: rotate(45deg);
-	background: linear-gradient(135deg, #6a4628, #2c180b);
-	box-shadow:
-		0 0 0 1px #c9a063,
-		0 0 0 3px #24140a,
-		0 2px 6px rgba(0, 0, 0, 0.6);
-}
-.plus-dp-diamond span {
-	position: relative;
-	font-size: 15px;
-	color: #f6e4bc;
-	letter-spacing: 1px;
-}
-.plus-dp-rate .plus-rarity-badge {
-	--rs: 58px;
-}
 .plus-dp-grade {
 	padding: 4px 12px;
 	border-radius: 2px;
@@ -835,16 +673,6 @@
 	font-weight: 600;
 	color: #ffd779;
 }
-.plus-dp-title {
-	margin-left: auto;
-	font-family: var(--plus-brush);
-	font-size: 21px;
-	color: #f2d79a;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	text-shadow: 0 1px 2px #000;
-}
 .plus-dp-modes {
 	flex: none;
 	display: flex;
@@ -853,30 +681,6 @@
 	padding: 0 10px;
 	background: linear-gradient(180deg, #2c1b10, #22140b);
 	box-shadow: inset 0 -1px 0 rgba(201, 160, 99, 0.35);
-}
-.plus-dp-label {
-	position: relative;
-	flex: none;
-	height: 28px;
-	line-height: 28px;
-	padding: 0 22px 0 12px;
-	margin-right: 10px;
-	font-size: 16px;
-	letter-spacing: 2px;
-	color: #f6e4bc;
-	background: linear-gradient(90deg, rgba(110, 70, 36, 0.6), rgba(60, 36, 18, 0.6));
-	box-shadow: inset 0 0 0 1px rgba(201, 160, 99, 0.55);
-	clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-}
-.plus-dp-label::after {
-	content: "";
-	position: absolute;
-	right: 9px;
-	top: 50%;
-	width: 6px;
-	height: 6px;
-	transform: translateY(-50%) rotate(45deg);
-	background: #e0b766;
 }
 .plus-dp-mode {
 	position: relative;
@@ -897,24 +701,6 @@
 }
 .plus-dp-mode.on {
 	color: #f3d58c;
-}
-.plus-dp-bar {
-	flex: none;
-	display: flex;
-	align-items: center;
-	height: 36px;
-	margin: 8px 10px 0;
-	padding: 0 6px 0 22px;
-	background: linear-gradient(90deg, #a07a4a, #74522f 55%, #4f361e);
-	clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
-	box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.4);
-}
-.plus-dp-bar b {
-	font-size: 18px;
-	font-weight: 600;
-	letter-spacing: 3px;
-	color: #fff4da;
-	text-shadow: 0 1px 2px rgba(40, 20, 4, 0.9);
 }
 .plus-dp-series {
 	margin-left: auto;

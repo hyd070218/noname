@@ -1,0 +1,234 @@
+/**
+ * 十周年体验增强 - 技能播报（src/plus/fx/broadcast.js）
+ * 牌桌中央上方一行字写明谁发动了什么，发动者卡面外圈亮一下金框；其它弹字是座位外沿的小牌。立绘上不再盖字。
+ * 只动画 translate / scale / opacity。
+ */
+
+/* ---------------- 中央播报 ---------------- */
+#arena > .plus-cast {
+	position: absolute;
+	left: 50%;
+	top: 290px;
+	width: 0;
+	height: 0;
+	/* 压在牌和座位上，但让在十周年UI 的限定技全屏动画（z-index 7）下面 */
+	z-index: 6;
+	pointer-events: none;
+	--cast-ink: 20, 12, 7;
+}
+
+.plus-cast-row {
+	position: absolute !important;
+	left: -230px;
+	top: 0;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 460px;
+	height: 38px;
+	transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+.plus-cast-ink {
+	position: absolute !important;
+	inset: 0;
+	background:
+		linear-gradient(90deg, transparent, rgba(236, 196, 116, 0.62) 28%, rgba(236, 196, 116, 0.62) 72%, transparent) top / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(236, 196, 116, 0.62) 28%, rgba(236, 196, 116, 0.62) 72%, transparent) bottom / 100% 1px no-repeat,
+		linear-gradient(90deg, transparent, rgba(var(--cast-ink), 0.78) 22%, rgba(var(--cast-ink), 0.86) 50%, rgba(var(--cast-ink), 0.78) 78%, transparent);
+	animation: plus-cast-ink 0.3s cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.plus-cast-line {
+	display: flex !important;
+	align-items: baseline;
+	gap: 9px;
+	font-family: var(--plus-main);
+	font-size: 19px;
+	line-height: 1;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #f4e8cf;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	animation: plus-cast-line 0.32s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.plus-cast-line b {
+	font-weight: normal;
+	color: #ffd277;
+}
+
+.plus-cast-row.mine .plus-cast-line b {
+	color: #9fe3ff;
+}
+
+.plus-cast-line em {
+	font-style: normal;
+	font-size: 23px;
+	letter-spacing: 2px;
+	color: #c4f07a;
+}
+
+.plus-cast-times {
+	font-style: normal;
+	font-size: 16px;
+	color: #ffd277;
+}
+
+/* 限定技 / 觉醒技 / 使命技：加宽的条幅，左侧露半身像 */
+.plus-cast-row.grand {
+	left: -290px;
+	width: 580px;
+	height: 74px;
+	--cast-ink: 66, 15, 9;
+}
+
+.plus-cast-img {
+	position: absolute !important;
+	left: 78px;
+	bottom: 0;
+	width: 112px;
+	height: 92px;
+	background-size: cover !important;
+	background-position: center 12% !important;
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 70%, transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 22%, #000 70%, transparent);
+	animation: plus-cast-img 0.42s cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.plus-cast-row.grand .plus-cast-line {
+	padding-left: 96px;
+	font-size: 18px;
+}
+
+.plus-cast-row.grand .plus-cast-line em {
+	font-size: 34px;
+	letter-spacing: 4px;
+	color: #ffe39a;
+	text-shadow:
+		0 2px 0 #6b2a0c,
+		0 0 12px rgba(0, 0, 0, 0.7);
+}
+
+.plus-cast-row.leaving {
+	opacity: 0;
+	transition: opacity 0.24s linear !important;
+}
+
+@keyframes plus-cast-ink {
+	from {
+		opacity: 0;
+		transform: scaleX(0.35);
+	}
+}
+
+@keyframes plus-cast-line {
+	from {
+		opacity: 0;
+		transform: translateX(-14px);
+	}
+}
+
+@keyframes plus-cast-img {
+	from {
+		opacity: 0;
+		transform: translateX(-46px);
+	}
+}
+
+/* ---------------- 发动者外圈金框 ---------------- */
+.player > .plus-cast-ring {
+	position: absolute;
+	inset: -5px;
+	z-index: 92;
+	border-radius: 11px;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px #ffdf8c,
+		0 0 16px 3px rgba(255, 196, 82, 0.85),
+		inset 0 0 14px rgba(255, 206, 104, 0.5);
+	animation: plus-cast-ring 0.88s ease-out both;
+}
+
+@keyframes plus-cast-ring {
+	0% {
+		opacity: 0;
+		transform: scale(1.09);
+	}
+	24% {
+		opacity: 1;
+		transform: none;
+	}
+	60% {
+		opacity: 0.9;
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.02);
+	}
+}
+
+/* ---------------- 座位外沿的小牌 ---------------- */
+#arena > .plus-seat-tag {
+	position: absolute;
+	z-index: 94;
+	height: 27px;
+	padding: 0 14px;
+	font-family: var(--plus-main);
+	font-size: 17px;
+	line-height: 26px;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #ffe9b8;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+	pointer-events: none;
+	border: 1px solid rgba(233, 193, 116, 0.75);
+	border-radius: 4px;
+	background: linear-gradient(180deg, rgba(74, 44, 22, 0.94), rgba(38, 22, 12, 0.94));
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+	--shift: -50% 0;
+	translate: var(--shift);
+	animation: plus-seat-tag 1.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+#arena > .plus-seat-tag[data-side="right"] {
+	--shift: 0 0;
+}
+
+#arena > .plus-seat-tag[data-side="left"] {
+	--shift: -100% 0;
+}
+
+#arena > .plus-seat-tag[data-side="down"] {
+}
+
+#arena > .plus-seat-tag[data-tone="bad"] {
+	color: #ffd2c4;
+	border-color: rgba(238, 122, 92, 0.8);
+	background: linear-gradient(180deg, rgba(118, 28, 18, 0.94), rgba(66, 12, 8, 0.94));
+}
+
+#arena > .plus-seat-tag[data-tone="good"] {
+	color: #dcf7c8;
+	border-color: rgba(142, 200, 116, 0.75);
+	background: linear-gradient(180deg, rgba(38, 78, 42, 0.94), rgba(18, 44, 24, 0.94));
+}
+
+@keyframes plus-seat-tag {
+	0% {
+		opacity: 0;
+		transform: scale(0.86);
+	}
+	14%,
+	78% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+html[data-plus-fx="low"] .plus-cast-img {
+	display: none !important;
+}

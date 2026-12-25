@@ -1,10 +1,10 @@
 /**
  * @fileoverview 十周年官方主大厅（对照《三国杀：一将成名》现代实机主界面）
  * @description
- * - 顶部 46px 极细半透黑金状态条：方形官印头像、官阶、6 枚可点击系列勋章（武/冥/谋/威/乐/神，直达图鉴对应系列）、欢乐豆、段位、音效/设置；
+ * - 顶部 46px 极细半透黑金状态条：方形官印头像、官阶、6 枚可点击系列勋章（武/冥/谋/威/乐/神，直达图鉴对应系列）、欢乐豆、段位；
  * - 中央全幅看板大将舞台（呼吸微动、势力光晕、左上竖排暗红烫金名匾、点击立绘播放台词水墨气泡）；
  * - 底部中央官方标志性「横向金丝模式切换带」：斗地主 | 欢乐成双(居中金匾) | 经典身份，上方浮现当前模式精简配置条；
- * - 底部通栏 50px 极简黑金导航坞：官阶战绩 | 武将图鉴 | 体验设置 | 系统设置。
+ * - 底部通栏 50px 极简黑金导航坞：官阶战绩 | 武将图鉴 | 设置。
  */
 import { lib, game } from "noname";
 import { h, setCharacterImage, fmt, toast, fxRandom } from "../dom.js";
@@ -13,13 +13,11 @@ import { characterInfo, defaultFeatured } from "../roster.js";
 import { characterLines, playLine } from "../skilltext.js";
 import { factionEmblem, rarityBadge } from "../emblem.js";
 import { playSound, unlockAudioOnGesture } from "../audio.js";
-import { PLUS_KEYS } from "../keys.js";
 import { createParticles } from "./particles.js";
 import { enterMode } from "./host.js";
 import { openCodex } from "./codex.js";
 import { openRecords } from "./records.js";
 import { openSettings } from "./settings.js";
-import { openSystemCenter } from "./systemCenter.js";
 
 /** 斗地主玩法：直接对应本体 doudizhu_mode */
 const DDZ_STYLES = [
@@ -41,12 +39,11 @@ const SERIES_MEDALS = [
 	{ key: "神将", glyph: "神", color: "#d4a63c", title: "神将系列" },
 ];
 
-/** 底部官方导航坞精细 SVG 图标（官印 / 兵书 / 调弦 / 机括，双线描金，与牌匾同一套笔触） */
+/** 底部官方导航坞精细 SVG 图标（官印 / 兵书 / 机括，双线描金，与牌匾同一套笔触） */
 const NAV_ICONS = {
 	records: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3.2c0 2.9-2.2 5.3-5 5.3s-5-2.4-5-5.3V4z"/><path d="M7 5.5H4.6c0 2.3 1.2 3.8 3 4.2M17 5.5h2.4c0 2.3-1.2 3.8-3 4.2"/><path d="M12 12.5v3.2M8.6 20h6.8l-.9-4.3H9.5z"/><path d="M10.4 7.2l1.6-1.4 1.6 1.4-1.6 1.6z" fill="currentColor" stroke="none"/></svg>`,
 	codex: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c2.6-1.2 5.3-1.2 8 .4 2.7-1.6 5.4-1.6 8-.4V19c-2.6-1.2-5.3-1.2-8 .4-2.7-1.6-5.4-1.6-8-.4V5.5z"/><path d="M12 5.9v13.5"/><path d="M6.4 9.2c1.4-.4 2.6-.3 3.6.2M6.4 12.4c1.4-.4 2.6-.3 3.6.2M14 9.4c1-.5 2.2-.6 3.6-.2M14 12.6c1-.5 2.2-.6 3.6-.2"/></svg>`,
-	settings: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M12 4v16M19 4v16"/><rect x="3" y="13" width="4" height="3.2" rx="0.8" fill="currentColor"/><rect x="10" y="7" width="4" height="3.2" rx="0.8" fill="currentColor"/><rect x="17" y="11" width="4" height="3.2" rx="0.8" fill="currentColor"/></svg>`,
-	system: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l1.7 2.3 2.8-.6.6 2.8 2.3 1.7-1.3 2.5 1.3 2.5-2.3 1.7-.6 2.8-2.8-.6L12 21.2l-1.7-2.3-2.8.6-.6-2.8-2.3-1.7L5.9 12 4.6 9.5l2.3-1.7.6-2.8 2.8.6z"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>`,
+	settings: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l1.7 2.3 2.8-.6.6 2.8 2.3 1.7-1.3 2.5 1.3 2.5-2.3 1.7-.6 2.8-2.8-.6L12 21.2l-1.7-2.3-2.8.6-.6-2.8-2.3-1.7L5.9 12 4.6 9.5l2.3-1.7.6-2.8 2.8.6z"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>`,
 };
 
 /** 看板名匾下方的朱红印章文字（两列竖排：右列系列名，左列「之印」） */
@@ -119,7 +116,6 @@ export function mountLobby(root, host) {
 					},
 				})
 			: null;
-		const soundOn = lib.config[PLUS_KEYS.sound] !== false;
 		const medals = h(
 			"div.plus-series-medals",
 			null,
@@ -165,24 +161,6 @@ export function mountLobby(root, host) {
 					},
 					[h("span.plus-duo-gem"), h("span.plus-duo-name", { text: duo.name }), renderDuoStars(duo)]
 				),
-				h("div.plus-top-actions", null, [
-					h("button.plus-icon-btn", {
-						type: "button",
-						title: soundOn ? "关闭大厅与特效音效" : "开启大厅与特效音效",
-						text: soundOn ? "♪" : "✕",
-						onclick: () => {
-							game.saveConfig(PLUS_KEYS.sound, !soundOn);
-							if (!soundOn) playSound("tick");
-							renderTop();
-						},
-					}),
-					h("button.plus-icon-btn", {
-						type: "button",
-						title: "体验设置",
-						text: "⚙",
-						onclick: () => openPanel("settings"),
-					}),
-				]),
 			])
 		);
 	};
@@ -417,49 +395,33 @@ export function mountLobby(root, host) {
 				renderHero();
 			},
 			refresh: () => {
-				identityPlayers = readIdentityPlayers();
-				ddzStyle = readDdzStyle();
 				renderTop();
 				renderRibbon();
 			},
 		};
 		if (name === "codex") panel = openCodex(ctx);
 		else if (name === "records") panel = openRecords(ctx);
-		else if (name === "settings") panel = openSettings(ctx);
 		if (panel) setBackdropPaused(true);
 	};
 
 	const navButton = (iconKey, text, onclick) => h("button.plus-nav-btn", { type: "button", onclick }, [h("span.plus-nav-glyph", { html: NAV_ICONS[iconKey] || "" }), h("span.plus-nav-text", { text })]);
 
 	nav.append(
-		...[
-			navButton("records", "官阶战绩", () => openPanel("records")),
-			navButton("codex", "武将图鉴", () => openPanel("codex")),
-			navButton("settings", "体验设置", () => openPanel("settings")),
-			host.context === "overlay"
-				? navButton("system", "系统设置", () => {
-						closePanel();
-						setBackdropPaused(true);
-						openSystemCenter({
-							context: "lobby",
-							openNative: host.openMenu,
-							onClose: () => {
-								if (!panel) setBackdropPaused(false);
-							},
-							onChanged: () => {
-								identityPlayers = readIdentityPlayers();
-								ddzStyle = readDdzStyle();
-								renderTop();
-								renderRibbon();
-							},
-						});
-					})
-				: null,
-		].filter(Boolean)
+		navButton("records", "官阶战绩", () => openPanel("records")),
+		navButton("codex", "武将图鉴", () => openPanel("codex")),
+		navButton("settings", "设置", () => {
+			closePanel();
+			setBackdropPaused(true);
+			openSettings({
+				context: "lobby",
+				openNative: host.openMenu,
+				onClose: () => !panel && setBackdropPaused(false),
+			});
+		})
 	);
 
 	const onKey = e => {
-		if (e.key === "Escape" && panel) {
+		if (e.key === "Escape" && panel && !e.isComposing) {
 			e.stopPropagation();
 			if (!panel.back?.()) closePanel();
 		}

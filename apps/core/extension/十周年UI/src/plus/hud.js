@@ -2,26 +2,19 @@
  * @fileoverview 局内十周年官方风格 HUD
  * @description
  * - 对照官方《三国杀十周年》4K 实机牌桌：顶部采用通栏 32px 极细深褐状态条；
- * - 左侧显示当前模式与在场人数，右侧集成「帮助 ?」「牌堆数 / 轮次」「记牌器」「托管」「菜单」「返回大厅」；
+ * - 左侧显示当前模式与在场人数，右侧是「牌堆数 / 轮次」「记牌器」「托管」「设置」「返回大厅」；
  * - 本体顶栏（#system）与原版圆形按钮均收纳隐藏，绝不遮挡牌桌座次。
  */
 import { lib, game, ui, _status } from "noname";
 import { h, confirmBox } from "./dom.js";
 import { playSound } from "./audio.js";
 import { backToLobby } from "./lobby/host.js";
+import { openSettings } from "./lobby/settings.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
 import { getRoom } from "./store.js";
 
-/** 本体顶栏按钮在折叠菜单里的叫法（贴近官方用词） */
-const LABELS = { "♫": "背景音乐", 选项: "系统设置", 暂停: "暂停对局", 牌堆: "查看牌堆" };
-/** 顶栏已有独立按钮的项，菜单里不再重复 */
-const SKIP = new Set(["托管", "记牌器"]);
-/** 偏调试的本体功能，收在菜单底部的「更多工具」小字区 */
-const TOOLS = new Set(["关闭其他扩展", "重来"]);
-
 let hud = null;
-let menu = null;
 let autoObserver = null;
 let nativeObserver = null;
 let statusTimer = 0;
@@ -29,20 +22,11 @@ let seatHookInstalled = false;
 let seatScaleInstalled = false;
 
 /** 十周年UI 皮肤自带的圆形「菜单」「?」按钮（直接挂在 body 下的 img），开启 HUD 时隐藏 */
-const NATIVE_BUTTONS = [
-	{ key: "menu", match: /\/CD\/(new_)?button3\.png/ },
-	{ key: "help", match: /\/CD\/(new_)?wenhao\.png/ },
-];
-
-function nativeButton(key) {
-	const rule = NATIVE_BUTTONS.find(item => item.key === key);
-	return [...document.querySelectorAll("body > img")].find(img => rule.match.test(img.src));
-}
+const NATIVE_BUTTONS = /\/CD\/(new_)?(button3|wenhao)\.png/;
 
 function markNativeButtons() {
 	for (const img of document.querySelectorAll("body > img:not(.plus-native-hidden)")) {
-		const rule = NATIVE_BUTTONS.find(item => item.match.test(img.src));
-		if (!rule) continue;
+		if (!NATIVE_BUTTONS.test(img.src)) continue;
 		img.classList.add("plus-native-hidden");
 		const next = img.nextElementSibling;
 		if (next?.tagName === "DIV" && !next.className && next.style.left === img.style.left && next.style.bottom === img.style.bottom) next.classList.add("plus-native-hidden");
@@ -56,111 +40,9 @@ function watchNativeButtons() {
 	nativeObserver.observe(document.body, { childList: true });
 }
 
-function pressNative(key) {
-	const img = nativeButton(key);
-	if (!img) return false;
-	const next = img.nextElementSibling;
-	const target = typeof img.onclick === "function" ? img : next?.classList.contains("plus-native-hidden") ? next : img;
-	target.click();
-	return true;
-}
-
 function pressSystemButton(node) {
 	if (lib.config.touchscreen) node.dispatchEvent(new Event("touchend", { bubbles: true }));
 	else node.click();
-}
-
-function systemButtons() {
-	return [...document.querySelectorAll("#system > div > div")].filter(node => !node.classList.contains("hidden") && node.textContent.trim() && getComputedStyle(node).display !== "none");
-}
-
-function closeMenu() {
-	if (!menu) return;
-	menu.classList.remove("open");
-	const node = menu;
-	menu = null;
-	setTimeout(() => node.remove(), 180);
-	document.removeEventListener("pointerdown", outside, true);
-}
-
-function outside(e) {
-	if (menu && !menu.contains(e.target) && !e.target.closest(".plus-hud-fold")) closeMenu();
-}
-
-function openMenu(anchor) {
-	if (menu) {
-		closeMenu();
-		return;
-	}
-	playSound("open");
-	const items = [];
-	const tools = [];
-	for (const node of systemButtons()) {
-		const text = node.textContent.trim();
-		if (SKIP.has(text)) continue;
-		const isTool = TOOLS.has(text);
-		// 本体「选项」改为打开十周年系统设置中心（中心里仍可进入引擎原生菜单）
-		const isOptions = text === "选项";
-		(isTool ? tools : items).push(
-			h(`button.plus-hud-item${isTool ? ".tool" : ""}${node.classList.contains("glow") ? ".on" : ""}`, {
-				text: LABELS[text] || text,
-				onclick: async () => {
-					closeMenu();
-					if (isOptions) {
-						const { openSystemCenter } = await import("./lobby/systemCenter.js");
-						openSystemCenter({ context: "game", openNative: () => pressSystemButton(node) });
-						return;
-					}
-					pressSystemButton(node);
-				},
-			})
-		);
-	}
-	const extras = [];
-	if (nativeButton("help") && ["identity", "doudizhu", "versus", "guozhan"].includes(lib.config.mode)) {
-		extras.push(
-			h("button.plus-hud-item", {
-				text: "身份说明",
-				onclick: () => {
-					closeMenu();
-					pressNative("help");
-				},
-			})
-		);
-	}
-	if (nativeButton("menu")) {
-		tools.push(
-			h("button.plus-hud-item.tool", {
-				text: "十周年UI 菜单",
-				title: "原版圆形菜单：设置、离开、换背景、投降、托管",
-				onclick: () => {
-					closeMenu();
-					pressNative("menu");
-				},
-			})
-		);
-	}
-	menu = h("div.plus-hud-menu", null, [
-		...items,
-		...extras,
-		...(tools.length ? [h("div.plus-hud-sep"), h("div.plus-hud-label", { text: "更多工具" }), ...tools] : []),
-		h("div.plus-hud-sep"),
-		h("button.plus-hud-item.gold", {
-			text: "体验设置",
-			onclick: async () => {
-				closeMenu();
-				const { openSettingsLayer } = await import("./lobby/inGameSettings.js");
-				openSettingsLayer();
-			},
-		}),
-	]);
-	document.body.appendChild(menu);
-	const zoom = game.documentZoom || 1;
-	const rect = anchor.getBoundingClientRect();
-	menu.style.top = `${Math.round(rect.bottom / zoom + 6)}px`;
-	menu.style.right = `${Math.max(8, Math.round((window.innerWidth - rect.right) / zoom))}px`;
-	requestAnimationFrame(() => menu?.classList.add("open"));
-	document.addEventListener("pointerdown", outside, true);
 }
 
 const CN_COUNT = { 2: "两人", 3: "三人", 4: "四人", 5: "五人", 6: "六人", 7: "七人", 8: "八人", 9: "九人", 10: "十人" };
@@ -243,11 +125,11 @@ function buildHud() {
 					setTimeout(updateAutoState, 50);
 				},
 			}),
-			h("button.plus-hud-chip.plus-hud-fold", {
+			h("button.plus-hud-chip.plus-hud-settings", {
 				type: "button",
-				title: "游戏菜单与设置",
-				text: "菜单 ▾",
-				onclick: e => openMenu(e.currentTarget),
+				title: "设置（打开时牌局暂停）",
+				text: "设置",
+				onclick: () => openSettings(),
 			}),
 			h("button.plus-hud-chip.plus-hud-lobby", {
 				type: "button",
@@ -273,7 +155,6 @@ function buildHud() {
 }
 
 function destroyHud() {
-	closeMenu();
 	clearInterval(statusTimer);
 	statusTimer = 0;
 	autoObserver?.disconnect();

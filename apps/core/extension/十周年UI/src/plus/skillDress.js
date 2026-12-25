@@ -6,15 +6,17 @@
  * - data-plus-kind：active 主动技 / passive 被动技 / lock 锁定技 / limit 限定技 / awaken 觉醒·使命技 / switch 转换技；
  * - data-plus-yy：转换技当前状态 yang / yin（读十周年UI 自己的转换技标记，退回本体 storage）；
  * - data-plus-used：限定技、觉醒技已发动；
- * - data-plus-ready：已经提着牌或开着别的技能，点它也能直接换过去；data-plus-on：正在发动它（见 skillKeys.js）。
+ * - data-plus-ready：已经提着牌或开着别的技能，点它也能直接换过去；data-plus-on：正在发动它（见 skillKeys.js）；
+ * - data-plus-asked：正在问要不要发动它，点它等于点「发动」。
  * 时机：包装 ui.updateSkillControl（先调原方法再追加）+ 每次轮到自己操作、换了选择、操作完（controls.js 的 onControlsSync），
  * 只改有变化的属性，不读布局、不加常驻监听。
  *
  * 别人给的、模式自带的技能键另成一列，这里让它紧接在自己的技能列上面；【龙胆】这类同名的两个键只留用得上的那个。
  */
 import { lib, game, ui, get } from "noname";
+import { askedSkill } from "./ask.js";
 import { onControlsSync } from "./controls.js";
-import { activeSkill, readySkills, SKILL_KEYS } from "./skillKeys.js";
+import { activeSkill, readySkills, sameSkill, SKILL_KEYS } from "./skillKeys.js";
 
 let installed = false;
 let queued = false;
@@ -56,6 +58,7 @@ function dress() {
 	stackGlobalSkills();
 	const ready = readySkills();
 	const active = activeSkill();
+	const asked = askedSkill();
 	const nodes = [...ui.arena.querySelectorAll(SKILL_KEYS)];
 	for (const node of nodes) {
 		const skill = node.dataset.id;
@@ -67,6 +70,7 @@ function dress() {
 		setData(node, "plusUsed", (kind === "limit" || kind === "awaken") && player.awakenedSkills?.includes(skill) ? "1" : null);
 		setData(node, "plusReady", skill !== active && ready.includes(skill) ? "1" : null);
 		setData(node, "plusOn", skill === active ? "1" : null);
+		setData(node, "plusAsked", sameSkill(skill, asked) ? "1" : null);
 	}
 	foldTwins(nodes);
 }
@@ -83,7 +87,7 @@ function foldTwins(nodes) {
 		groups.set(id, [...(groups.get(id) ?? []), node]);
 	}
 	for (const twins of groups.values()) {
-		const live = twins.filter(node => node.matches(".usable, [data-plus-ready], [data-plus-on]"));
+		const live = twins.filter(node => node.matches(".usable, [data-plus-ready], [data-plus-on], [data-plus-asked]"));
 		const shown = live.length ? live : twins.slice(0, 1);
 		for (const node of twins) setData(node, "plusTwin", !shown.includes(node));
 	}

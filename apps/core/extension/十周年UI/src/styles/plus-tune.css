@@ -207,61 +207,6 @@ body.dui-plus-choose #window #arena.decadeUI > .dialog.plus-group-dialog > .cont
 	}
 }
 
-/* ===================== 5. 技能横幅：精炼轻巧 ===================== */
-
-.plus-banner {
-	top: 22% !important;
-	width: min(400px, 38vw) !important;
-	height: 84px !important;
-}
-
-.plus-banner-ink {
-	inset: 8px 0 !important;
-	background: linear-gradient(90deg, rgba(14, 8, 4, 0.82), rgba(20, 10, 5, 0.6) 55%, transparent) !important;
-	border-top-width: 1px !important;
-	border-bottom-width: 1px !important;
-}
-
-.plus-banner-img {
-	left: 14px !important;
-	bottom: 8px !important;
-	width: 78px !important;
-	height: 92px !important;
-	box-shadow: 0 0 0 1.5px var(--gc) !important;
-}
-
-.plus-banner.right .plus-banner-img {
-	left: auto !important;
-	right: 14px !important;
-}
-
-.plus-banner-text {
-	left: 106px !important;
-	top: 14px !important;
-}
-
-.plus-banner.right .plus-banner-text {
-	left: auto !important;
-	right: 106px !important;
-}
-
-.plus-banner-skill {
-	font-size: 34px !important;
-	letter-spacing: 4px !important;
-	text-shadow:
-		0 2px 0 #6b3c0c,
-		0 0 10px rgba(255, 190, 70, 0.55) !important;
-}
-
-.plus-banner-who {
-	font-size: 13px !important;
-}
-
-/* 台词字幕不再出现（旧版本残留节点也不显示） */
-.plus-banner-quote {
-	display: none !important;
-}
-
 /* ===================== 7. 分支选项：弹窗内直接点选 ===================== */
 
 /* 下方与弹窗选项重复的大按钮藏起来，只留「取消」 */

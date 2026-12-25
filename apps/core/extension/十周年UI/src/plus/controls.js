@@ -17,10 +17,11 @@
  * 全部只调用本体公开接口（game.uncheck / game.check / 原生按钮自己的点击），不改上游文件。
  */
 import { lib, game, ui, _status } from "noname";
+import { wordConfirm } from "./ask.js";
 import { playSound } from "./audio.js";
 import { dropLoneQuote } from "./dom.js";
 import { dressBottom, dressDialog, fitDialog, keepInside, markFit } from "./dialogs.js";
-import { syncTip } from "./guide.js";
+import { syncCause, syncTip } from "./guide.js";
 import { settleInfo } from "./infoBar.js";
 import { pressNode } from "./selection.js";
 import { flushControlBar } from "./theme.js";
@@ -65,11 +66,13 @@ const scheduleSync = () => {
 	queueMicrotask(() => {
 		confirmQueued = false;
 		syncConfirm();
+		wordConfirm();
 		arrangeZones();
 		syncChoiceRows();
 		syncManyOptions();
 		if (_status.event?.dialog?.isConnected) dressDialog(_status.event.dialog);
 		syncTip();
+		syncCause();
 		scheduleClearance();
 		for (const fn of followers) fn();
 	});

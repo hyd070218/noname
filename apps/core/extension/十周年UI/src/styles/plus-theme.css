@@ -7,7 +7,7 @@
  * - 牌桌：本体自带的米黄云纹桌面 ol_bg 叠一层暖色；
  * - 出牌提示：十周年UI 的手牌提示与本体提示框统一成一条深色半透明提示条，倒计时细条紧贴其下；
  * - 确定/取消等按钮：浅棕六角牌 + 深棕宋体字；
- * - 技能名弹字：毛笔字 + 墨色横幅；托管时的「取消托管」牌子挪到手牌上方。
+ * - 托管时的「取消托管」牌子挪到手牌上方。
  * 除 @font-face 与字体变量外，全部只在 body.dui-plus-theme（菜单开关「官方牌桌风格」）且十周年样式下生效。
  * 只用颜色、clip-path、transform/opacity，没有 filter 模糊，也没有常驻动画。
  */
@@ -298,48 +298,6 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI:not(.dui-mobile) > #dui-con
 	display: none !important;
 }
 
-/* ===================== 技能名弹字：毛笔字 + 墨色横幅 ===================== */
-
-body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup,
-body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup {
-	font-family: var(--plus-brush);
-	font-weight: normal;
-	color: #ffe7a6;
-	text-shadow:
-		0 2px 0 #4a1a06,
-		0 0 3px #2a0d02,
-		0 0 8px rgba(0, 0, 0, 0.6);
-	isolation: isolate;
-}
-
-body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup {
-	font-size: 40px;
-	letter-spacing: 2px;
-}
-
-body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup {
-	font-size: 36px;
-	letter-spacing: 2px;
-}
-
-body.dui-plus-theme[data-style="on"] .player > .damage.skill-popup::before,
-body.dui-plus-theme[data-style="on"] #arena > .damage.skill-popup::before {
-	content: "";
-	position: absolute;
-	left: -14%;
-	right: -14%;
-	top: 50%;
-	height: 46px;
-	margin-top: -23px;
-	z-index: -1;
-	background:
-		linear-gradient(90deg, transparent, rgba(232, 186, 102, 0.75) 22%, rgba(232, 186, 102, 0.75) 78%, transparent) top / 100% 1px no-repeat,
-		linear-gradient(90deg, transparent, rgba(232, 186, 102, 0.75) 22%, rgba(232, 186, 102, 0.75) 78%, transparent) bottom / 100% 1px no-repeat,
-		linear-gradient(90deg, transparent, rgba(46, 14, 6, 0.82) 20%, rgba(92, 22, 12, 0.88) 50%, rgba(46, 14, 6, 0.82) 80%, transparent);
-	transform-origin: 50% 50%;
-	animation: plus-band-in 0.28s ease-out;
-}
-
 /* ===================== 托管提示 ===================== */
 
 /*
@@ -360,7 +318,6 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > #autonode > div:last-chil
 
 /* 官方按钮按下有明显的“压下去”反馈；使用独立 scale 属性避免冲掉 translateY(-50%) / translateX(-50%) 导致按钮跳位脱靶 */
 .plus-btn:active,
-.plus-icon-btn:active,
 .plus-nav-btn:active,
 .plus-hud-chip:active,
 .plus-panel-close:active,
@@ -370,11 +327,6 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > #autonode > div:last-chil
 .plus-result-reopen:active {
 	scale: 0.95;
 	transition-duration: 0.06s !important;
-}
-
-.plus-mode-card:active {
-	scale: 0.985;
-	transition-duration: 0.08s !important;
 }
 
 /* ===================== 十周年UI 版本公告：暗金卷宗 ===================== */
@@ -484,17 +436,5 @@ body.dui-plus-theme .decade-welcome-overlay .history-date {
 	to {
 		opacity: 1;
 		transform: none;
-	}
-}
-
-@keyframes plus-band-in {
-	from {
-		opacity: 0;
-		transform: scaleX(0.2);
-	}
-
-	to {
-		opacity: 1;
-		transform: scaleX(1);
 	}
 }
