@@ -131,7 +131,7 @@ function onLongPress(e) {
 }
 
 export function setupHandPreview() {
-	onFocusChange(card => {
+	onFocusChange((card, moving) => {
 		clearTimeout(timer);
 		timer = 0;
 		if (!enabled()) return;
@@ -143,6 +143,11 @@ export function setupHandPreview() {
 		// 手牌自己有大图预览，本体那块盖住手牌的半透明说明不再弹
 		card._nopup = true;
 		if (pressed) return;
+		// 打出一张、摸了新牌，是牌自己滑到鼠标底下的：大图不出来，免得挡住刚打出去的牌；鼠标动了再出
+		if (!moving) {
+			hidePreview();
+			return;
+		}
 		const warm = panel || performance.now() - closedAt < WARM_MS;
 		timer = setTimeout(() => pressed || show(card), warm ? 60 : OPEN_MS);
 	});

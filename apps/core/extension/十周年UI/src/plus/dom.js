@@ -153,3 +153,13 @@ export const fxRandom = (() => {
 		return (state >>> 0) / 4294967296;
 	};
 })();
+
+/** 本体个别文字在头尾多打了一个引号（【应时】的询问、【诱夷】的选项），成不了对的去掉 */
+export function dropLoneQuote(str) {
+	for (const mark of ['"', "'"]) {
+		if (str.split(mark).length !== 2) continue;
+		if (str.startsWith(mark)) return str.slice(1);
+		if (str.endsWith(mark)) return str.slice(0, -1);
+	}
+	return str;
+}

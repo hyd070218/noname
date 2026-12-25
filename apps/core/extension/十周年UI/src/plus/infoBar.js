@@ -66,7 +66,7 @@ function show(bar) {
 export function dressInfo(dialog, idle) {
 	if (dialog._plusInfo) return show(dialog._plusInfo);
 	if (dialog._plusInfoOff || !wanted(dialog)) return;
-	const nodes = [...dialog.content.querySelectorAll(".buttons > .button")].filter(readable);
+	const nodes = [...dialog.content.querySelectorAll(".buttons > .button, .item-container > .button")].filter(readable);
 	if (!nodes.length || nodes.length > MAX_ITEMS) return;
 	const items = nodes.map(buildItem);
 	if (!items.some(Boolean)) return;

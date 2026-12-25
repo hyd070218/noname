@@ -5,7 +5,9 @@
  * 特效内任何异常都被吞掉，绝不影响结算。所有画面效果走 fx/stage.js 的独立画布或 transform/opacity 动画。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { onControlsSync } from "../controls.js";
 import { h, setCharacterImage } from "../dom.js";
+import { isAsking } from "../guide.js";
 import { PLUS_KEYS } from "../keys.js";
 import { playSound } from "../audio.js";
 import { seriesOf } from "../roster.js";
@@ -38,6 +40,22 @@ function isFxSuppressed() {
 	if (ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) return true;
 	if (document.querySelector(".plus-lobby-overlay:not(.closing), .plus-result.shown, .plus-ingame-layer, .plus-sys-layer, .plus-confirm-mask.show")) return true;
 	return false;
+}
+
+/** 牌桌中间正摊着弹窗等我选 */
+function isChoosing() {
+	const event = _status.event;
+	const dialog = isAsking(event) ? event.dialog : null;
+	return !!dialog?.isConnected && !dialog.classList.contains("prompt") && !dialog.classList.contains("hidden");
+}
+
+/** 弹窗摊出来等我选时，连杀大字和技能横幅马上淡出：它们叠在弹窗上，会把选项盖住一两秒 */
+function clearTitles() {
+	if (!isChoosing()) return;
+	for (const node of document.querySelectorAll(".plus-streak:not(.plus-fx-gone), .plus-banner:not(.plus-fx-gone)")) {
+		node.classList.add("plus-fx-gone");
+		node.animate({ opacity: 0 }, { duration: 160, fill: "forwards" }).onfinish = () => node.remove();
+	}
 }
 
 /* ---------------- 浮字 ---------------- */
@@ -141,13 +159,14 @@ export function showKillStreak(source, count) {
 		() =>
 			safe(() => {
 				if (isFxSuppressed()) return;
+				playSound("wardrum2");
+				setTimeout(() => playSound("clang"), 260);
+				if (isChoosing()) return;
 				const dragon = `url("${window.decadeUIPath || `${lib.assetURL}extension/十周年UI/`}image/ui/frame/long_gold1.png")`;
 				const node = h(`div.plus-streak.lv${Math.min(count, 7)}`, null, [h("div.plus-streak-ink"), h("div.plus-streak-dragon.left", { style: { backgroundImage: dragon } }), h("div.plus-streak-dragon.right", { style: { backgroundImage: dragon } }), h("div.plus-streak-who", { text: get.translation(source.name1 || source.name) }), h("div.plus-streak-head", { text: head }), h("div.plus-streak-tail", { text: tail })]);
 				document.documentElement.appendChild(node);
 				node.addEventListener("animationend", e => e.target === node && node.remove());
 				setTimeout(() => node.remove(), 3000);
-				playSound("wardrum2");
-				setTimeout(() => playSound("clang"), 260);
 				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260);
 			}),
 		delay
@@ -189,7 +208,7 @@ function bannerAllowed(player, skill) {
  * @param {string} skill
  */
 export function showBanner(player, skill) {
-	if (isFxSuppressed()) return;
+	if (isFxSuppressed() || isChoosing()) return;
 	const now = performance.now();
 	if (now < bannerUntil) return;
 	bannerUntil = now + 1500;
@@ -281,6 +300,7 @@ export function setupFx() {
 	wrap(proto, "useCard", function (event) {
 		onUseCard(this, event);
 	});
+	onControlsSync(clearTitles);
 	watchThrownCards();
 }
 

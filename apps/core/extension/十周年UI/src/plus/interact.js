@@ -12,6 +12,7 @@
  * - 多选时收回一项，其余的保持选中（本体会一起清掉，点错一张就得从头选）；
  * - 双击出牌（可关）：快速双击一张能直接使用的手牌立即出牌；第二下不会先把牌放回去再提起来；
  *   弹窗里（拆牌、顺牌、五谷、多选一……）双击一项等于选中并确定；
+ * - 先挑一项的技能（【绝武】【激潮】），点技能就直接弹出选项，不用再点「确定」；
  * - 按下就是点：点座位、弹窗选项时手还在移动、带出了边缘，也只算点了它，不会当成“拖出去”直接打出或把选好的清掉；
  * - 手牌自动整理（可选，默认关）：手牌变化后按十周年UI「整理」按钮同一规则排序，正在选牌时不动。
  * 手牌的让位、提牌动画与拖拽在 hand/ 目录。
@@ -456,6 +457,17 @@ function onDoubleClick(e) {
 	if (ok && !ok.classList.contains("disabled")) ui.click.ok(ok);
 }
 
+/* ---------------- 先挑一项的技能 ---------------- */
+
+/**
+ * 【绝武】【激潮】这类技能要先在弹窗里挑一项。十周年UI 默认关掉了本体的「自动确认」，点完技能还得再点一次「确定」，选项才弹出来。
+ * 这一步没有牌要选、没有人要点，弹窗里又照样能取消，就只对它打开自动确认：点技能，直接看到选项
+ */
+function openOptions(event, state) {
+	const info = event.skill && event.isMine?.() ? get.info(event.skill) : null;
+	if (info?.chooseButton && !event.filterCard && !event.filterTarget && !event.filterButton) state.autoConfirm = true;
+}
+
 /* ---------------- 手牌自动整理 ---------------- */
 
 let sortTarget = null;
@@ -519,6 +531,21 @@ function bindAutoSort() {
 	sortObserver.observe(box, { childList: true });
 }
 
+/**
+ * 本体连点两下武将会弹出资料卡、暂停牌局。正在选目标时不算：选上又收回、接连两步都点同一个人、
+ * 够不着的人多点了一下，都不该冒出一张资料卡
+ */
+function guardAvatar() {
+	const aiming = player => player.classList.contains("selectable") || player.classList.contains("selected");
+	for (const key of ["avatar", "avatar2"]) {
+		const base = ui.click[key];
+		if (typeof base !== "function") continue;
+		ui.click[key] = function (...args) {
+			if (!game.players.some(aiming)) return base.apply(this, args);
+		};
+	}
+}
+
 export function setupInteract() {
 	if (installed || !ui.arena) return;
 	installed = true;
@@ -539,8 +566,12 @@ export function setupInteract() {
 	window.addEventListener(touch ? "touchmove" : "mousemove", onPressMove, { capture: true, passive: true });
 	window.addEventListener(touch ? "touchend" : "mouseup", onPressEnd, true);
 
+	guardAvatar();
+
 	const hooks = lib.hooks?.checkEnd;
 	if (hooks && typeof hooks.push === "function") {
+		// 要排在本体的自动确认前面
+		hooks.unshift(openOptions);
 		hooks.push(function plusInteract_checkEnd(event) {
 			syncSwitchableVisuals(event);
 			bindAutoSort();

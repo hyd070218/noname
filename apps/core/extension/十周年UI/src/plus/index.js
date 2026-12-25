@@ -26,6 +26,7 @@ import { setupHandFeel } from "./hand/index.js";
 import { setupInteract } from "./interact.js";
 import { setupSeatHover } from "./seatHover.js";
 import { setupSkillDress } from "./skillDress.js";
+import { setupSkillKeys } from "./skillKeys.js";
 import { setupControls } from "./controls.js";
 import { setupDialogs } from "./dialogs.js";
 import { setupArrange } from "./arrange.js";
@@ -76,6 +77,7 @@ const start = () => {
 	step("涟漪手牌", setupHandFeel);
 	step("单选直接切牌", setupInteract);
 	step("武将悬停查技", setupSeatHover);
+	step("技能键点选与说明", setupSkillKeys);
 	step("技能键分类着装", setupSkillDress);
 	step("操作按钮与分支选项", setupControls);
 	step("弹窗拖动范围", setupDialogs);

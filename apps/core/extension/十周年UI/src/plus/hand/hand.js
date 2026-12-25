@@ -54,9 +54,17 @@ let rectCache = null;
 /** 拖拽中的牌：{ card, order }，由 drag.js 写入 */
 let dragging = null;
 
-/** 供预览、拖拽模块订阅“指着的牌变了” */
+/** 鼠标正在动；以及指到现在这张以后，鼠标真的动过没有 */
+let moving = false;
+let pointed = false;
+
+/** 供预览模块订阅“指着的牌变了”。牌自己滑到鼠标底下的，先说一声 false；鼠标真的动了，再说一声 true */
 const focusListeners = new Set();
 export const onFocusChange = fn => focusListeners.add(fn);
+const tellFocus = () => {
+	pointed = moving;
+	for (const fn of focusListeners) fn(focus, moving);
+};
 
 export const handOn = () => plusOn(lib, "hand") && !game.chess;
 
@@ -250,7 +258,7 @@ function setFocus(card, { silent = false } = {}) {
 	card?.classList.add("plus-hand-focus");
 	focusHold = card ? nextHold : undefined;
 	waveFrom = card ? cards.indexOf(card) : before;
-	for (const fn of focusListeners) fn(card);
+	tellFocus();
 	if (!silent) updateHand("hover");
 }
 
@@ -343,8 +351,11 @@ function trackPointer(clientX, clientY, target) {
 
 function onPointerMove(e) {
 	if (e.pointerType === "touch" || !handOn()) return;
+	moving = pointer?.x !== e.clientX || pointer.y !== e.clientY;
 	pointer = { x: e.clientX, y: e.clientY };
 	trackPointer(e.clientX, e.clientY, e.target);
+	if (moving && focus && !pointed) tellFocus();
+	moving = false;
 }
 
 /** 牌面增减后鼠标可能指着另一张牌了：按最后一次鼠标位置重新判断一次 */

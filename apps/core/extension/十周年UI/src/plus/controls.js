@@ -18,9 +18,11 @@
  */
 import { lib, game, ui, _status } from "noname";
 import { playSound } from "./audio.js";
+import { dropLoneQuote } from "./dom.js";
 import { dressBottom, dressDialog, fitDialog, keepInside, markFit } from "./dialogs.js";
-import { askerOf } from "./guide.js";
+import { syncTip } from "./guide.js";
 import { settleInfo } from "./infoBar.js";
+import { pressNode } from "./selection.js";
 import { flushControlBar } from "./theme.js";
 import { arrangeZones, layZones } from "./zones.js";
 
@@ -52,6 +54,10 @@ function syncConfirm() {
 	toggle(confirm, "plus-cancel-hidden", hidden);
 }
 
+const followers = [];
+/** 按钮、弹窗有进出，或选择有变化，同步完以后再叫一声（chooseControl 不经过 game.check，只有这里知道） */
+export const onControlsSync = fn => followers.push(fn);
+
 let confirmQueued = false;
 const scheduleSync = () => {
 	if (confirmQueued) return;
@@ -61,52 +67,15 @@ const scheduleSync = () => {
 		syncConfirm();
 		arrangeZones();
 		syncChoiceRows();
+		syncManyOptions();
 		if (_status.event?.dialog?.isConnected) dressDialog(_status.event.dialog);
-		syncControlTip();
+		syncTip();
 		scheduleClearance();
+		for (const fn of followers) fn();
 	});
 };
 
-/* ---------------- 选项事件的提示条 ---------------- */
-
-/**
- * 本体 chooseControl 不走 game.check，十周年UI 的出牌提示条会一直停在上一句（如“出牌阶段，请选择一张卡牌”），要替它换掉：
- * - 技能写了问题时，本体会建一个只有文字的提示框（“是否发动【保驾】？ 废除一个装备栏……”），收起旧提示条它就露出来；
- * - 选项在上方弹窗里、或技能什么也没写时，由这里补一句。
- */
-let tipOwner = null;
-let tipNode = null;
-
-function syncControlTip() {
-	const event = _status.event;
-	const active = event?.name === "chooseControl" && event.isMine?.() && !!(event.controlbar || event.controlbars || event.dialogcontrol);
-	if (active) {
-		if (tipOwner === event) return;
-		const dui = window.decadeUI;
-		if (typeof dui?.showHandTip !== "function") return;
-		ui.cardDialog?.close?.();
-		delete ui.cardDialog;
-		tipOwner = event;
-		tipNode = null;
-		if (event.dialog?.classList?.contains("prompt")) return;
-		const tip = dui.showHandTip();
-		const asker = askerOf(event);
-		if (asker) tip.appendText(`【${asker}】`, "phase");
-		tip.appendText(event.dialog?.dataset?.plusChoice ? "请点选上方的一个选项" : "请选择一项");
-		tip.strokeText?.();
-		tip.show();
-		ui.cardDialog = tip;
-		tipNode = tip;
-		return;
-	}
-	if (!tipOwner) return;
-	if (tipNode && ui.cardDialog === tipNode) {
-		tipNode.close?.();
-		delete ui.cardDialog;
-	}
-	tipOwner = null;
-	tipNode = null;
-}
+/* ---------------- 收回选择 ---------------- */
 
 /** 取消当前选择：与点击牌桌空白处的本体逻辑一致（ui.click.window） */
 export function deselectAll() {
@@ -135,13 +104,6 @@ function onCancelCapture(e) {
 
 /* ---------------- 分支选项：弹窗内直接点选 ---------------- */
 
-export const pressNode = node => {
-	// 上一次拖牌、松手可能留下“已点过”的标记，本体会因此吞掉这一下
-	_status.clicked = false;
-	if (lib.config.touchscreen) node.dispatchEvent(new Event("touchend", { bubbles: true }));
-	else node.click();
-};
-
 /** 选项序号：优先取文字里的“选项X：”，否则按顺序。写成阿拉伯数字，和数字键对得上 */
 function takeIndexLabel(item, index) {
 	const match = item.innerHTML.match(/^\s*选项([一二三四五六七八九十]+)[：:]\s*/);
@@ -167,6 +129,29 @@ function decorateRow(item, label, onPick) {
 	});
 }
 
+/** 眼下不能选的，本体把整句写成半透明 */
+const fadedText = item => [...item.querySelectorAll("span")].find(span => span.style.opacity && Number(span.style.opacity) < 1);
+
+/** 本体把选项按钮放在一个 controlbar 里；开了“分离选项”（十周年UI 默认）时每个选项各自一个 controlbars[i] */
+const barsOf = event => (event.controlbar ? [event.controlbar] : Array.isArray(event.controlbars) ? event.controlbars : []).filter(bar => bar?.isConnected);
+
+const pressable = node => node.isConnected && node.offsetHeight > 0 && !node.classList.contains("disabled");
+
+/** 多选一（chooseControl）能点的按钮：在底部排成一排，或写在弹窗里；它的「取消」也是其中一个 */
+export const controlKeys = event => [...barsOf(event).flatMap(bar => [...bar.children]), ...(event.dialogcontrol ? event.dialog.querySelectorAll(".pointerdiv") : [])].filter(pressable);
+
+/** 不选了：退出这次询问。必须选的不能退，返回 false */
+export function declineAsk(event) {
+	if (event.name === "chooseControl") {
+		const cancel = controlKeys(event).find(node => node.link === "cancel2");
+		if (cancel) pressNode(cancel);
+		return !!cancel;
+	}
+	if (event.forced) return false;
+	ui.click.cancel();
+	return true;
+}
+
 /**
  * 把 chooseControl 的选项列表变成弹窗内可点的选项行，并隐藏下方重复的按钮
  */
@@ -189,16 +174,19 @@ function syncChoiceRows() {
 	}
 
 	const choices = Array.isArray(event.choiceList) ? event.choiceList : null;
-	// 本体把按钮放在一个 controlbar 里；开了“分离选项”（十周年UI 默认）时每个选项各自一个 controlbars[i]
-	const bars = (event.controlbar ? [event.controlbar] : Array.isArray(event.controlbars) ? event.controlbars : []).filter(bar => bar?.isConnected);
+	const bars = barsOf(event);
 	if (!choices?.length || !bars.length) return;
 	const items = [...dialog.content.querySelectorAll(".popup.text")];
 	if (items.length !== choices.length) return;
-	const controls = bars.flatMap(bar => [...bar.children]).filter(node => node.link !== "cancel2" && node.link !== "cancel");
+	const keys = bars.flatMap(bar => [...bar.children]).filter(node => node.link !== "cancel2" && node.link !== "cancel");
+	// 用过的选项，个别技能留了一个没有字的按钮（【诱夷】），按下去什么也不会发生
+	const controls = keys.filter(node => node.link !== "");
 	if (!controls.length) return;
 
-	// 控件与选项的对应：都叫“选项X”时按名字对，否则数量相同时按顺序对（与本体 result.index 的约定一致）
+	// 控件与选项的对应：都叫“选项X”时按名字对，否则数量相同时按顺序对（与本体 result.index 的约定一致）；
+	// 眼下不能选的没有按钮（【挥锐】没有“骑”可移动），按钮就和其余几项按顺序对
 	const byName = controls.every(node => /^选项[一二三四五六七八九十]+$/.test(String(node.link)));
+	const open = items.filter(item => !fadedText(item));
 	const map = new Map();
 	if (byName) {
 		for (const node of controls) {
@@ -207,6 +195,8 @@ function syncChoiceRows() {
 		}
 	} else if (controls.length === items.length) {
 		controls.forEach((node, i) => map.set(i, node));
+	} else if (controls.length === open.length) {
+		controls.forEach((node, i) => map.set(items.indexOf(open[i]), node));
 	} else {
 		return;
 	}
@@ -215,9 +205,11 @@ function syncChoiceRows() {
 	dialog.classList.add("plus-choice-dialog");
 	items.forEach((item, i) => {
 		const control = map.get(i);
+		const faded = fadedText(item);
+		if (faded) faded.innerHTML = dropLoneQuote(faded.innerHTML);
 		decorateRow(item, takeIndexLabel(item, i), control ? () => control.isConnected && pressNode(control) : null);
 	});
-	for (const node of map.values()) node.classList.add("plus-choice-dup");
+	for (const node of [...map.values(), ...keys.filter(node => node.link === "")]) node.classList.add("plus-choice-dup");
 	// 选项行比本体的纯文字行高：按新内容重新量一次弹窗高度（十周年UI 的 ui.update 取 min(内容高, 45% 屏高)），避免最后一项被裁掉
 	if (ui.dialog === dialog) ui.update?.();
 	for (const bar of bars) {
@@ -226,6 +218,24 @@ function syncChoiceRows() {
 		if ([...bar.children].every(node => node.classList.contains("plus-choice-dup"))) bar.classList.add("plus-choice-dup");
 	}
 	scheduleClearance();
+}
+
+/** 一排大按钮最多摆几个；再多就换小一号的，连同间距每个占这么宽 */
+const ROOMY = 7;
+const SMALL_KEY = 82;
+
+/** 一次摆出十几个选项（【砥贤】的 A～K）：换成小按钮、每排个数相近，不伸到两侧的座位和技能键上 */
+function syncManyOptions() {
+	if (!ui.control) return;
+	const event = _status.event;
+	const bars = event?.name === "chooseControl" && event.isMine?.() ? barsOf(event) : [];
+	const nodes = bars.flatMap(bar => [...bar.children]).filter(node => !node.classList.contains("plus-choice-dup"));
+	const many = nodes.length > ROOMY;
+	toggle(ui.control, "plus-many", many);
+	if (!many) return;
+	const short = nodes.every(node => node.textContent.trim().length <= 3);
+	const width = short ? `${Math.ceil(nodes.length / Math.ceil(nodes.length / ROOMY)) * SMALL_KEY + 6}px` : "100%";
+	if (ui.control.style.getPropertyValue("--plus-many-w") !== width) ui.control.style.setProperty("--plus-many-w", width);
 }
 
 /* ---------------- 弹窗与底部按钮留距 ---------------- */
@@ -328,7 +338,9 @@ function applyClearance() {
 		}
 		if (!kind && dialog._plusInfo) settleInfo(dialog);
 		// 最多上提到离牌桌顶 8px，不把弹窗推出牌桌
-		const lift = Math.round(Math.min(Math.max(0, box[1] - floor()), Math.max(0, box[0] - 8)));
+		let lift = Math.round(Math.min(Math.max(0, box[1] - floor()), Math.max(0, box[0] - 8)));
+		// 【评才】擦宝物、【整经】接牌这类自绘的弹窗，玩完还要停一会儿看结果：倒计时收走了也别掉回原处
+		if (dialog.classList.contains("noupdate")) lift = Math.max(lift, Number(dialog.dataset.plusLift || 0));
 		setLift(dialog, lift);
 		if (dialog === front) ceiling = box[0] - lift - STACK_GAP;
 		keepInside(dialog);

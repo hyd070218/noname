@@ -11,6 +11,15 @@ export const TAP_PX = 26;
 /** 鼠标与触摸事件里的指针位置 */
 export const pointOf = e => e.touches?.[0] ?? e.changedTouches?.[0] ?? e;
 
+/** 替玩家按一下这个节点 */
+export const pressNode = node => {
+	// 上一次拖牌、松手可能留下“已点过”的标记，本体会因此吞掉这一下
+	_status.clicked = false;
+	if (!lib.config.touchscreen) return node.click();
+	// 本体在整个页面上还要读手指个数
+	node.dispatchEvent(Object.assign(new Event("touchend", { bubbles: true, cancelable: true }), { touches: [], changedTouches: [] }));
+};
+
 let probing = false;
 /** 正在试探“换成这张 / 这个人行不行”，结果还会再改，不必同步界面 */
 export const isProbing = () => probing;

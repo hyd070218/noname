@@ -5,21 +5,16 @@
  * 觉醒技、使命技、转换技当前是阳是阴、限定技是否已用都看不出来。这里只给按钮补几个 data 属性，样式全在 plus-refine.css：
  * - data-plus-kind：active 主动技 / passive 被动技 / lock 锁定技 / limit 限定技 / awaken 觉醒·使命技 / switch 转换技；
  * - data-plus-yy：转换技当前状态 yang / yin（读十周年UI 自己的转换技标记，退回本体 storage）；
- * - data-plus-used：限定技、觉醒技已发动。
- * 时机：包装 ui.updateSkillControl（先调原方法再追加）+ lib.hooks.checkEnd（每次轮到自己操作时校正一次），
+ * - data-plus-used：限定技、觉醒技已发动；
+ * - data-plus-ready：已经提着牌或开着别的技能，点它也能直接换过去；data-plus-on：正在发动它（见 skillKeys.js）。
+ * 时机：包装 ui.updateSkillControl（先调原方法再追加）+ 每次轮到自己操作、换了选择、操作完（controls.js 的 onControlsSync），
  * 只改有变化的属性，不读布局、不加常驻监听。
  *
- * 别人给的、模式自带的技能键另成一列，这里让它紧接在自己的技能列上面。
- *
- * 技能说明浮窗：十周年UI 把它居中放在所指按钮的正上方，会盖住上面几排技能键和自己的武将。
- * 这里换掉定位：放到整列技能键与手牌的上方，外侧与技能列对齐，任何一个技能键和血量都不会被挡。
- * 它原来只在按钮收到 mouseleave 时收起，按钮一重建（点了技能、用完消失）就会一直挂在牌桌上，这里补上收起的时机。
+ * 别人给的、模式自带的技能键另成一列，这里让它紧接在自己的技能列上面；【龙胆】这类同名的两个键只留用得上的那个。
  */
-import { lib, game, ui, get, _status } from "noname";
-import { skillButtonTooltip } from "../ui/skillButtonTooltip.js";
-import { STRIPS } from "./theme.js";
-
-const BUTTON_SELECTOR = [".skill-control", ".skill-controlzuoshou", ".gskill-control"].map(box => `#arena > ${box} > .enable > div[data-id], #arena > ${box} > .trigger > div[data-id]`).join(", ");
+import { lib, game, ui, get } from "noname";
+import { onControlsSync } from "./controls.js";
+import { activeSkill, readySkills, SKILL_KEYS } from "./skillKeys.js";
 
 let installed = false;
 let queued = false;
@@ -59,7 +54,10 @@ function dress() {
 	const player = game.me;
 	if (!player || !ui.arena) return;
 	stackGlobalSkills();
-	for (const node of ui.arena.querySelectorAll(BUTTON_SELECTOR)) {
+	const ready = readySkills();
+	const active = activeSkill();
+	const nodes = [...ui.arena.querySelectorAll(SKILL_KEYS)];
+	for (const node of nodes) {
 		const skill = node.dataset.id;
 		const info = lib.skill[skill];
 		if (!info) continue;
@@ -67,6 +65,27 @@ function dress() {
 		setData(node, "plusKind", kind);
 		setData(node, "plusYy", kind === "switch" ? (isYin(player, skill) ? "yin" : "yang") : null);
 		setData(node, "plusUsed", (kind === "limit" || kind === "awaken") && player.awakenedSkills?.includes(skill) ? "1" : null);
+		setData(node, "plusReady", skill !== active && ready.includes(skill) ? "1" : null);
+		setData(node, "plusOn", skill === active ? "1" : null);
+	}
+	foldTwins(nodes);
+}
+
+/**
+ * 【龙胆】这类拆成“杀当闪、闪当杀”两段的技能，十周年UI 每段各摆一个同名的键，分不清该点哪个。
+ * 只留眼下用得上的那个；都用不上就留第一个
+ */
+function foldTwins(nodes) {
+	const groups = new Map();
+	for (const node of nodes) {
+		const source = lib.skill[node.dataset.id]?.sourceSkill;
+		const id = source ? `${source}/${node.textContent}` : node;
+		groups.set(id, [...(groups.get(id) ?? []), node]);
+	}
+	for (const twins of groups.values()) {
+		const live = twins.filter(node => node.matches(".usable, [data-plus-ready], [data-plus-on]"));
+		const shown = live.length ? live : twins.slice(0, 1);
+		for (const node of twins) setData(node, "plusTwin", !shown.includes(node));
 	}
 }
 
@@ -114,85 +133,17 @@ function stackGlobalSkills() {
 	columnWatcher.observe(own);
 }
 
-/** 说明浮窗的正文宽度，以及内边距与边框占的宽度（plus-tune.css 第 8 节） */
-const TIP_WIDTH = 280;
-const TIP_FRAME = 24;
-const TIP_MIN = 210;
-
-/** 说明浮窗放到技能列上方，与技能列外侧对齐；同高处有「确定 / 回合结束」时收窄避开，窄到放不下就抬到按钮和提示条上方 */
-function placeTooltip(tooltip, button) {
-	const zoom = game.documentZoom || 1;
-	const arena = ui.arena.getBoundingClientRect();
-	const rectsOf = selector => [...document.querySelectorAll(selector)].map(node => node.getBoundingClientRect()).filter(rect => rect.width > 0);
-	const boxes = rectsOf(BUTTON_SELECTOR);
-	if (!boxes.length) boxes.push(button.getBoundingClientRect());
-	const left = Math.min(...boxes.map(rect => rect.left));
-	const right = Math.max(...boxes.map(rect => rect.right));
-	const hand = ui.handcards1?.getBoundingClientRect();
-	let bottom = Math.min(...boxes.map(rect => rect.top), hand?.height ? hand.top : Infinity);
-	// 左手布局时技能列在屏幕左侧，改为左对齐
-	const onRight = left + right > arena.left * 2 + arena.width;
-	const confirms = rectsOf("#dui-controls > .control > div").filter(rect => rect.top < bottom);
-	let room = TIP_WIDTH;
-	if (confirms.length) {
-		const gap = onRight ? right - Math.max(...confirms.map(rect => rect.right)) : Math.min(...confirms.map(rect => rect.left)) - left;
-		room = Math.min(room, gap / zoom - TIP_FRAME - 8);
-		if (room < TIP_MIN) {
-			room = TIP_WIDTH;
-			const strips = rectsOf(STRIPS);
-			bottom = Math.min(bottom, ...confirms.map(rect => rect.top), ...strips.map(rect => rect.top));
-		}
-	}
-	tooltip.style.setProperty("--plus-tip-room", `${Math.floor(room)}px`);
-	const width = tooltip.offsetWidth;
-	const x = (onRight ? right - arena.left : left - arena.left) / zoom - (onRight ? width : 0);
-	const y = (bottom - arena.top) / zoom - 10 - tooltip.offsetHeight;
-	tooltip.style.left = `${Math.round(Math.max(8, Math.min(x, arena.width / zoom - width - 8)))}px`;
-	tooltip.style.top = `${Math.round(Math.max(44, y))}px`;
-	tooltip.style.opacity = "1";
-}
-
-/** 说明浮出期间盯着鼠标：离开所指的按钮就收；按下也收，接下来怎么做提示条会写明 */
-function guardTooltip() {
-	const { show, hide } = skillButtonTooltip;
-	let watching = false;
-	const close = () => skillButtonTooltip.hide();
-	const onMove = e => {
-		const button = skillButtonTooltip.currentButton;
-		if (!button?.isConnected || !button.contains(e.target)) close();
-	};
-	const watch = on => {
-		if (watching === on) return;
-		watching = on;
-		const method = on ? "addEventListener" : "removeEventListener";
-		window[method]("pointermove", onMove, true);
-		window[method]("pointerdown", close, true);
-	};
-	skillButtonTooltip.show = function (button, skill, player) {
-		// 正在发动的就是它：说明已经写在提示条和说明栏里
-		if (_status.event?.skill === skill && _status.event.isMine?.()) return;
-		show.call(this, button, skill, player);
-		watch(true);
-	};
-	skillButtonTooltip.hide = function () {
-		watch(false);
-		hide.call(this);
-	};
-}
-
 export function setupSkillDress() {
 	if (installed || !ui.arena) return;
 	installed = true;
-	skillButtonTooltip.positionTooltip = placeTooltip;
-	guardTooltip();
 	wrapUpdateSkillControl();
 	const hooks = lib.hooks?.checkEnd;
 	if (hooks && typeof hooks.push === "function") {
 		hooks.push(function plusSkillDress_checkEnd() {
 			// 十周年UI 切换技能皮肤时会重新赋值 ui.updateSkillControl，这里顺手补包一次
 			wrapUpdateSkillControl();
-			scheduleSkillDress();
 		});
 	}
+	onControlsSync(dress);
 	scheduleSkillDress();
 }

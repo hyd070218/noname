@@ -12,6 +12,7 @@
  * 因此不会闪一下旧文字；长说明放进提示条上方的说明栏 .plus-guide。只读事件与已选内容，不改任何规则与流程。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { dropLoneQuote } from "./dom.js";
 import { selectRange, supposing } from "./selection.js";
 import { onTipWrite, tipFits } from "./theme.js";
 
@@ -39,7 +40,7 @@ let tagged = [];
 const plain = html => {
 	if (typeof html !== "string" || !html) return "";
 	const text = get.plainText?.(html) ?? html.replace(/<[^>]*>/g, "");
-	return text.replace(/[＃#]/g, "").replace(/\s+/g, " ").trim();
+	return dropLoneQuote(text.replace(/[＃#]/g, "").replace(/\s+/g, " ").trim());
 };
 
 const nameOf = player => {
@@ -63,7 +64,7 @@ const skillName = skill => {
 };
 
 /** 是哪个技能（或哪张牌）在问：没有译名就返回空串，不把内部代号写给玩家看 */
-export function askerOf(event) {
+function askerOf(event) {
 	const parent = event.getParent?.();
 	const id = String(parent?.skill || parent?.name || "").replace(/_(backup|cost)$/, "");
 	return lib.skill[id] || lib.card[id] ? plain(lib.translate[id] || lib.translate[get.sourceSkillFor?.(id)]) : "";
@@ -292,8 +293,16 @@ function describeAim(event) {
 	return { segs };
 }
 
-/** 技能自己写的那句话，和后面的说明 */
-const ownPrompt = event => [plain(typeof event.prompt === "string" ? event.prompt : ""), plain(event.prompt2)];
+/** 技能自己写的那句话，和后面的说明。“###标题###说明”是本体把两段写在一起的记法（【平辽】） */
+const ownPrompt = event => {
+	const prompt = typeof event.prompt === "string" ? event.prompt : "";
+	const parts = prompt.startsWith("###") ? prompt.slice(3).split("###") : [prompt];
+	return [plain(parts[0]), [plain(parts[1]), plain(event.prompt2)].filter(Boolean).join("　")];
+};
+
+/** 那句话太长、提示条一行写不下时，挪到说明栏，提示条只写要做什么 */
+const tooLong = text => text.length > LINE_TEXT || !tipFits(text);
+const joined = (custom, more) => (more ? `${custom}　${more}` : custom);
 
 /** 【火攻】：本体什么也不写，十周年UI 只写“是否弃置0/1张手牌” */
 function describeHuogong(event, step) {
@@ -308,7 +317,7 @@ function describeDiscard(event) {
 	const step = stepOf(event, "card");
 	if (!step) return null;
 	const [custom, more] = ownPrompt(event);
-	if (custom.length > 34) return { segs: [["请弃置"], progressOf(step)], info: more ? `${custom}　${more}` : custom };
+	if (custom && tooLong(`${custom}（0/9）`)) return { segs: [["请弃置"], progressOf(step)], info: joined(custom, more) };
 	if (custom) return { segs: [[custom], progressOf(step)], info: more };
 	const from = event.getParent?.()?.name;
 	const fire = from === "huogong" ? describeHuogong(event, step) : null;
@@ -326,9 +335,10 @@ function describeOwnRespond(event) {
 	const step = stepOf(event, "card");
 	const [custom, more] = ownPrompt(event);
 	if (!step || !custom) return null;
-	const segs = [[custom]];
+	const long = tooLong(step.max > 1 ? `${custom}（0/9）` : custom);
+	const segs = [[long ? `${event.forced ? "请" : "是否"}打出${amountOf(step)}${event.forced ? "" : "？"}` : custom]];
 	if (step.max > 1) segs.push(progressOf(step));
-	return { segs, info: more };
+	return { segs, info: long ? joined(custom, more) : more };
 }
 
 /** 问【无懈可击】：谁对谁出的什么牌，这张无懈会让它生效还是失效，并在座位上标出双方 */
@@ -401,7 +411,7 @@ function describeOverflow(event) {
 	const card = event.type === "phase" && ui.selected.cards.length === 1 ? get.card() : null;
 	if (!card?.name || !tip?.isConnected || tip.closed) return null;
 	const whole = tip.dataset.plusGuide === tip.textContent ? tip._plusWhole : tip.textContent;
-	if (!whole || (whole.length <= LINE_TEXT && tipFits(whole))) return null;
+	if (!whole || !tooLong(whole)) return null;
 	const step = stepOf(event, "target");
 	return { segs: [[`【${cardName(card)}】`, "card"], [step && step.picked < step.min ? askFor(step) : "点「确定」使用"]], info: whole, whole };
 }
@@ -530,6 +540,8 @@ function markSeats(from, to, fromTag = "出牌") {
 }
 
 const isMyChoice = event => !!event?.isMine?.() && !_status.over;
+/** 正等着我选 */
+export const isAsking = event => isMyChoice(event) && !!_status.imchoosing;
 
 function closeTip() {
 	const tip = ui.cardDialog;
@@ -545,11 +557,39 @@ function clearAll() {
 	closeTip();
 }
 
+/** 这一步是不是由提示条来问；别的询问（包括技能写了原话的“是否对某某使用一张杀”）都有自己的弹窗或文字框 */
+const tipAsks = event => event.name === "chooseToRespond" || event.name === "chooseToDiscard" || (event.name === "chooseToUse" && !!(event.respondTo || event._backup || event.dying || event.type === "phase" || event.type === "wuxie"));
+
+/**
+ * 本体 chooseControl 不走 game.check，十周年UI 不会为它写提示条：
+ * - 技能写了问题时，本体会建一个只有文字的提示框（“是否发动【保驾】？ 废除一个装备栏……”），收起旧提示条它就露出来；
+ * - 选项在上方弹窗里、或技能什么也没写时，由这里补一句。
+ */
+function renderControl(event) {
+	if (!event.controlbar && !event.controlbars && !event.dialogcontrol) return;
+	if (event.dialog?.classList?.contains("prompt")) return closeTip();
+	const asker = askerOf(event);
+	writeTip([...(asker ? [[`【${asker}】`, "phase"]] : []), [event.dialog?.dataset?.plusChoice ? "请点选上方的一个选项" : "请选择一项"]]);
+}
+
+/**
+ * 这一步不归提示条问，就收掉它（controls.js 在按钮进出时也会调用）。
+ * 选完立刻就出（拖出手牌、自动确认）时，十周年UI 晚一拍才写提示条，写的还是“出牌阶段，请选择一张卡牌”，
+ * 会把技能正在问的“是否发动”整个盖住
+ */
+export function syncTip() {
+	const event = _status.event;
+	const asking = isAsking(event);
+	if (asking && event.name === "chooseControl") renderControl(event);
+	else if (!asking || !tipAsks(event)) closeTip();
+}
+
 function render() {
 	const event = _status.event;
 	// 托管时轮不到我选：十周年UI 照样写出“请打出一张杀”，而且要到下次轮到我才收
 	if (_status.auto) return clearAll();
-	if (!isMyChoice(event) || !_status.imchoosing) return;
+	syncTip();
+	if (!isAsking(event) || event.name === "chooseControl") return;
 	let guide = null;
 	try {
 		guide = describe(event) ?? describeOverflow(event);
@@ -585,7 +625,7 @@ function keepTableLit(event) {
 
 /** 选择结束：说明栏、座位标记和提示条立即收起，不留到出牌动画里 */
 function clearIfDone() {
-	if (_status.imchoosing && isMyChoice(_status.event)) return;
+	if (isAsking(_status.event)) return;
 	if (_status.event?.name !== "chooseControl") return clearAll();
 	setPanel("");
 	markSeats();

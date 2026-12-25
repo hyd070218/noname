@@ -2326,9 +2326,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .trigger
 }
 
 /* 可发动主动技：暖鎏金亮态 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem:is(.usable, [data-plus-ready]) {
 	border-color: #ecc674 !important;
 	background-image: linear-gradient(180deg, #be8834 0%, #805418 100%) !important;
 	color: #fff8e2 !important;
@@ -2339,9 +2339,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 }
 
 /* 限定技可发动：朱漆金边 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji:is(.usable, [data-plus-ready]) {
 	border-color: #f6c076 !important;
 	background-image: linear-gradient(180deg, #ba3c24 0%, #781c0e 100%) !important;
 	color: #fff3d6 !important;
@@ -2352,28 +2352,28 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 }
 
 /* 转换技可发动：青金渐变 */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.usable,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.usable {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji:is(.usable, [data-plus-ready]) {
 	border-color: #a2dcc6 !important;
 	background-image: linear-gradient(180deg, #2e806a 0%, #185042 100%) !important;
 	color: #ebfff7 !important;
 }
 
 /* 技能按钮选中激活态：显式匹配 .usable.select 确保压过 .usable（修复 P1-2 选中不可见） */
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji.select,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable.select {
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .locked:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .skillitem:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .xiandingji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .zhuanhuanji:is(.select, [data-plus-on]),
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable:is(.select, [data-plus-on]) {
 	border-color: #fff4c2 !important;
 	background-image: linear-gradient(180deg, #fae094 0%, #d49630 100%) !important;
 	color: #3d1804 !important;
@@ -2384,9 +2384,9 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable
 		0 2px 8px rgba(0, 0, 0, 0.55) !important;
 }
 
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > .usable:hover,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > .usable:hover,
-body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > .usable:hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control > .enable > :is(.usable, [data-plus-ready]):hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-controlzuoshou > .enable > :is(.usable, [data-plus-ready]):hover,
+body.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control > .enable > :is(.usable, [data-plus-ready]):hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .skillitem:hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .xiandingji:hover,
 body.dui-plus-theme[data-style="on"] #arena.decadeUI > .skill-control .zhuanhuanji:hover {

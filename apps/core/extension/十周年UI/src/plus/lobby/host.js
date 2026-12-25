@@ -242,6 +242,9 @@ export function enhanceMenuContainer() {
 		});
 		// 选项行自己拦下了冒泡，要在捕获阶段听
 		container.addEventListener(lib.config.touchscreen ? "touchend" : "click", () => requestAnimationFrame(keepPopupInside), true);
+		// 放下拉选项的弹层，本体紧跟着菜单建
+		const drop = container.nextElementSibling;
+		if (drop?.classList.contains("popup-container")) drop.classList.add("plus-menu-drop");
 	}
 	const main = container.querySelector(".menu.main");
 	if (main && !main.querySelector(".plus-menu-close")) {

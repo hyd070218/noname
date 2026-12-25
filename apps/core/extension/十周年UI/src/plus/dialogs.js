@@ -14,6 +14,7 @@
  * 只加类名、样式变量和说明用的小节点；点选、拖牌、AI 逻辑都是本体的。弹窗与按钮的距离由 controls.js 负责。
  */
 import { lib, game, ui, _status } from "noname";
+import { dressBody } from "./bodyMap.js";
 import { askBoth, askLack } from "./guide.js";
 import { dressInfo, settleInfo, trimInfo } from "./infoBar.js";
 import { plusOn } from "./keys.js";
@@ -36,6 +37,8 @@ const TOP_ROW = 60;
 const ROW_REACH = 216;
 /** 上排武将实在露不全时，至少露出上面这么多：名字和脸都看得见，点得到 */
 const FACE = 0.65;
+/** 按行列排的弹窗里，牌与牌的间距 */
+const ROW_GAP = 4;
 /** 一排数字牌最多几个，再多就留着下拉框 */
 const MAX_CHIPS = 14;
 /** 拖开弹窗时，四周至少留这么宽 */
@@ -64,16 +67,32 @@ const setVar = (node, name, value) => {
 
 const enabled = () => plusOn(lib, "theme") && !game.chess;
 
-/** "fit" 普通弹窗；"move" 观星、分牌；"rows" 本体按行列排的弹窗（addNewRow）；空字符串表示不处理 */
+/**
+ * 本体把没有按钮的弹窗一律当成“一句话的文字框”（prompt）：按行列摆着牌的弹窗（【孤熠】分牌）也中招，
+ * 落得没有底板、又宽又高，盖住两侧的武将。告诉本体这是一块正经弹窗
+ */
+function claimRows(dialog) {
+	if (!dialog.classList.contains("prompt") || !dialog.content.querySelector(".item-container > .button")) return;
+	dialog.forcebutton = true;
+	dialog.classList.remove("prompt");
+}
+
+/** "fit" 普通弹窗；"move" 观星、分牌；"rows" 本体按行列排的弹窗（addNewRow）；"body"【裂穹】选部位；空字符串表示不处理 */
 function kindOf(dialog) {
-	if (!enabled() || !dialog.content || SKIP.some(cls => dialog.classList.contains(cls))) return "";
-	if (dialog.classList.contains("addNewRow")) return "rows";
+	if (!enabled() || !dialog.content) return "";
+	if (dressBody(dialog)) return "body";
+	const rows = dialog.classList.contains("addNewRow");
+	if (rows) claimRows(dialog);
+	if (SKIP.some(cls => dialog.classList.contains(cls))) return "";
+	if (rows) return "rows";
 	return dialog.content.querySelector(":scope > .buttons.guanxing") ? "move" : "fit";
 }
 
 /* ---------------- 选项 ---------------- */
 
 const isTextOption = node => node.classList.contains("popup") && node.classList.contains("text");
+/** 可选的技能：画成技能主人的立绘，下方写技能名 */
+const isSkill = node => !!node.owner && !!lib.skill[node.link];
 /** 写着字的选项（文字选项、花色小牌），区别于牌和武将 */
 const isWord = node => isTextOption(node) || node.classList.contains("tdnodes");
 
@@ -124,11 +143,31 @@ export function askFirst(event) {
 	return dialog._plusFirst.text;
 }
 
+/** 弹窗的标题说清了要做什么：带着这些字（“获得其中一张牌”“是否……？”） */
+const SAYS = /[选获弃交将令给展移置摸用换声猜？?：:，,]/;
+
+/** 标题只写了技能名（【绝武】【领戍】挑当什么牌用），或只报了别人刚拿走哪张（五谷丰登） */
+function lacksAsk(event) {
+	if (event.name !== "chooseButton") return false;
+	if (event.getParent?.()?.name === "wugu") return true;
+	const titles = [...event.dialog.content.children].filter(node => node.classList.contains("caption"));
+	return titles.length > 0 && !SAYS.test(titles.map(node => node.textContent).join(""));
+}
+
+/** 只选一项的弹窗，标题没说要做什么时补一句 */
+function singleText(event) {
+	if (!lacksAsk(event)) return "";
+	const { buttons } = event.dialog;
+	const every = test => buttons.every(test);
+	const unit = every(node => node.classList.contains("character")) ? "名武将" : every(isSkill) ? "个技能" : every(node => node.classList.contains("card")) ? "张牌" : "项";
+	return ui.selected.buttons.length ? `已选 1 ${unit}，点「确定」` : `请选择 1 ${unit}`;
+}
+
 /** 已选几项。区间写成“2”“1~3”，不限张数时只写已选数；选完还要点人的，写清下一步 */
 function progressText(event) {
 	if (wantsTarget(event)) return askBoth(event);
 	const [min, max] = selectRange(event.selectButton);
-	if (!(max > 1)) return "";
+	if (!(max > 1)) return max === 1 ? singleText(event) : "";
 	const count = ui.selected.buttons.length;
 	const lack = count >= min ? askLack(event) : "";
 	if (lack) return `已选 ${count} 项，${lack}`;
@@ -161,7 +200,7 @@ function dressOptions(dialog) {
 			if (button.dataset.plusTd) continue;
 			button.dataset.plusTd = /^[♥♦]\uFE0E?$/.test(button.textContent.trim()) ? "red" : "on";
 			button.parentElement?.classList.add("plus-td-row");
-		} else if (button.owner && lib.skill[button.link]) {
+		} else if (isSkill(button)) {
 			button.classList.add("plus-skill-card");
 		}
 	}
@@ -208,10 +247,23 @@ function dressNumbers(dialog) {
 	}
 }
 
-/** 按行列排的弹窗，标题是第一行里的一个格子：没有牌也没有按钮的首行就是标题 */
+/**
+ * 按行列排的弹窗，标题是第一行里的一个格子：没有牌也没有按钮的首行就是标题。
+ * 写成“###名称###说明”的（【武威】【严教】），本体把名称和说明都接在这一行后面，标题带空着：把名称放回去
+ */
 function dressRowTitle(dialog) {
 	const first = dialog.classList.contains("addNewRow") ? dialog.content.querySelector(":scope > .row-container") : null;
-	if (first && first === dialog.content.firstElementChild && !first.querySelector(".card, .button, .popup")) first.classList.add("plus-row-title");
+	if (first && first === dialog.content.firstElementChild && !first.classList.contains("plus-row-title") && !first.querySelector(".card, .button, .popup")) {
+		first.classList.add("plus-row-title");
+		const box = first.firstElementChild;
+		const name = first.nextElementSibling;
+		if (box && !box.childElementCount && name?.classList.contains("caption")) box.append(name);
+	}
+	const event = _status.event;
+	if (event?.name !== "chooseToMove_new" || event.dialog !== dialog || dialog.classList.contains("plus-rows-move") || !event.isMine?.()) return;
+	// 分牌的弹窗：第 0 格是标题，往后名称、牌各一格（本体按这个次序认区域）
+	dialog.classList.add("plus-rows-move");
+	dialog.itemContainers.forEach((box, i) => i && box.classList.add(i % 2 ? "plus-row-name" : "plus-row-box"));
 }
 
 /* ---------------- 底部说明 ---------------- */
@@ -228,7 +280,7 @@ function moveHint(dialog) {
 export function dressBottom(dialog, kind) {
 	if (dialog._plusInfo || (!kind && !dialog.classList.contains("plus-zone-dialog")) || !enabled()) return;
 	const hint = kind === "move" ? moveHint(dialog) : null;
-	dressInfo(dialog, hint?.text);
+	dressInfo(dialog, hint?.text ?? (dialog.classList.contains("plus-rows-move") ? HINTS.areas : undefined));
 	if (!hint) return;
 	hint.raw.firstElementChild.textContent = hint.text;
 	if (dialog._plusInfo) hint.raw.classList.add("plus-hint-raw");
@@ -312,6 +364,24 @@ function layRows(dialog, rows, width, total) {
 	shrink(dialog, plans, Math.max(0, start));
 }
 
+/**
+ * 按行列排的弹窗，一格里的牌放不下时叠起来，头一张和末一张都露全。
+ * 本体也会叠，但用的是弹窗刚建好时的宽度，弹窗按座位收窄以后就不够叠，首尾两张各被切掉半边
+ */
+function packRow(box) {
+	const cards = box.querySelectorAll(":scope > .item");
+	const last = cards.length - 1;
+	const wide = box.offsetWidth;
+	if (last < 1 || !wide) return;
+	const { paddingLeft, paddingRight } = getComputedStyle(box);
+	const room = box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+	const card = (cards[0].getBoundingClientRect().width * wide) / box.getBoundingClientRect().width;
+	const gap = Math.min(ROW_GAP, (room - card) / last - card);
+	// 牌自己带着 zoom，外边距也会跟着缩
+	const zoom = card / parseFloat(getComputedStyle(cards[0]).width);
+	setVar(box, "--ml", `${Math.floor((gap / zoom) * 10) / 10}px`);
+}
+
 /** 弹窗后面那几位上排武将：上沿与下沿（牌桌坐标）。没盖住谁就返回 null */
 function seatsBehind(dialog, bottom) {
 	const mid = ui.arena.offsetWidth / 2;
@@ -375,6 +445,7 @@ export function markFit(dialog) {
 	toggle(dialog, "plus-fit", !!kind);
 	toggle(dialog, "plus-fit-rows", kind === "rows");
 	toggle(dialog, "plus-fit-move", kind === "move");
+	toggle(dialog, "plus-fit-body", kind === "body");
 	if (!kind && dialog._plusFit) {
 		delete dialog._plusFit;
 		dialog.classList.remove("plus-fit-low");
@@ -423,6 +494,7 @@ export function fitDialog(dialog, kind, bottom) {
 	// 牌缩到最小仍要滚动时，先让说明栏让位；还不够，才亮出滚动条
 	if (overflow(dialog) > 1 && hasInfo() && trimInfo(dialog, overflow(dialog))) layRows(dialog, rows, width, total);
 	toggle(dialog.contentContainer, "plus-scroll-gold", overflow(dialog) > 1);
+	if (kind === "rows") dialog.querySelectorAll(".item-container").forEach(packRow);
 	if (hasInfo()) settleInfo(dialog);
 	dialog._plusFit = { key: keyOf(), bottom };
 }
@@ -461,6 +533,10 @@ export function setupDialogs() {
 		if (dialog?.parentNode === ui.arena && enabled()) limitDrag(dialog, translate || dialog._dragtransform);
 		return base.call(this, translate, dialog, ...rest);
 	};
+	// 牌在几格之间搬来搬去，本体每次都会重算怎么叠：接在它后面按现在的宽度再算一次
+	lib.hooks?.checkOverflow?.push?.(function plusDialogs_checkOverflow(option, box) {
+		if (box.closest(".plus-fit-rows")) packRow(box);
+	});
 }
 
 /* ---------------- 着装 ---------------- */

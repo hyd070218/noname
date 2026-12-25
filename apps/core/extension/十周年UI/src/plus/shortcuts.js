@@ -3,14 +3,16 @@
  * @description
  * - 空格 / 回车：等于点「确定」（按钮亮着才有反应）；
  * - Esc：收回正在发动的技能或已选的牌；响应、询问类场合等于点「取消」。出牌阶段什么都没选时不起作用，免得误结束回合；
- * - 1~9、0：选中第几张手牌（再按一次收回）；弹窗里列着选项、数字或一排牌时改为点第几项；
- * - 右键点牌桌空白处或已选中的牌：收回选择；没有选择时仍是本体原来的右键功能。右键武将看完整立绘不变。
+ *   武将资料盖着牌桌时先收起资料；
+ * - 1~9、0：选中第几张手牌（再按一次收回）；弹窗里列着选项、数字或一排牌时改为点第几项，按钮上写着数字的就点那个数；
+ * - 右键点牌桌空白处、弹窗空白处或已选中的牌：收回选择；没有选择时仍是本体原来的右键功能。右键武将看完整立绘不变。
  * 菜单、大厅、弹出资料盖着牌桌时全部不响应；正在输入文字时不响应；避开本体已占用的 A（托管）与 W（不询问无懈）。
  */
 import { lib, game, ui, _status } from "noname";
 import { plusOn } from "./keys.js";
-import { deselectAll, hasSelection, pressNode } from "./controls.js";
+import { controlKeys, declineAsk, deselectAll, hasSelection } from "./controls.js";
 import { optionGroup } from "./dialogs.js";
+import { pressNode } from "./selection.js";
 
 let installed = false;
 
@@ -30,6 +32,7 @@ function pressOk() {
 
 function pressEscape() {
 	const event = _status.event;
+	if (event.name === "chooseControl") return declineAsk(event);
 	const idlePhase = event.name === "chooseToUse" && event.type === "phase" && !event.skill;
 	const cancel = ui.confirm?.node?.cancel;
 	if (!idlePhase && usable(cancel) && !cancel.classList.contains("plus-cancel-deselect")) {
@@ -52,8 +55,10 @@ function tapCard(card) {
 	}
 }
 
-/** 弹窗里按数字能点到的东西：带序号的选项行 → 数字牌（按数值） → 只有一组时的牌 / 武将 / 小牌 */
+/** 按数字能点到的东西：弹窗里带序号的选项行 → 写着数字的按钮（按数值） → 只有一组时的牌 / 武将 / 小牌 */
 function numbered(event) {
+	const digits = event.name === "chooseControl" ? controlKeys(event).filter(node => /^\d$/.test(node.textContent.trim())) : [];
+	if (digits.length) return index => digits.find(node => Number(node.textContent) === (index + 1) % 10);
 	const dialog = event.dialog;
 	if (!dialog?.isConnected || dialog.classList.contains("hidden")) return null;
 	const rows = [...dialog.querySelectorAll(".plus-option")];
@@ -82,13 +87,25 @@ function pressNumber(index) {
 	return true;
 }
 
+/** 盖着牌桌的武将资料、资料卡：和点它外面一样收起来（悬停出来的那张由 seatHover.js 自己收） */
+function closeCover() {
+	const cover = [...document.querySelectorAll("#window > .popup-container:not(.hidden):not(.removing):not(.plus-hover-intro)")].at(-1);
+	if (!cover) return false;
+	pressNode(cover);
+	return true;
+}
+
+/** 按下的键有没有用上 */
+function pressKey(key) {
+	if (key === "Escape" && closeCover()) return true;
+	if (!ready()) return false;
+	if (key === " " || key === "Enter") return pressOk();
+	if (key === "Escape") return pressEscape();
+	return /^[0-9]$/.test(key) && pressNumber((Number(key) + 9) % 10);
+}
+
 function onKeyDown(e) {
-	if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || !ready()) return;
-	let done = false;
-	if (e.key === " " || e.key === "Enter") done = pressOk();
-	else if (e.key === "Escape") done = pressEscape();
-	else if (/^[0-9]$/.test(e.key)) done = pressNumber((Number(e.key) + 9) % 10);
-	if (!done) return;
+	if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || !plusOn(lib, "shortcuts") || !pressKey(e.key)) return;
 	e.preventDefault();
 	e.stopPropagation();
 }
@@ -96,7 +113,10 @@ function onKeyDown(e) {
 function onContextMenu(e) {
 	if (lib.config.touchscreen || !ready() || (!hasSelection() && !_status.event.skill)) return;
 	const target = e.target;
-	if (!target?.closest || !ui.arena.contains(target) || target.closest(".player, .dialog, .control")) return;
+	if (!target?.closest || !ui.arena.contains(target) || target.closest(".player, .control")) return;
+	const dialog = target.closest(".dialog");
+	// 弹窗里的牌和武将，右键是看说明；其余地方和牌桌空白处一样
+	if (dialog && (dialog !== _status.event.dialog || target.closest(".card, .character, .nodeintro"))) return;
 	const card = target.closest(".card");
 	if (card && !card.classList.contains("selected")) return;
 	e.preventDefault();

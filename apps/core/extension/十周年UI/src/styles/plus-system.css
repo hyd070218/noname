@@ -835,14 +835,17 @@ body.dui-plus-theme #window > .menu-container .menubutton.round {
 	font-family: var(--plus-main) !important;
 }
 
-/* 高级菜单里的下拉选项：宽度跟着内容走（带样张的本来三张一行，靠窗口右边时会被挤成一列），换成和菜单一样的暗金底 */
-#window > .menu-container ~ .popup-container > .menu {
+/*
+ * 高级菜单里的下拉选项：宽度跟着内容走（带样张的本来三张一行，靠窗口右边时会被挤成一列），换成和菜单一样的暗金底。
+ * 弹层由 host.js 加上类名来认：写成“菜单 ~ 弹层 … div”，#window 里每进出一个节点，全桌的 div 都要重算一遍样式
+ */
+#window > .plus-menu-drop > .menu {
 	width: max-content;
 	max-width: calc(100% - 20px);
 	box-sizing: border-box;
 }
 
-body.dui-plus-theme #window > .menu-container ~ .popup-container > .menu {
+body.dui-plus-theme #window > .plus-menu-drop > .menu {
 	border-radius: 8px;
 	background: linear-gradient(180deg, #3a2114, #1d0f08) !important;
 	box-shadow:
@@ -853,7 +856,115 @@ body.dui-plus-theme #window > .menu-container ~ .popup-container > .menu {
 	font-family: var(--plus-main);
 }
 
-body.dui-plus-theme #window > .menu-container ~ .popup-container > .menu:not(.visual) > div:hover {
+body.dui-plus-theme #window > .plus-menu-drop > .menu:not(.visual) > div:hover {
 	background: rgba(226, 178, 92, 0.2);
 	color: #ffe6a6;
+}
+
+/* ---------------- 本体的武将资料卡（连点两下武将、高级菜单里点武将）：灰底蓝钮换成同一套暗金 ---------------- */
+
+body.dui-plus-theme .menubg.charactercard {
+	border-radius: 8px;
+	background: linear-gradient(180deg, #3a2114, #1d0f08) !important;
+	box-shadow:
+		0 0 0 1px #160b04,
+		0 0 0 3px #a77b38,
+		0 18px 48px rgba(0, 0, 0, 0.6) !important;
+	font-family: var(--plus-main);
+	color: #f1dfb8;
+}
+
+body.dui-plus-theme .menubg.charactercard .menubutton.large:not(.ava) {
+	box-sizing: border-box;
+	border: 1px solid rgba(214, 172, 96, 0.5);
+	border-radius: 4px;
+	background: linear-gradient(180deg, #6a4427, #3a2212) !important;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+	font-family: var(--plus-main) !important;
+	font-size: 18px;
+	color: #f1dfb8;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+body.dui-plus-theme .menubg.charactercard .menubutton.large:not(.ava):hover {
+	border-color: #f2cf7c;
+	color: #ffe9b0;
+}
+
+body.dui-plus-theme .menubg.charactercard .menubutton.large.active:not(.ava) {
+	border-color: #8a5a1e;
+	background: linear-gradient(180deg, #f7dc96, #c08c38) !important;
+	color: #3b1f0c !important;
+	text-shadow: none;
+}
+
+body.dui-plus-theme .menubg.charactercard > .menubutton.large {
+	line-height: 28px;
+}
+
+body.dui-plus-theme .menubg.charactercard > .characterskill > .menubutton.large {
+	height: 32px;
+	padding: 0 12px;
+	line-height: 30px;
+}
+
+body.dui-plus-theme .menubg.charactercard > .menubutton.ava,
+body.dui-plus-theme .menubg.charactercard > .ava > .avatar {
+	border-radius: 5px !important;
+	background-color: transparent;
+}
+
+body.dui-plus-theme .menubg.charactercard > .menubutton.ava {
+	box-shadow:
+		0 0 0 1px rgba(214, 172, 96, 0.6),
+		0 2px 10px rgba(0, 0, 0, 0.6) !important;
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro {
+	box-sizing: border-box;
+	width: calc(62% - 12px);
+	padding: 10px 14px;
+	overflow: hidden auto;
+	border: 1px solid rgba(214, 172, 96, 0.34);
+	border-radius: 5px;
+	background: rgba(12, 7, 3, 0.36);
+	box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+	font-size: 16px;
+	line-height: 1.6;
+	color: #f1dfb8;
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro hr {
+	height: 1px;
+	margin: 7px 0 !important;
+	border: 0;
+	background: linear-gradient(90deg, rgba(226, 178, 92, 0.75), transparent);
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro .character-title {
+	margin-bottom: 0;
+	font-size: 17px;
+	color: #ffb48a;
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro .character-title span {
+	color: #dcc294 !important;
+}
+
+/* 名字上面标着的是内部代号，玩家用不上 */
+body.dui-plus-theme .menubg.charactercard .characterintro :is(rt, rp) {
+	display: none;
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro ruby {
+	font-size: 19px;
+	color: #ffe49c;
+}
+
+body.dui-plus-theme .menubg.charactercard .characterintro span[style*="ff6b6b"] {
+	color: #ffb48a !important;
+}
+
+body.dui-plus-theme .menubg.charactercard .skin-button:hover {
+	box-shadow: 0 0 0 2px #f2cf7c !important;
 }

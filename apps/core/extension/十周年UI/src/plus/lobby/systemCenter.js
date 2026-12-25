@@ -405,7 +405,7 @@ function pagePlay() {
 		group("选牌与操作", [
 			row(
 				"直接换选，收回不连坐",
-				"只能选一个时，直接点另一个就换过去；选多项时，再点一下只收回那一项",
+				"只能选一个时，直接点另一个就换过去，技能键也一样；选多项时，再点一下只收回那一项",
 				sw(getToggle("switchPick"), on => setToggle("switchPick", on))
 			),
 			row(
