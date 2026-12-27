@@ -148,9 +148,15 @@ await until(() => shell("ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && echo ok || tr
 await sleep(3000);
 await press("重试");
 let since = Date.now();
+/** 模拟器刚开机时谷歌服务自己会重启，系统会顺带关掉用过它字体的应用；像玩家一样再点开就好 */
+const reopen = () => {
+	if (shell(`pidof ${APP} || true`).trim()) return;
+	console.log(`应用被系统关掉了，重新打开　${troubles()}`);
+	start();
+};
 await until(async () => (await page("document.querySelector('.web-status')?.textContent", 5))?.includes("%"), 30, 200);
 shot("首次下载");
-check("下载完成，出现协议确认窗", Boolean(await until(() => button("确定"), 180)), `${Math.round((Date.now() - since) / 1000)} 秒`);
+check("下载完成，出现协议确认窗", Boolean(await until(() => (reopen(), button("确定")), 180)), `${Math.round((Date.now() - since) / 1000)} 秒`);
 shot("协议");
 await press("确定");
 since = Date.now();
