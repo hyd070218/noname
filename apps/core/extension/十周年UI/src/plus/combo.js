@@ -413,11 +413,12 @@ function renderTipContent(player, state) {
 function positionTip(key) {
 	if (!tipNode || !key?.isConnected) return;
 	const rect = key.getBoundingClientRect();
+	const zoom = game.documentZoom || 1;
 	const vw = window.innerWidth;
 	const vh = window.innerHeight;
 	const pad = 12;
-	const tipW = tipNode.offsetWidth || 276;
-	const tipH = tipNode.offsetHeight || 116;
+	const tipW = (tipNode.offsetWidth || 276) * zoom;
+	const tipH = (tipNode.offsetHeight || 116) * zoom;
 
 	// 优先在连招键远离角色卡的一侧展开；空间不够则自动翻转
 	const preferLeft = key.dataset.side === "left";
@@ -427,10 +428,10 @@ function positionTip(key) {
 	left = Math.max(pad, Math.min(vw - tipW - pad, left));
 
 	let top = key.dataset.self === "1" ? rect.top - tipH * 0.42 : rect.top + rect.height / 2 - tipH / 2;
-	top = Math.max(46, Math.min(vh - tipH - pad, top));
+	top = Math.max(46 * zoom, Math.min(vh - tipH - pad, top));
 
-	tipNode.style.left = `${Math.round(left)}px`;
-	tipNode.style.top = `${Math.round(top)}px`;
+	tipNode.style.left = `${Math.round(left / zoom)}px`;
+	tipNode.style.top = `${Math.round(top / zoom)}px`;
 }
 
 function openTip(key, player) {

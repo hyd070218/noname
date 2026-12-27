@@ -40,6 +40,8 @@ export const PLUS_KEYS = {
 	autoSort: "extension_十周年UI_plusAutoSort",
 	/** 在菜单里亲手选了「流沙」卡背（它也是 config.json 的预置值，要分开） */
 	ownCardBack: "extension_十周年UI_plusOwnCardBack",
+	/** 开倍速之前的节奏，关掉时恢复 */
+	usualSpeed: "extension_十周年UI_plusUsualSpeed",
 	/** 关闭背景音乐前记住的曲目，重新打开时恢复 */
 	lastMusic: "extension_十周年UI_plusLastMusic",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */

@@ -1,0 +1,262 @@
+/**
+ * 十周年体验增强 - 第十期动效：挨打、勾玉、回合横幅、按钮手感、面板开合
+ * 全部只动 transform / opacity；没有常驻动画，用完即撤。
+ */
+
+/* 复位本体全局 div 规则 */
+.plus-hit,
+.plus-gem-burst,
+.plus-turn {
+	position: absolute;
+	display: block;
+	margin: 0;
+	transition: none;
+	pointer-events: none;
+}
+
+/* ============ 1. 挨打 ============ */
+.plus-hit {
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	background: radial-gradient(ellipse at 50% 46%, rgba(255, 70, 40, 0.18) 0%, rgba(210, 16, 0, 0.62) 78%, rgba(150, 0, 0, 0.8) 100%);
+	box-shadow: inset 0 0 0 2px rgba(255, 120, 90, 0.9);
+}
+.plus-hit.fire {
+	background: radial-gradient(ellipse at 50% 70%, rgba(255, 210, 90, 0.4) 0%, rgba(255, 96, 10, 0.62) 60%, rgba(150, 20, 0, 0.8) 100%);
+	box-shadow: inset 0 0 0 2px rgba(255, 190, 90, 0.9);
+}
+.plus-hit.thunder {
+	background: radial-gradient(ellipse at 50% 40%, rgba(235, 220, 255, 0.55) 0%, rgba(120, 90, 255, 0.55) 60%, rgba(30, 10, 120, 0.8) 100%);
+	box-shadow: inset 0 0 0 2px rgba(210, 200, 255, 0.95);
+}
+.plus-hit.ice {
+	background: radial-gradient(ellipse at 50% 40%, rgba(240, 252, 255, 0.6) 0%, rgba(110, 200, 255, 0.55) 60%, rgba(10, 60, 130, 0.78) 100%);
+	box-shadow: inset 0 0 0 2px rgba(220, 246, 255, 0.95);
+}
+
+/* ============ 2. 勾玉 ============ */
+.plus-gem-burst {
+	z-index: 5;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 236, 200, 0.95) 0%, rgba(255, 60, 30, 0.9) 34%, rgba(255, 30, 10, 0.35) 62%, transparent 72%);
+}
+
+/* ============ 3. 轮到自己 ============ */
+.plus-turn {
+	left: 0;
+	top: calc(50% - 46px);
+	width: 100%;
+	height: 92px;
+	z-index: 5;
+	text-align: center;
+	animation: plus-turn-life 1.25s linear forwards;
+}
+.plus-turn > i {
+	position: absolute;
+	display: block;
+}
+.plus-turn-ink {
+	inset: 0 14%;
+	background: linear-gradient(90deg, transparent, rgba(20, 10, 4, 0.78) 26%, rgba(20, 10, 4, 0.86) 50%, rgba(20, 10, 4, 0.78) 74%, transparent);
+	animation: plus-turn-open 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.plus-turn-line {
+	top: 5px;
+	left: 20%;
+	right: 20%;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, #f4cf86 30%, #fff2c8 50%, #f4cf86 70%, transparent);
+	animation: plus-turn-open 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.plus-turn-line.low {
+	top: auto;
+	bottom: 5px;
+}
+.plus-turn > b {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	font-family: var(--plus-brush);
+	font-weight: normal;
+	font-size: 54px;
+	line-height: 1;
+	letter-spacing: 14px;
+	text-indent: 14px;
+	color: #ffe6a6;
+	text-shadow:
+		0 2px 0 #7a4710,
+		0 3px 6px rgba(0, 0, 0, 0.9),
+		0 0 20px rgba(255, 170, 50, 0.55);
+	transform: translateY(-50%);
+	animation: plus-turn-word 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+/* 一道光从字上扫过去 */
+.plus-turn-shine {
+	top: 0;
+	bottom: 0;
+	left: 34%;
+	width: 90px;
+	background: linear-gradient(100deg, transparent, rgba(255, 246, 214, 0.5), transparent);
+	animation: plus-turn-shine 0.6s 0.28s ease-in-out both;
+}
+@keyframes plus-turn-life {
+	0%,
+	78% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+@keyframes plus-turn-open {
+	from {
+		transform: scaleX(0.12);
+		opacity: 0;
+	}
+	to {
+		transform: scaleX(1);
+		opacity: 1;
+	}
+}
+@keyframes plus-turn-word {
+	from {
+		transform: translateY(-50%) scale(1.8);
+		opacity: 0;
+	}
+	to {
+		transform: translateY(-50%) scale(1);
+		opacity: 1;
+	}
+}
+@keyframes plus-turn-shine {
+	0% {
+		transform: translateX(0) skewX(-12deg);
+		opacity: 0;
+	}
+	30% {
+		opacity: 1;
+	}
+	100% {
+		transform: translateX(330px) skewX(-12deg);
+		opacity: 0;
+	}
+}
+
+/* ============ 4. 大厅面板：底板先到位，内容随后落座 ============ */
+.plus-panel {
+	transform: none;
+	transition: opacity 0.13s ease-out;
+}
+.plus-panel.shown > .plus-panel-head {
+	animation: plus-head-down 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.plus-panel.shown .plus-rec-col {
+	animation: plus-rise 0.34s 0.05s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.plus-panel.shown .plus-rec-col + .plus-rec-col {
+	animation-delay: 0.12s;
+}
+.plus-panel.shown .plus-faction-rail {
+	animation: plus-from-left 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.plus-panel.shown .plus-codex-main > .plus-tabs {
+	animation: plus-rise 0.3s 0.04s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+/* 卡片墙：头一屏一张接一张落位 */
+.plus-codex-grid > .plus-card[style*="--i"] {
+	animation: plus-card-in 0.3s calc(var(--i) * 9ms) cubic-bezier(0.2, 0.85, 0.3, 1) backwards;
+}
+@keyframes plus-head-down {
+	from {
+		opacity: 0;
+		transform: translateY(-18px);
+	}
+}
+@keyframes plus-rise {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+}
+@keyframes plus-from-left {
+	from {
+		opacity: 0;
+		transform: translateX(-18px);
+	}
+}
+@keyframes plus-card-in {
+	from {
+		opacity: 0;
+		transform: translateY(18px) scale(0.94);
+	}
+}
+/* 详情页：立绘从左、木牌从右合拢 */
+.plus-panel-codex[data-view="detail"] .plus-dp-stage {
+	animation: plus-from-left 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.plus-panel-codex[data-view="detail"] .plus-dp-sheet-wrap {
+	animation: plus-from-right 0.34s 0.04s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@keyframes plus-from-right {
+	from {
+		opacity: 0;
+		transform: translateX(22px);
+	}
+}
+
+/* ============ 5. 出牌提示键：比「确定」窄一号，玉色，不抢主按钮 ============ */
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control.lbtn-confirm > .plus-hint-key {
+	min-width: 0;
+	width: 84px;
+	color: #17392c;
+	background-color: #234a3a;
+}
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls > .control.lbtn-confirm > .plus-hint-key::before {
+	background-image: linear-gradient(180deg, rgba(248, 255, 246, 0.6) 0, rgba(248, 255, 246, 0) 42%), linear-gradient(180deg, #c3dcc0 0%, #9cc3a2 50%, #86b090 51%, #a7ccac 100%) !important;
+}
+
+/* ============ 6. 阵亡以后：手牌那一排换成三个键 ============ */
+.plus-out-bar {
+	position: absolute;
+	left: 50%;
+	bottom: 168px;
+	z-index: 6;
+	display: flex;
+	gap: 18px;
+	transform: translateX(-50%);
+	transition: none;
+	animation: plus-rise 0.4s 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+.plus-out-speed.on {
+	color: #fff4d8;
+	background-image: linear-gradient(180deg, #c0452f, #8a1f14);
+}
+
+/* ============ 7. 牌桌不许被滚动 ============ */
+/* 本体的牌桌是 overflow: hidden，脚本聚焦或滚到某个节点时整桌会被推歪，再也回不来 */
+body.dui-plus #window {
+	overflow: clip !important;
+}
+
+/* ============ 8. 图鉴详情里的「立即出战」 ============ */
+.plus-plaque.gold {
+	border-color: #ffe7ae !important;
+	background: linear-gradient(180deg, #f3d38a 0%, #cf9a42 50%, #b57e2a 100%) !important;
+	color: #432307 !important;
+	text-shadow: 0 1px 0 rgba(255, 246, 214, 0.6);
+}
+.plus-plaque.gold:hover:not(.disabled) {
+	background: linear-gradient(180deg, #ffe6a8 0%, #e2b05a 50%, #c78f38 100%) !important;
+	color: #381b03 !important;
+}
+
+/* ============ 9. 收起结算大屏看牌桌时，返回键放在中间，不压自己的武将 ============ */
+.plus-result-reopen {
+	left: 50% !important;
+	right: auto !important;
+	bottom: 40px !important;
+	translate: -50% 0;
+}

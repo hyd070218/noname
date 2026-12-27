@@ -61,9 +61,12 @@ function rawDescription(skill, playerName) {
  * @param {string} skill
  * @param {string} [playerName]
  */
-export function skillDescriptionHTML(skill, playerName) {
+export const skillDescriptionHTML = (skill, playerName) => highlight(rawDescription(skill, playerName));
+
+/** 给一段技能描述里的关键词上色 */
+export function highlight(html) {
 	const holder = document.createElement("div");
-	holder.innerHTML = rawDescription(skill, playerName);
+	holder.innerHTML = html;
 	const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
 	const targets = [];
 	while (walker.nextNode()) {

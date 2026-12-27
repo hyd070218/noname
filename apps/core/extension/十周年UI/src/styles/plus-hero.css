@@ -1,0 +1,277 @@
+/**
+ * 十周年体验增强 - 牌桌武将资料卡（src/plus/heroCard.js、seatHover.js）
+ * 悬停看一眼与打开细看共用一张；尺寸按 1280×720 设计稿写，由 fit.js 整屏放大。
+ */
+/* 本体给所有 div 都设了绝对定位 */
+:where(.plus-hero-card, .plus-out-bar) div {
+	position: static;
+	transition: none;
+}
+.plus-hero-card {
+	position: fixed;
+	z-index: 60;
+	display: flex;
+	box-sizing: border-box;
+	width: 316px;
+	overflow: hidden;
+	border: 1px solid rgba(214, 174, 102, 0.62);
+	border-radius: 7px;
+	background: linear-gradient(180deg, rgba(74, 48, 28, 0.985) 0, rgba(44, 28, 17, 0.985) 46px, rgba(25, 15, 9, 0.98) 100%);
+	box-shadow:
+		0 12px 30px rgba(0, 0, 0, 0.55),
+		inset 0 1px 0 rgba(255, 236, 190, 0.18);
+	color: #f0e4cb;
+	font-family: var(--plus-main);
+	font-size: 13.5px;
+	line-height: 1.5;
+	text-align: left;
+	pointer-events: none;
+	animation: plus-hc-in 0.14s ease-out;
+}
+@keyframes plus-hc-in {
+	from {
+		opacity: 0;
+		transform: translateY(5px) scale(0.985);
+	}
+}
+.plus-hc-main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+.plus-hc-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	height: 42px;
+	padding: 0 12px 0 9px;
+	border-bottom: 1px solid rgba(214, 174, 102, 0.34);
+}
+.plus-hc-name {
+	overflow: hidden;
+	font-family: var(--plus-title, var(--plus-serif));
+	font-size: 19px;
+	font-weight: 400;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #ffe9bd;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.plus-hc-seat {
+	flex: 1;
+	font-size: 12px;
+	white-space: nowrap;
+	color: #b79d78;
+}
+.plus-hc-head .plus-gem {
+	--gs: 11px;
+}
+.plus-hc-body {
+	padding: 9px 12px 11px;
+	overflow: hidden;
+}
+.plus-hc-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-bottom: 9px;
+}
+.plus-hc-chip {
+	padding: 0 7px;
+	border-radius: 9px;
+	background: rgba(255, 232, 186, 0.1);
+	font-size: 12px;
+	line-height: 18px;
+	white-space: nowrap;
+	color: #e2cfa9;
+}
+.plus-hc-chip.good {
+	background: rgba(96, 170, 74, 0.28);
+	color: #cdf3a8;
+}
+.plus-hc-chip.bad {
+	background: rgba(196, 66, 40, 0.34);
+	color: #ffc9ab;
+}
+.plus-hc-skill + .plus-hc-skill {
+	margin-top: 8px;
+}
+.plus-hc-skill-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.plus-hc-skill-head > b {
+	font-size: 15px;
+	font-weight: 400;
+	letter-spacing: 1px;
+	color: #ffd98a;
+}
+.plus-hc-text {
+	color: #efe3ca;
+}
+.plus-hc-text .poptip {
+	color: inherit;
+	text-decoration: none;
+}
+.plus-hc-skill.dim > .plus-hc-text,
+.plus-hc-skill.dim .plus-hc-skill-head > b {
+	opacity: 0.5;
+}
+.plus-hc-state {
+	padding: 0 6px;
+	border-radius: 2px;
+	background: rgba(255, 255, 255, 0.12);
+	font-size: 11px;
+	font-style: normal;
+	line-height: 16px;
+	color: #d8c8a8;
+}
+.plus-hc-skill.derived {
+	padding-left: 10px;
+	border-left: 2px solid rgba(214, 174, 102, 0.4);
+}
+.plus-hc-none {
+	color: #b79d78;
+}
+.plus-hc-area {
+	display: flex;
+	gap: 8px;
+	margin-top: 9px;
+	padding-top: 8px;
+	border-top: 1px dashed rgba(214, 174, 102, 0.28);
+}
+.plus-hc-area-name {
+	flex: none;
+	font-size: 12px;
+	line-height: 20px;
+	color: #c9ab7a;
+}
+.plus-hc-area-body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 6px;
+}
+.plus-hc-card {
+	flex: none;
+	align-self: flex-start;
+	padding: 0 6px;
+	border-radius: 3px;
+	background: #efe2c4;
+	font-size: 12.5px;
+	line-height: 20px;
+	white-space: nowrap;
+	color: #33200f;
+}
+.plus-hc-card > i {
+	font-style: normal;
+}
+.plus-hc-card.red > i {
+	color: #c1220f;
+}
+.plus-hc-equips {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 9px;
+	padding-top: 9px;
+	border-top: 1px dashed rgba(214, 174, 102, 0.28);
+}
+.plus-hc-equip {
+	display: flex;
+	gap: 8px;
+	font-size: 12.5px;
+}
+
+/* 打开细看：左边一条立绘，右边可以滚动 */
+.plus-hero-layer {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	background: rgba(8, 5, 3, 0.3);
+	animation: plus-hc-fade 0.16s ease-out;
+}
+.plus-hero-layer.closing {
+	opacity: 0;
+	transition: opacity 0.15s;
+	pointer-events: none;
+}
+@keyframes plus-hc-fade {
+	from {
+		opacity: 0;
+	}
+}
+.plus-hero-card.pinned {
+	width: 508px;
+	min-height: 236px;
+	pointer-events: auto;
+}
+.plus-hc-side {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 8px;
+	width: 132px;
+	padding: 10px 0 10px 10px;
+}
+.plus-hc-face {
+	height: 172px;
+	border-radius: 5px;
+	background: center top / cover no-repeat;
+	box-shadow:
+		0 0 0 1px rgba(232, 194, 120, 0.7),
+		0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.plus-hc-title {
+	font-size: 12px;
+	line-height: 1.35;
+	text-align: center;
+	color: #c9ab7a;
+}
+.plus-hero-card.pinned .plus-hc-body {
+	overflow-y: auto;
+	scrollbar-width: thin;
+	scrollbar-color: rgba(214, 174, 102, 0.5) transparent;
+}
+.plus-hero-card.pinned .plus-hc-skill-head .plus-voices {
+	margin-left: 0;
+}
+.plus-hc-auto,
+.plus-hc-use {
+	height: 20px;
+	margin-left: auto;
+	padding: 0 9px;
+	border: 1px solid rgba(214, 174, 102, 0.45);
+	border-radius: 10px;
+	background: rgba(0, 0, 0, 0.3);
+	font: inherit;
+	font-size: 11.5px;
+	line-height: 1;
+	color: #a8967a;
+	cursor: pointer;
+}
+.plus-hc-auto::before {
+	content: "";
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-right: 5px;
+	border-radius: 50%;
+	background: #6a5a45;
+}
+.plus-hc-auto.on {
+	color: #dff2c2;
+	border-color: rgba(142, 200, 104, 0.6);
+}
+.plus-hc-auto.on::before {
+	background: #8fdc5a;
+	box-shadow: 0 0 6px #8fdc5a;
+}
+.plus-hc-use {
+	border-color: #f0cf8a;
+	background: linear-gradient(180deg, #d19a3f, #8c5713);
+	color: #fff6de;
+}

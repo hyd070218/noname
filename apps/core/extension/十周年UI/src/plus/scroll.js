@@ -60,7 +60,7 @@ export function markPlaying(node, audio) {
  * @param {number} index - 0 表示不标序号
  * @param {() => HTMLElement} [getItem] - 所在技能条，用于显示台词文字
  */
-function voiceButton(line, index, getItem) {
+export function voiceButton(line, index, getItem) {
 	return h("button.plus-voice", {
 		title: line.text || (index ? `台词${index}` : "台词"),
 		dataset: index ? { n: index } : undefined,

@@ -12,6 +12,7 @@ import { PLUS_KEYS } from "../keys.js";
 import { playSound } from "../audio.js";
 import { rectOf } from "./stage.js";
 import { replacePopup, settleCast, setupBroadcast } from "./broadcast.js";
+import { hitSeat, kindOfDamage, setupPulse } from "./pulse.js";
 import { slash, chainLock, runeRing, armorBreak, goldRing, flames } from "./effects.js";
 
 /** 上游十周年UI 挂在 lib.animate.skill 上的金色八卦骨骼动画（移掉后自动回落到单行技能播报） */
@@ -92,8 +93,8 @@ function onDamage(player, source) {
 	const rect = rectOf(player);
 	if (!rect) return;
 	const evt = _status.event?.name === "damage" ? _status.event : null;
-	const natures = String(evt?.nature || "").split(lib.natureSeparator || "|");
-	const kind = natures.includes("fire") ? "fire" : natures.includes("thunder") ? "thunder" : natures.includes("ice") ? "ice" : "normal";
+	const kind = kindOfDamage(evt);
+	hitSeat(player, kind, evt?.num || 1);
 	if (isPlayer(source) || kind !== "normal") {
 		slash(rect, kind, L);
 		playSound(kind === "fire" ? "fire" : kind === "thunder" ? "thunder" : "slash");
@@ -109,20 +110,16 @@ function onDamage(player, source) {
 	}
 }
 
-/** 浮字：十周年UI 已对 ≥2 点伤害与回复播放数字动画，这里只补它不显示的部分，避免重复 */
+/** 浮字：十周年UI 已对 ≥2 点伤害播放数字动画，这里只补它不显示的部分（掉 1 点、流失、回复），避免重复 */
 function onDamagePop(player, num, nature) {
 	if (typeof num === "string") return replacePopup(player, nature, isFxSuppressed());
 	if (typeof num !== "number" || !num || !level() || isFxSuppressed()) return;
 	const decadeNumbers = lib.config.extension_十周年UI_newDecadeStyle && lib.config.extension_十周年UI_newDecadeStyle !== "off";
 	if (num < 0 && nature === "water") floatText(player, `失去 ${-num}`, "lose");
 	else if (num < 0 && (num === -1 || !decadeNumbers)) floatText(player, String(num), "damage");
-	else if (num > 0 && nature === "wood" && (!decadeNumbers || num > 9)) {
+	else if (num > 0 && nature === "wood") {
 		floatText(player, `+${num}`, "heal");
 		playSound("heal");
-	}
-	if (num > 0 && nature === "wood" && level() >= 2) {
-		const rect = rectOf(player);
-		if (rect) goldRing(rect.x, rect.y, rect.w * 0.6);
 	}
 }
 
@@ -153,7 +150,7 @@ export function showKillStreak(source, count) {
 				document.documentElement.appendChild(node);
 				node.addEventListener("animationend", e => e.target === node && node.remove());
 				setTimeout(() => node.remove(), 3000);
-				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260);
+				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260 * (game.documentZoom || 1));
 			}),
 		delay
 	);
@@ -257,6 +254,7 @@ export function setupFx() {
 	wrap(proto, "useCard", function (event) {
 		onUseCard(this, event);
 	});
+	setupPulse();
 	onControlsSync(clearTitles);
 	watchThrownCards();
 }

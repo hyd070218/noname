@@ -1,14 +1,30 @@
 /**
- * @fileoverview 战绩与战功：各模式胜率、MVP、连杀、官阶进度、段位、战功徽章、最近战报
+ * @fileoverview 战绩与战功：各模式胜率、MVP、连杀、官阶进度、段位、战功徽章、常用武将、最近战报
  */
 import { lib } from "noname";
-import { h, fmt, plain, toast, confirmBox } from "../dom.js";
+import { h, fmt, plain, toast, confirmBox, fadeCharacterImage } from "../dom.js";
 import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS, resetProfile } from "../store.js";
 import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
 
 const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局" };
 const rate = (wins, games) => (games ? `${Math.round((wins / games) * 100)}%` : "—");
+
+const heroName = id => plain(lib.translate[id] || id || "");
+const heroImage = (tag, id) => (lib.character[id] ? fadeCharacterImage(h(tag), id) : h(tag));
+
+/** 近期用得最多的几名武将：场次多的在前，一样多时胜率高的在前 */
+function usualHeroes(history, count = 4) {
+	const map = new Map();
+	for (const { c, win } of history) {
+		if (!lib.character[c]) continue;
+		const one = map.get(c) || { id: c, games: 0, wins: 0 };
+		one.games++;
+		if (win === true) one.wins++;
+		map.set(c, one);
+	}
+	return [...map.values()].sort((a, b) => b.games - a.games || b.wins - a.wins).slice(0, count);
+}
 
 export function openRecords(ctx) {
 	const wipe = h("button.plus-rec-wipe", {
@@ -62,9 +78,27 @@ export function openRecords(ctx) {
 		})
 	);
 
-	const history = h("div.plus-rec-history", null, profile.history.length ? profile.history.slice(0, 12).map(item => h(`div.plus-history-row.${item.win === true ? "win" : item.win === false ? "lose" : "tie"}`, null, [h("span.res", { text: item.win === true ? "胜" : item.win === false ? "负" : "平" }), h("span", { text: MODE_NAMES[item.mode] || item.mode }), h("span", { text: plain(lib.translate[item.c] || item.c || "") }), h("span", { text: `击杀 ${item.k || 0}` }), item.mvp ? h("span.mvp", { text: "MVP" }) : h("span"), h("small", { text: new Date(item.t).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) })])) : [h("div.plus-empty", { text: "还没有战报，去大厅开一局吧" })]);
+	const outcome = win => (win === true ? ["win", "胜"] : win === false ? ["lose", "负"] : ["tie", "平"]);
+	const historyRow = item => {
+		const [kind, word] = outcome(item.win);
+		const time = new Date(item.t).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+		return h(`div.plus-history-row.${kind}`, null, [h("span.res", { text: word }), heroImage("div.face", item.c), h("span.who", { text: heroName(item.c) }), h("span", { text: MODE_NAMES[item.mode] || item.mode }), h("span", { text: `击杀 ${item.k || 0}` }), h(item.mvp ? "span.mvp" : "span", { text: item.mvp ? "MVP" : "" }), h("small", { text: time })]);
+	};
+	const history = h("div.plus-rec-history", null, profile.history.length ? profile.history.slice(0, 12).map(historyRow) : [h("div.plus-empty", { text: "还没有战报，去大厅开一局吧" })]);
+
+	const heroes = usualHeroes(profile.history);
+	const usual = heroes.length
+		? [
+				h("h3.plus-sub", { text: `常用武将（近 ${profile.history.length} 局）` }),
+				h(
+					"div.plus-rec-heroes",
+					null,
+					heroes.map(one => h("div.plus-rec-hero", null, [heroImage("div.art", one.id), h("b", { text: heroName(one.id) }), h("small", { text: `${one.games} 局 · 胜率 ${rate(one.wins, one.games)}` })]))
+				),
+			]
+		: [];
 
 	const unlockedCount = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
-	panel.body.append(h("div.plus-rec-col", null, [overview, h("h3.plus-sub", { text: "各模式战绩" }), modes, h("h3.plus-sub", { text: "最近战报" }), history]), h("div.plus-rec-col", null, [h("h3.plus-sub", { text: `战功徽章 ${unlockedCount}/${ACHIEVEMENTS.length}` }), badges]));
+	panel.body.append(h("div.plus-rec-col", null, [overview, h("h3.plus-sub", { text: "各模式战绩" }), modes, h("h3.plus-sub", { text: "最近战报" }), history]), h("div.plus-rec-col", null, [h("h3.plus-sub", { text: `战功徽章 ${unlockedCount}/${ACHIEVEMENTS.length}` }), badges, ...usual]));
 	return panel;
 }

@@ -31,7 +31,8 @@
 	z-index: 31;
 	pointer-events: none;
 	font-family: var(--plus-serif);
-	font-size: 40px;
+	/* 挂在 html 下，不跟着 body 放大：自己按同一比例放大 */
+	font-size: calc(40px * var(--plus-zoom, 1));
 	font-weight: bold;
 	line-height: 1;
 	white-space: nowrap;
@@ -39,26 +40,29 @@
 	animation: plus-float 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 	will-change: transform, opacity;
 }
+/* 数字压在刀光和绿光上也要一眼看清：浅色字，外面一圈粗描边 */
+.plus-float.damage,
+.plus-float.heal {
+	font-size: calc(62px * var(--plus-zoom, 1));
+	letter-spacing: calc(-3px * var(--plus-zoom, 1));
+	paint-order: stroke fill;
+	-webkit-text-stroke: calc(9px * var(--plus-zoom, 1)) var(--edge);
+	text-shadow: 0 calc(3px * var(--plus-zoom, 1)) calc(5px * var(--plus-zoom, 1)) rgba(0, 0, 0, 0.6);
+}
 .plus-float.damage {
-	color: #ff3b2a;
-	text-shadow:
-		0 0 2px #fff,
-		0 2px 0 #5a0a04,
-		0 0 12px rgba(255, 40, 20, 0.85);
+	--edge: #a3150a;
+	color: #fff3d2;
 }
 .plus-float.lose {
-	font-size: 28px;
+	font-size: calc(28px * var(--plus-zoom, 1));
 	color: #d98aff;
 	text-shadow:
 		0 2px 0 #2a0a3a,
 		0 0 10px rgba(170, 80, 255, 0.85);
 }
 .plus-float.heal {
-	color: #5dff7a;
-	text-shadow:
-		0 0 2px #fff,
-		0 2px 0 #0a3a12,
-		0 0 12px rgba(60, 255, 110, 0.85);
+	--edge: #0f6a22;
+	color: #f2ffe0;
 	animation-name: plus-float-up;
 }
 @keyframes plus-float {
@@ -104,6 +108,7 @@
 /* ============ 连杀大字 ============ */
 .plus-streak {
 	position: fixed;
+	zoom: var(--plus-zoom, 1);
 	left: 50%;
 	top: 40%;
 	z-index: 33;

@@ -16,6 +16,7 @@ import { registerRoster, getRoster } from "./roster.js";
 import { getProfile } from "./store.js";
 import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby, setupMenuChrome } from "./lobby/host.js";
 import { hideCover } from "./lobby/curtain.js";
+import { applyFit, installFit } from "./fit.js";
 import { mountLobby } from "./lobby/lobby.js";
 import { setupHud } from "./hud.js";
 import { setupChoose } from "./choose.js";
@@ -35,6 +36,9 @@ import { setupDialogs } from "./dialogs.js";
 import { setupArrange } from "./arrange.js";
 import { setupInfoBar } from "./infoBar.js";
 import { setupGuide } from "./guide.js";
+import { setupHint } from "./hint.js";
+import { setupTrim } from "./trim.js";
+import { setupLuckyCard } from "./luckyCard.js";
 import { setupShortcuts } from "./shortcuts.js";
 import { setupFeedback } from "./feedback.js";
 import { setupEquips } from "./equips.js";
@@ -43,9 +47,11 @@ import { setupCardFace } from "./cardFace.js";
 import { setupTable } from "./table.js";
 import { setupPerf } from "./perf.js";
 import { playSound } from "./audio.js";
+import { setupClicks, setupTableClicks } from "./clicks.js";
+import { setupTableSounds } from "./fx/tableSounds.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-motion", "plus-hero", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {
@@ -68,6 +74,7 @@ const start = () => {
 		return;
 	}
 	started = true;
+	step("等比适配", applyFit);
 	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
 	step("去除新杀字样", setupNames);
@@ -89,11 +96,16 @@ const start = () => {
 	step("观星分牌手感", setupArrange);
 	step("弹窗说明栏", setupInfoBar);
 	step("操作引导", setupGuide);
+	step("出牌提示", setupHint);
+	step("精简老入口", setupTrim);
+	step("手气卡", setupLuckyCard);
 	step("快捷键与右键取消", setupShortcuts);
 	step("点选反馈", setupFeedback);
 	step("鎏金指向线", setupAimLine);
 	step("阵亡端正与出牌弹字", setupTable);
 	step("局内 HUD", setupHud);
+	step("点按发声", setupTableClicks);
+	step("牌桌动作音", setupTableSounds);
 	step("龙纹选将", setupChoose);
 	step("自由选将", setupPicker);
 	step("结算大屏", setupResults);
@@ -119,6 +131,8 @@ for (const item of queue.splice(0)) {
 
 Object.assign(config, plusConfigs);
 step("样式加载", loadStyles);
+step("等比适配", installFit);
+step("按钮手感", setupClicks);
 step("大厅启动页注册", registerLobbySplash);
 if (Array.isArray(lib.arenaReady)) lib.arenaReady.push(start);
 else if (ui.arena) setTimeout(start, 0);

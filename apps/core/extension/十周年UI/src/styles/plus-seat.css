@@ -1,0 +1,465 @@
+/**
+ * 十周年体验增强 - 座位（src/plus/seat.js）
+ * 对照官方电脑端实机：武将牌 143×198（1280×720 画布），立绘不加金框，势力条挂在左上，
+ * 右下是斜切的深棕血量栏配“9”字勾玉，左下是手牌数牌，牌下写“三号位”；正在想的人整张牌发黄绿光。
+ * 动画只用 opacity / transform，不用 filter: blur。
+ */
+
+:root {
+	--plus-hp-green: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 32%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23b6ff8a%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%2349c43f%22/%3E%3Cstop offset=%221%22 stop-color=%22%2314701f%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M14 2C21 2 26 7.2 26 14.4C26 22.6 20.4 28.6 9.6 30.2C8.7 30.3 8.4 29.4 9.2 29C13.6 26.8 16 24.4 16.4 21.8C8.6 23 3 18.6 3 12C3 6.2 7.8 2 14 2Z%22 fill=%22url(%23g)%22 stroke=%22%230b2a0c%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2214.2%22 cy=%2212%22 r=%223.4%22 fill=%22%230d3a10%22/%3E%3Cpath d=%22M7 11C7.4 7.8 9.8 5.4 13.4 5%22 fill=%22none%22 stroke=%22%23eaffd8%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+	--plus-hp-yellow: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 32%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffe98a%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23f0a021%22/%3E%3Cstop offset=%221%22 stop-color=%22%239a4f06%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M14 2C21 2 26 7.2 26 14.4C26 22.6 20.4 28.6 9.6 30.2C8.7 30.3 8.4 29.4 9.2 29C13.6 26.8 16 24.4 16.4 21.8C8.6 23 3 18.6 3 12C3 6.2 7.8 2 14 2Z%22 fill=%22url(%23g)%22 stroke=%22%23331a04%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2214.2%22 cy=%2212%22 r=%223.4%22 fill=%22%235a2f05%22/%3E%3Cpath d=%22M7 11C7.4 7.8 9.8 5.4 13.4 5%22 fill=%22none%22 stroke=%22%23fff8d8%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+	--plus-hp-red: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 32%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ff9a7a%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23e02a1c%22/%3E%3Cstop offset=%221%22 stop-color=%22%237a0a08%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M14 2C21 2 26 7.2 26 14.4C26 22.6 20.4 28.6 9.6 30.2C8.7 30.3 8.4 29.4 9.2 29C13.6 26.8 16 24.4 16.4 21.8C8.6 23 3 18.6 3 12C3 6.2 7.8 2 14 2Z%22 fill=%22url(%23g)%22 stroke=%22%232c0504%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2214.2%22 cy=%2212%22 r=%223.4%22 fill=%22%234c0705%22/%3E%3Cpath d=%22M7 11C7.4 7.8 9.8 5.4 13.4 5%22 fill=%22none%22 stroke=%22%23ffe0d4%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
+	--plus-hp-lost: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 28 32%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234a3a2c%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%232a1e14%22/%3E%3Cstop offset=%221%22 stop-color=%22%231a110a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M14 2C21 2 26 7.2 26 14.4C26 22.6 20.4 28.6 9.6 30.2C8.7 30.3 8.4 29.4 9.2 29C13.6 26.8 16 24.4 16.4 21.8C8.6 23 3 18.6 3 12C3 6.2 7.8 2 14 2Z%22 fill=%22url(%23g)%22 stroke=%22%230e0804%22 stroke-width=%222.4%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2214.2%22 cy=%2212%22 r=%223.4%22 fill=%22%230e0804%22/%3E%3C/svg%3E");
+	--plus-eq-1: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23f2dcae%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M13.6 2.4L6 10M3.4 8.6L7.4 12.6M4.8 11.2L2.4 13.6%22/%3E%3Cpath fill=%22%23f2dcae%22 stroke=%22none%22 d=%22M14.4 1.6L14 5L7.4 11.4L4.6 8.6L11 2Z%22/%3E%3C/svg%3E");
+	--plus-eq-2: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23f2dcae%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath fill=%22%23f2dcae%22 stroke=%22none%22 d=%22M8 1.4L13.8 3.2V8C13.8 11.4 11.4 13.6 8 14.8C4.6 13.6 2.2 11.4 2.2 8V3.2Z%22/%3E%3Cpath stroke=%22%236b4627%22 d=%22M8 4V12M4.8 7H11.2%22/%3E%3C/svg%3E");
+	--plus-eq-3: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23f2dcae%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath fill=%22%23f2dcae%22 stroke=%22none%22 d=%22M2.5 14C2.6 9.6 4 6.2 7 3.8L7 1.6L9 3L13.6 7.4C14 8.4 13.2 9.6 12 9.4L9.4 8.4C8.9 9.8 9.6 11.6 10 14Z%22/%3E%3Cpath stroke-width=%221.8%22 d=%22M13 11.4V15M11.2 13.2H14.8%22/%3E%3C/svg%3E");
+	--plus-eq-4: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23f2dcae%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath fill=%22%23f2dcae%22 stroke=%22none%22 d=%22M2.5 14C2.6 9.6 4 6.2 7 3.8L7 1.6L9 3L13.6 7.4C14 8.4 13.2 9.6 12 9.4L9.4 8.4C8.9 9.8 9.6 11.6 10 14Z%22/%3E%3Cpath stroke-width=%221.8%22 d=%22M11.2 13.2H14.8%22/%3E%3C/svg%3E");
+	--plus-eq-5: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23f2dcae%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath fill=%22%23f2dcae%22 stroke=%22none%22 d=%22M2 6.6C2 4 3.6 2.6 5.6 2.6H10.4C12.4 2.6 14 4 14 6.6V7.6H2ZM2 9H6.6V10.6H9.4V9H14V13.6H2Z%22/%3E%3C/svg%3E");
+}
+
+/* ===================== 1. 大小与排布 ===================== */
+
+/* 用独立的 scale 属性，和十周年UI 自己的 transform 动画互不干扰；基点取各座位贴边的一侧 */
+body.dui-plus-hud #arena.plus-seat-scaled > .player {
+	scale: var(--plus-seat-scale, 1);
+	transform-origin: 50% 0;
+}
+
+/* 自己：贴右下角（左手布局贴左下角），下方留出“一号位” */
+body.dui-plus-hud #arena.plus-seat-scaled > .player[data-position="0"] {
+	bottom: max(1%, 16px) !important;
+	transform-origin: 0 100%;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-right-layout="on"] > .player[data-position="0"] {
+	right: 10px;
+	transform-origin: 100% 100%;
+}
+
+/* 八人局：顶排五人铺满全宽，第二排左右各一人在两角正下方 */
+body.dui-plus-hud #arena.plus-seat-scaled:is([data-number="8"], [data-number="7"]) > .player[data-position="1"] {
+	left: auto;
+	right: 10px;
+	top: calc(2px + 180px * var(--plus-seat-scale, 1) + var(--plus-seat-gap, 27px));
+	transform-origin: 100% 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled:is([data-number="8"], [data-number="7"]) > .player[data-position="2"] {
+	left: auto;
+	right: 10px;
+	top: 2px;
+	transform-origin: 100% 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="8"] > .player[data-position="3"] {
+	left: auto;
+	right: calc(30% - 65px);
+	top: 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="8"] > .player[data-position="4"] {
+	left: calc(50% - 65px);
+	top: 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="8"] > .player[data-position="5"] {
+	left: calc(30% - 65px);
+	top: 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="7"] > .player[data-position="3"] {
+	left: auto;
+	right: calc(37% - 65px);
+	top: 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="7"] > .player[data-position="4"] {
+	left: calc(37% - 65px);
+	top: 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="8"] > .player[data-position="6"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="7"] > .player[data-position="5"] {
+	left: 10px;
+	top: 2px;
+	transform-origin: 0 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="8"] > .player[data-position="7"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="7"] > .player[data-position="6"] {
+	left: 10px;
+	top: calc(2px + 180px * var(--plus-seat-scale, 1) + var(--plus-seat-gap, 27px));
+	transform-origin: 0 0;
+}
+
+/* 五、六人局的左右两人仍在两侧半高处 */
+body.dui-plus-hud #arena.plus-seat-scaled:is([data-number="5"], [data-number="6"]) > .player[data-position="1"] {
+	right: 10px;
+	transform-origin: 100% 0;
+}
+
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="6"] > .player[data-position="5"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-number="5"] > .player[data-position="4"] {
+	left: 10px;
+	transform-origin: 0 0;
+}
+
+/* ===================== 2. 立绘：不加金框，只留一道暗边和落影 ===================== */
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) {
+	border-radius: 6px;
+	box-shadow:
+		0 0 0 1px rgba(24, 13, 6, 0.72),
+		0 5px 12px rgba(18, 9, 3, 0.5);
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > :is(.primary-avatar, .dynamic-wrap) {
+	border-radius: 6px;
+}
+
+/* 上沿一道高光、下沿一层压暗，字和血量栏落在上面更清楚 */
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .plus-seat-fx {
+	border-radius: 6px;
+	background: linear-gradient(180deg, rgba(255, 244, 220, 0.1) 0, transparent 9px, transparent 72%, rgba(20, 10, 4, 0.42) 100%);
+	box-shadow: inset 0 0 0 1px rgba(255, 240, 210, 0.14);
+}
+
+/* ===================== 3. 势力条：环分金、银、素三档，名字加大 ===================== */
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .camp-wrap {
+	left: -20px;
+	top: -14px;
+	width: 41px;
+	height: 142px;
+	filter: drop-shadow(0 2px 3px rgba(18, 9, 3, 0.55));
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player[data-plus-rarity="epic"] > .camp-wrap > .camp-border {
+	background-image: url("../../image/styles/decade/border_camp4.png");
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player[data-plus-rarity="rare"] > .camp-wrap > .camp-border {
+	background-image: url("../../image/styles/decade/border_camp3.png");
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player[data-plus-rarity="common"] > .camp-wrap > .camp-border {
+	background-image: url("../../image/styles/decade/border_camp2.png");
+}
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name {
+	font-size: 17.5px !important;
+	line-height: 19px !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="4"] {
+	font-size: 17px !important;
+	letter-spacing: 1px !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="5"] {
+	font-size: 15px !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name:is([data-plus-len="6"], [data-plus-len="7"]) {
+	font-size: 12.5px !important;
+}
+
+/* ===================== 4. 血量栏 ===================== */
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap {
+	left: auto;
+	right: 0;
+	top: auto;
+	bottom: 0;
+	width: 20px;
+	height: auto;
+	border: 0;
+	border-image: none;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	clip-path: polygon(0 13px, 100% 0, 100% 100%, 0 100%);
+	border-radius: 0 0 6px 0;
+	background: linear-gradient(90deg, rgba(206, 164, 104, 0.6) 0, rgba(206, 164, 104, 0) 1.5px), linear-gradient(180deg, #5a3c22 0%, #3a2413 30%, #2a190c 100%);
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp {
+	position: relative;
+	inset: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	height: auto;
+	padding: 15px 0 4px;
+	box-sizing: border-box;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 13px;
+	line-height: 13px;
+	color: #a8ee72;
+	text-align: center;
+	text-shadow: 0 1px 1px #140a04;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp > div {
+	position: static;
+	flex: none;
+	width: 14px;
+	height: 16px;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--plus-hp-green) center / contain no-repeat !important;
+	box-shadow: none;
+	filter: none;
+	opacity: 1;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp[data-condition="mid"] {
+	color: #ffc857;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp[data-condition="low"] {
+	color: #ff6a52;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp[data-condition="mid"] > div {
+	background-image: var(--plus-hp-yellow) !important;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp[data-condition="low"] > div {
+	background-image: var(--plus-hp-red) !important;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hp > div.lost.lost {
+	background-image: var(--plus-hp-lost) !important;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap > .hujia {
+	position: absolute;
+	inset: auto auto 2px -17px;
+}
+
+/* ===================== 5. 手牌数、座次牌 ===================== */
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .card-count {
+	left: -8px;
+	bottom: 4px;
+	width: 20px;
+	height: 23px;
+	border-radius: 2px;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 17px;
+	line-height: 23px;
+	color: #fff9ea;
+	text-shadow:
+		0 0 2px rgba(60, 20, 4, 0.95),
+		0 1px 2px rgba(60, 20, 4, 0.95);
+	background: linear-gradient(160deg, #f0a868 0%, #d9722f 55%, #b8521a 100%);
+	box-shadow:
+		inset 0 0 0 1px rgba(255, 228, 186, 0.55),
+		2px 0 0 -0.5px #8f3f16,
+		3px 0 0 -0.5px #e9b27c,
+		1px 2px 4px rgba(18, 9, 3, 0.6);
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .card-count:empty {
+	opacity: 0;
+}
+
+/* 手牌多过体力：弃牌阶段要弃牌，染成朱红 */
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin).plus-over-limit > .card-count {
+	background: linear-gradient(160deg, #f08a6e 0%, #d5432c 55%, #a72916 100%);
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .card-count::before {
+	display: none;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .seat {
+	bottom: -18px;
+	font-family: var(--plus-serif, serif);
+	font-size: 13px;
+	font-weight: normal;
+	line-height: 17px;
+	letter-spacing: 1px;
+	color: #f0e2c4;
+	-webkit-text-stroke: 0;
+	background: none;
+	text-shadow:
+		0 0 2px #1c0e05,
+		0 1px 2px #1c0e05,
+		0 0 5px rgba(28, 14, 5, 0.8);
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .seat:not(:empty)::after {
+	content: "号位";
+	position: static;
+	display: inline;
+}
+
+/* 延时锦囊：官方在右下角，一排小菱形往左叠 */
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin):not([data-position="0"]) > .judges {
+	left: auto;
+	right: 0;
+	bottom: -4px;
+	flex-direction: row-reverse;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player[data-position="0"]:not(.minskin) > .judges {
+	left: 26px;
+	top: -20px;
+}
+
+/* ===================== 6. 正在行动、正在想 ===================== */
+
+/* 官方是整张牌一圈黄绿光。换掉十周年UI 的橙色序列帧（逐帧换背景位置，每秒重绘上百次） */
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:is(.glow_phase, .plus-thinking):not(.selectable)::before {
+	inset: -2px;
+	width: auto;
+	height: auto;
+	border-radius: 8px;
+	background: none;
+	box-shadow:
+		0 0 0 3px #a6ee23,
+		0 0 10px 4px rgba(150, 240, 40, 0.85),
+		0 0 22px 7px rgba(120, 220, 20, 0.45);
+	opacity: 1;
+	animation: plus-seat-glow 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes plus-seat-glow {
+	from {
+		opacity: 0.55;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* 计时细条与“恃才思考中”叠成一行 */
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > :is(.timeai, .timePhase) {
+	left: 8px !important;
+	bottom: -14px !important;
+	z-index: 88 !important;
+	width: 114px !important;
+	height: 5px !important;
+	border-radius: 3px;
+	background: rgba(38, 21, 9, 0.82);
+	box-shadow: 0 0 0 1px rgba(20, 10, 4, 0.7);
+	overflow: hidden;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > :is(.timeai, .timePhase) > div {
+	height: 5px !important;
+	margin: 0 !important;
+	background: linear-gradient(180deg, #ffd777, #e08a1e) !important;
+}
+
+body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > :is(.timeai, .timePhase) > img {
+	display: none !important;
+}
+
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:not(.dui-mobile) > .player > .plus-seat-state {
+	top: calc(100% + 3px);
+	font-size: 13px;
+	line-height: 17px;
+	letter-spacing: 1px;
+	text-indent: 1px;
+}
+
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:not(.dui-mobile) > .player.plus-thinking > .plus-seat-state {
+	display: block;
+}
+
+.player.plus-thinking > .plus-seat-state[data-plus-about]::before {
+	content: attr(data-plus-about) "思考中";
+}
+
+/* 有状态字时让出座次牌的位置 */
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:not(.dui-mobile) > .player:is(.plus-thinking, :has(> :is(.playertip, .playertipQP))) > .seat {
+	display: none !important;
+}
+
+/* 七、八人局角上竖着排三个人，中间只留得下计时条：“出牌 / 目标”牌子收进卡面里，不压上面那位的“思考中” */
+body.dui-plus-theme.dui-plus-hud[data-style="on"] #arena:is([data-number="7"], [data-number="8"]) > .player > .plus-seat-aim::before {
+	top: 2px;
+}
+
+/* ===================== 7. 装备条：米色纸条，棕色小方块写种类，右侧点数花色 ===================== */
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .equips {
+	left: 17px;
+	right: 23px;
+	bottom: 6px;
+	row-gap: 2px;
+}
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card.card.card {
+	height: 15px;
+	border-radius: 1px !important;
+	background:
+		var(--plus-eq-icon, none) 1.5px 50% / 11px 11px no-repeat,
+		linear-gradient(90deg, #6b4627 0, #6b4627 14px, rgba(236, 219, 184, 0.93) 14px, rgba(222, 200, 158, 0.9) 100%) !important;
+	box-shadow:
+		0 0 0 1px rgba(58, 34, 16, 0.75),
+		0 1px 2px rgba(18, 9, 3, 0.5) !important;
+}
+
+#arena > .player > .equips > .card[data-plus-slot="1"] {
+	--plus-eq-icon: var(--plus-eq-1);
+}
+
+#arena > .player > .equips > .card[data-plus-slot="2"] {
+	--plus-eq-icon: var(--plus-eq-2);
+}
+
+#arena > .player > .equips > .card[data-plus-slot="3"] {
+	--plus-eq-icon: var(--plus-eq-3);
+}
+
+#arena > .player > .equips > .card[data-plus-slot="4"] {
+	--plus-eq-icon: var(--plus-eq-4);
+}
+
+#arena > .player > .equips > .card[data-plus-slot="5"] {
+	--plus-eq-icon: var(--plus-eq-5);
+}
+
+/* 废除的装备栏 */
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card.feichu {
+	filter: grayscale(0.9) brightness(0.78);
+}
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card > .name2 {
+	padding: 0 3px 0 17px;
+}
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card > .name2::before {
+	font-size: 11.5px;
+	color: #3a2110;
+}
+
+/* 六七个字的装备名（+1爪黄飞电）收一点字距，不压到点数 */
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card > .name2.plus-long::before {
+	font-size: 10.5px;
+	letter-spacing: -0.6px;
+}
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card > .name2::after {
+	font-size: 11px;
+	color: #241409;
+}
+
+body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card:is([data-suit="heart"], [data-suit="diamond"]) > .name2::after {
+	color: #b3180c;
+}
+
+@media (hover: hover) {
+	body.dui-plus-equips.dui-plus-hud[data-style="on"] #arena.decadeUI > .player > .equips > .card:hover {
+		box-shadow: 0 0 0 1.5px #ffd778 !important;
+	}
+}

@@ -9,7 +9,7 @@
  * 鼠标停在任何人的装备条上，都会浮出那件装备的大图与说明（和手牌预览同一套）。
  * 能不能发动仍由十周年UI 的 equipAlone.js 和本体判断，这里只读结果；样式在 plus-equip.css。
  */
-import { lib, game, ui, _status } from "noname";
+import { lib, game, ui, get, _status } from "noname";
 import { askedSkill } from "./ask.js";
 import { onControlsSync } from "./controls.js";
 import { h } from "./dom.js";
@@ -27,6 +27,17 @@ let installed = false;
 
 /* ---------------- 一条装备写什么 ---------------- */
 
+const HAN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+
+/** 官方写法：武器前面写攻击范围（四方天画戟），坐骑前面写 +1 / -1 */
+function officialName(card, name) {
+	const horse = name.match(/^(.+?)([+\-−])1?$/);
+	if (horse) return `${horse[2] === "+" ? "+1" : "-1"}${horse[1]}`;
+	if (get.subtype(card) !== "equip1") return name;
+	const reach = 1 - (get.info(card)?.distance?.attackFrom ?? 0);
+	return HAN[reach] ? HAN[reach] + name : name;
+}
+
 /** 本体把整条写成“♠︎Q 丈八蛇矛”，拆成牌名和花色点数两截，由样式各放一边 */
 function dressRow(card) {
 	const label = card.node?.name2;
@@ -34,9 +45,13 @@ function dressRow(card) {
 	const text = label.textContent.trim();
 	if (label._plusText === text) return;
 	label._plusText = text;
-	const match = text.match(/^([♠♥♣♦])\uFE0E?\s*(\S*)\s+(.+)$/);
-	label.dataset.plusName = (match ? match[3] : text).replace(/\s+/g, " ");
-	label.dataset.plusNum = match ? `${match[2]}${match[1]}` : "";
+	const match = text.match(/^([♠♥♣♦◈])\uFE0E?\s*(\S*)\s+(.+)$/);
+	label.dataset.plusName = officialName(card, (match ? match[3] : text).replace(/\s+/g, " "));
+	label.dataset.plusNum = match && match[1] !== "◈" ? `${match[2]}${match[1]}` : "";
+	label.classList.toggle("plus-long", label.dataset.plusName.length > 5);
+	// 种类小图标：武器、防具、+1 马、-1 马、宝物；六号位是占两格的坐骑，按 +1 马画
+	const slot = /equip(\d)/.exec(get.subtype(card) || card.name || "")?.[1];
+	if (slot) card.dataset.plusSlot = slot === "6" ? "3" : slot;
 }
 
 const isRow = node => node.nodeType === 1 && node.classList.contains("card") && !node.classList.contains("emptyequip");

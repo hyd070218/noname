@@ -14,6 +14,8 @@ import { backToLobby, playAgain } from "./lobby/host.js";
 import { openSettings } from "./lobby/settings.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
+import { isFast, toggleFast } from "./speed.js";
+import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
 
 let hud = null;
@@ -23,7 +25,6 @@ let autoObserver = null;
 let nativeObserver = null;
 let statusTimer = 0;
 let seatHookInstalled = false;
-let seatScaleInstalled = false;
 
 /** 十周年UI 皮肤自带的圆形「菜单」「?」按钮（直接挂在 body 下的 img），开启 HUD 时隐藏 */
 const NATIVE_BUTTONS = /\/CD\/(new_)?(button3|wenhao)\.png/;
@@ -115,7 +116,9 @@ export function closePauseOverlay({ resume = true } = {}) {
 	updatePauseButton();
 }
 
-function openPauseOverlay() {
+export const hudOn = () => document.body.classList.contains("dui-plus-hud");
+
+export function openPauseOverlay() {
 	if (pauseLayer) {
 		playSound("close");
 		closePauseOverlay({ resume: true });
@@ -210,6 +213,50 @@ function modeTitle() {
 	return lib.translate?.[`${mode}_mode`] || "经典模式";
 }
 
+/* ---------------- 自己阵亡以后 ---------------- */
+
+let outBar = null;
+
+/** 手牌那一排空出来，换成观战时用得上的三个键 */
+function syncOutBar(on) {
+	if (!on) {
+		outBar?.remove();
+		outBar = null;
+		return;
+	}
+	// 本体自己摆的「重新开始」和「再来一局」是一回事
+	if (ui.restart) ui.restart.style.display = "none";
+	if (outBar?.isConnected) return;
+	outBar = h("div.plus-out-bar", null, [
+		h("button.plus-btn.plus-out-speed", {
+			type: "button",
+			text: "倍速观战",
+			onclick: () => {
+				playSound(toggleFast({ keep: false }) ? "on" : "off");
+				updateAutoState();
+			},
+		}),
+		h("button.plus-btn.gold", {
+			type: "button",
+			text: "再来一局",
+			onclick: () => {
+				playSound("enter");
+				playAgain();
+			},
+		}),
+		h("button.plus-btn", {
+			type: "button",
+			text: "返回大厅",
+			onclick: () => {
+				playSound("close");
+				backToLobby();
+			},
+		}),
+	]);
+	outBar.querySelector(".plus-out-speed").classList.toggle("on", isFast());
+	ui.arena.appendChild(outBar);
+}
+
 /** 每 0.9 秒来一次，字没变就不碰，免得白白触发排版 */
 const putText = (el, text) => {
 	if (el && el.textContent !== text) el.textContent = text;
@@ -233,9 +280,13 @@ function updateStatusBar() {
 	// 自己阵亡后只剩观战：技能键、装备槽、托管都用不上了（plus-guide.css 收起它们并写明观战）
 	const out = !!game.me?.classList.contains("dead");
 	ui.arena.classList.toggle("plus-me-out", out);
+	syncOutBar(out && !_status.over);
 	const autoBtn = hud.querySelector(".plus-hud-auto");
-	if (autoBtn && autoBtn.hidden !== out) autoBtn.hidden = out;
-	const canSurrender = !!(_status.gameStarted && !_status.over);
+	const over = !!_status.over;
+	if (autoBtn && autoBtn.hidden !== (out || over)) autoBtn.hidden = out || over;
+	const speedBtn = hud.querySelector(".plus-hud-speed");
+	if (speedBtn && speedBtn.hidden !== over) speedBtn.hidden = over;
+	const canSurrender = !!(_status.gameStarted && !_status.over && !out);
 	const surrBtn = hud.querySelector(".plus-hud-surrender");
 	if (surrBtn && surrBtn.hidden !== !canSurrender) surrBtn.hidden = !canSurrender;
 	const pauseBtn = hud.querySelector(".plus-hud-pause");
@@ -250,6 +301,8 @@ export function syncHudControls() {
 function updateAutoState() {
 	if (!hud) return;
 	hud.querySelector(".plus-hud-auto")?.classList.toggle("on", !!_status.auto);
+	hud.querySelector(".plus-hud-speed")?.classList.toggle("on", isFast());
+	outBar?.querySelector(".plus-out-speed")?.classList.toggle("on", isFast());
 	const chip = hud.querySelector(".plus-hud-counter");
 	if (chip) chip.hidden = !ui.deckMonitor || !lib.config.show_deckMonitor || !!_status.connectMode;
 	updatePauseButton();
@@ -286,6 +339,15 @@ function buildHud() {
 					playSound("tick");
 					ui.click.auto?.();
 					setTimeout(updateAutoState, 50);
+				},
+			}),
+			h("button.plus-hud-chip.plus-hud-speed", {
+				type: "button",
+				title: "倍速：别人的回合一晃就过，再点恢复原来的节奏",
+				text: "倍速",
+				onclick: () => {
+					playSound(toggleFast() ? "on" : "off");
+					updateAutoState();
 				},
 			}),
 			h("button.plus-hud-chip.plus-hud-surrender", {
@@ -339,62 +401,18 @@ function destroyHud() {
 	hud = null;
 }
 
-/** 座次卡装饰层（追加在最后，便于用兄弟选择器读取势力）与稀有度标记 */
-function decorateSeat(player) {
-	if (!player || !player.classList?.contains("player")) return;
-	const name = player.name1 || player.name;
-	if (name) player.dataset.plusRarity = rarityOf(name);
-	if (!player.querySelector(":scope > .plus-seat-fx")) player.appendChild(h("div.plus-seat-fx"));
-	// 选目标反馈层：可选目标四角金色括框、已选目标朱红准星（不裁切，可略超出卡面）
-	if (!player.querySelector(":scope > .plus-seat-aim")) player.appendChild(h("div.plus-seat-aim"));
-	// 别人出牌 / 弃牌阶段，计时细条下面的一行小字（plus-guide.css 按十周年UI 的 .playertip / .playertipQP 决定写什么）
-	if (!player.querySelector(":scope > .plus-seat-state")) player.appendChild(h("div.plus-seat-state"));
+/** 座次卡装饰层与稀有度标记（势力条的环按稀有度分金、银、素三档） */
+function dressSeat(player) {
+	const name = player?.name1 || player?.name;
+	decorateSeat(player, name ? rarityOf(name) : "");
 }
 
 function installSeatHook() {
 	if (seatHookInstalled) return;
 	seatHookInstalled = true;
 	const proto = lib.element.Player.prototype;
-	proto.inits = [...(proto.inits || []), decorateSeat];
-	game.players?.forEach(decorateSeat);
-}
-
-/* ---------------- 座次自适应缩放 ---------------- */
-const TOP_SPACING = { 5: 0.3, 6: 0.22, 7: 0.168, 8: 0.14 };
-const TOP_FIRST = { 5: 0.35, 6: 0.28, 7: 0.248, 8: 0.22 };
-const SEAT_W = 130;
-const CAMP_OUT = 19;
-const SEAT_GAP = 14;
-
-function updateSeatScale() {
-	const arena = ui.arena;
-	if (!arena) return;
-	const count = Number(arena.dataset.number);
-	const spacing = TOP_SPACING[count];
-	let scale = 1;
-	if (spacing && arena.dataset.layout === "nova" && document.body.classList.contains("dui-plus-hud")) {
-		const width = arena.offsetWidth;
-		const byGap = (spacing * width) / (SEAT_W + CAMP_OUT + SEAT_GAP);
-		const bySide = (TOP_FIRST[count] * width - 33) / (SEAT_W + SEAT_W / 2 + CAMP_OUT);
-		scale = Math.max(0.7, Math.min(1, byGap, bySide));
-	}
-	scale = Math.round(scale * 100) / 100;
-	if (arena.style.getPropertyValue("--plus-seat-scale") !== String(scale)) arena.style.setProperty("--plus-seat-scale", String(scale));
-	arena.classList.toggle("plus-seat-scaled", scale < 1);
-}
-
-function installSeatScale() {
-	if (seatScaleInstalled || !ui.arena) return;
-	seatScaleInstalled = true;
-	let timer = 0;
-	const schedule = () => {
-		clearTimeout(timer);
-		timer = setTimeout(updateSeatScale, 120);
-	};
-	window.addEventListener("resize", schedule);
-	lib.onresize?.push?.(schedule);
-	new MutationObserver(schedule).observe(ui.arena, { attributes: true, attributeFilter: ["data-number", "data-layout"] });
-	updateSeatScale();
+	proto.inits = [...(proto.inits || []), dressSeat];
+	game.players?.forEach(dressSeat);
 }
 
 export function setHudEnabled(enabled) {
@@ -407,6 +425,6 @@ export function setHudEnabled(enabled) {
 
 export function setupHud() {
 	installSeatHook();
-	installSeatScale();
+	setupSeat();
 	setHudEnabled(lib.config[PLUS_KEYS.hud] !== false);
 }

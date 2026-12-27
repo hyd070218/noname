@@ -337,9 +337,10 @@
 
 .plus-combo-tip {
 	position: fixed !important;
+	/* 挂在 html 下，不跟着 body 放大：自己按同一比例放大 */
+	zoom: var(--plus-zoom, 1);
 	z-index: 95;
 	width: 280px;
-	max-width: calc(100vw - 24px);
 	padding: 10px 12px;
 	box-sizing: border-box;
 	border-radius: 7px;
@@ -511,8 +512,8 @@
 	left: -6vw;
 	top: 50%;
 	width: 112vw;
-	height: clamp(230px, 42vh, 340px);
-	margin-top: calc(clamp(230px, 42vh, 340px) * -0.5);
+	height: clamp(230px * var(--plus-zoom, 1), 42vh, 340px * var(--plus-zoom, 1));
+	margin-top: calc(clamp(230px * var(--plus-zoom, 1), 42vh, 340px * var(--plus-zoom, 1)) * -0.5);
 	transform: rotate(-4.5deg);
 	background:
 		linear-gradient(115deg, rgba(255, 224, 142, 0.14) 0%, transparent 34%, rgba(255, 210, 108, 0.16) 66%, transparent 100%),
@@ -577,7 +578,7 @@
 	left: 10vw;
 	top: -10%;
 	bottom: -16%;
-	width: clamp(330px, 40vw, 560px);
+	width: clamp(330px * var(--plus-zoom, 1), 40vw, 560px * var(--plus-zoom, 1));
 	transform: rotate(4.5deg);
 	pointer-events: none;
 }
@@ -618,7 +619,7 @@
 /* 右侧技能与连招信息群（反向回正，文字端庄利落） */
 .plus-combo-cine-info {
 	position: absolute !important;
-	left: clamp(390px, 47vw, 660px);
+	left: clamp(390px * var(--plus-zoom, 1), 47vw, 660px * var(--plus-zoom, 1));
 	right: 8vw;
 	top: 50%;
 	transform: translateY(-50%) rotate(4.5deg);
@@ -647,7 +648,7 @@
 	box-shadow:
 		inset 0 1px 0 rgba(255, 240, 200, 0.4),
 		0 4px 12px rgba(0, 0, 0, 0.55);
-	font-size: 16px;
+	font-size: calc(16px * var(--plus-zoom, 1));
 	font-weight: 700;
 	letter-spacing: 3px;
 	text-indent: 3px;
@@ -664,7 +665,7 @@
 	border: 1px solid rgba(255, 224, 144, 0.72);
 	background: rgba(16, 10, 6, 0.72);
 	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-	font-size: 15px;
+	font-size: calc(15px * var(--plus-zoom, 1));
 	color: #fff2c6;
 }
 .plus-combo-cine-formula em {
@@ -681,7 +682,7 @@
 /* 巨幅烫金大字技能名 */
 .plus-combo-cine-skill {
 	font-family: var(--plus-brush);
-	font-size: clamp(64px, 7.6vw, 102px);
+	font-size: clamp(64px * var(--plus-zoom, 1), 7.6vw, 102px * var(--plus-zoom, 1));
 	line-height: 1.04;
 	letter-spacing: 12px;
 	color: #fff0b4;
@@ -697,7 +698,7 @@
 
 /* 双段充能满贯金条 */
 .plus-combo-cine-bar {
-	width: clamp(220px, 28vw, 380px);
+	width: clamp(220px * var(--plus-zoom, 1), 28vw, 380px * var(--plus-zoom, 1));
 	height: 5px;
 	border-radius: 3px;
 	background: rgba(14, 9, 6, 0.72);
@@ -715,7 +716,7 @@
 
 /* 武将名与称号 */
 .plus-combo-cine-who {
-	font-size: 20px;
+	font-size: calc(20px * var(--plus-zoom, 1));
 	letter-spacing: 2px;
 	color: #f4e6c6;
 	text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
@@ -725,7 +726,7 @@
 	color: var(--cine-accent);
 }
 .plus-combo-cine-who span {
-	font-size: 16px;
+	font-size: calc(16px * var(--plus-zoom, 1));
 	color: rgba(242, 224, 186, 0.84);
 }
 

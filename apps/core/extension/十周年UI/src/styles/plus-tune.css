@@ -241,88 +241,11 @@ body.dui-plus-theme .skill-button-tooltip {
 }
 
 body.dui-plus-theme #nodeintro,
-body.dui-plus-theme #window > .dialog.popped:not(.menu),
-#window > .dialog.popped.plus-hover-intro-fallback {
+body.dui-plus-theme #window > .dialog.popped:not(.menu) {
 	background: linear-gradient(180deg, rgba(255, 236, 198, 0.04) 0%, transparent 20%), linear-gradient(180deg, rgba(42, 28, 18, 0.54) 0%, rgba(20, 12, 7, 0.5) 100%) !important;
 	text-shadow:
 		0 1px 2px rgba(0, 0, 0, 0.95),
 		0 0 4px rgba(0, 0, 0, 0.85) !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
-	opacity: 0.5 !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
-	opacity: 0.5 !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill > div,
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .underlinenode,
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name {
-	text-shadow:
-		0 1px 2px rgba(0, 0, 0, 1),
-		0 0 5px rgba(0, 0, 0, 0.9) !important;
-}
-
-/* 9. 手牌悬停与选牌手感：第七期起由 plus-hand.css 与 src/plus/hand/ 负责 */
-
-/* ===================== 10. 悬停武将框：取消滚动条、完整展示全部技能、不接收鼠标 ===================== */
-
-/* 悬停只是“看一眼”：鼠标离开卡面立即收起，框本身不挡鼠标，不设滚动条并自适应高度完整显示全部技能 */
-#window > .popup-container.plus-hover-intro > [class*="-character-dialog"],
-#window > .popup-container.plus-hover-intro > .character-dialog,
-#window > .popup-container.plus-hover-intro *,
-#window > .dialog.popped.plus-hover-intro-fallback,
-#window > .dialog.popped.plus-hover-intro-fallback * {
-	pointer-events: none !important;
-}
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills {
-	scale: var(--plus-hover-scale, 0.66) !important;
-	background: linear-gradient(180deg, rgba(16, 10, 6, 0.56) 0 48px, rgba(38, 25, 16, 0.56) 48px, rgba(18, 11, 6, 0.52) 100%) !important;
-	border: 1px solid rgba(214, 174, 102, 0.54) !important;
-	border-radius: 6px !important;
-	box-shadow:
-		inset 0 1px 0 rgba(255, 236, 190, 0.16),
-		0 10px 26px rgba(0, 0, 0, 0.48) !important;
-}
-
-/* 顶部势力徽纹保持原始纵横比不拉伸，右侧与底侧同步渐隐融入通透暗金顶栏（加宽面板无接缝） */
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > .plus-char-bg-layer {
-	width: 460px !important;
-	right: auto !important;
-	height: 64px !important;
-	bottom: auto !important;
-	background-size: 460px 248px !important;
-	background-position: top left !important;
-	background-repeat: no-repeat !important;
-	opacity: 0.78 !important;
-	-webkit-mask-image: linear-gradient(to bottom, #000 0 38px, transparent 62px), linear-gradient(to right, #000 0 320px, transparent 456px);
-	-webkit-mask-composite: source-in;
-	mask-image: linear-gradient(to bottom, #000 0 38px, transparent 62px), linear-gradient(to right, #000 0 320px, transparent 456px);
-	mask-composite: intersect;
-}
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right {
-	height: auto !important;
-	overflow: visible !important;
-	padding: 52px 18px 14px 22px !important;
-}
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right > div {
-	height: auto !important;
-	overflow: visible !important;
-	scrollbar-width: none !important;
-}
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.plus-hover-full-skills > div.right > div::-webkit-scrollbar {
-	display: none !important;
-	width: 0 !important;
-}
-
-#window > .popup-container.plus-hover-intro .plus-hover-hidden {
-	display: none !important;
 }
 
 /* ===================== 10B. 武将图鉴详情：台词字幕移出立绘脸部，停靠于「聆听台词」下方 ===================== */
