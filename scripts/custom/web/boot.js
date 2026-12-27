@@ -22,6 +22,10 @@
 	/** 缺的文件超过这么多就直接下整包，比一个个下快 */
 	const PACK_THRESHOLD = 300;
 	const PARALLEL = 12;
+	/** 切到别的应用超过这么久，回来时看看有没有新版（比 sw.js 的 PAGE_FRESH_MS 长，回大厅时才会真去取新页面） */
+	const AWAY_MS = 15 * 60 * 1000;
+	/** 安卓应用外壳给网页的本领（scripts/custom/android/）；浏览器里没有 */
+	const app = window.SgsApp;
 
 	const TYPES = {
 		js: "text/javascript",
@@ -383,10 +387,50 @@
 	}
 
 	function hintInstall() {
-		if (standalone || !touch) return;
+		if (app || standalone || !touch) return;
 		const hint = splash.querySelector(".web-hint");
 		hint.textContent = apple ? "想全屏玩：点浏览器的「分享」按钮，选「添加到主屏幕」，以后从桌面图标打开" : "想全屏玩：点浏览器右上角菜单，选「添加到主屏幕」或「安装应用」，以后从桌面图标打开";
 		hint.hidden = false;
+	}
+
+	/** 应用一直留在后台时不会重新打开页面，也就不会检查更新：隔久了切回来补查一次。停在大厅就当场换新，正在打牌就等回大厅（那时本来就要刷新页面） */
+	function refreshOnReturn() {
+		let leftAt = 0;
+		document.addEventListener("visibilitychange", async () => {
+			if (document.hidden) {
+				leftAt = Date.now();
+				return;
+			}
+			if (!leftAt || Date.now() - leftAt < AWAY_MS || !navigator.serviceWorker?.controller) return;
+			leftAt = 0;
+			try {
+				const response = await fetch(`${BASE}?h=${Date.now()}`, { cache: "no-store" });
+				const page = response.ok ? await response.text() : "";
+				const latest = /const RELEASE = \{"version":"([\w-]+)"/.exec(page)?.[1];
+				if (!latest || latest === RELEASE.version) return;
+				await (await caches.open(META_CACHE)).put(PAGE_KEY, new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+				if (document.querySelector(".plus-lobby.shown")) location.reload();
+			} catch {
+				// 没网就算了，下次再查
+			}
+		});
+	}
+
+	/** 导出存档、录像：本体用的是“下载链接”，安卓应用里没有下载这回事，改成交给系统另存 */
+	function saveThroughApp() {
+		if (typeof app?.save !== "function") return;
+		const click = HTMLAnchorElement.prototype.click;
+		HTMLAnchorElement.prototype.click = function () {
+			if (!this.hasAttribute("download") || !/^(blob|data):/.test(this.href)) return click.call(this);
+			fetch(this.href)
+				.then(response => response.blob())
+				.then(blob => {
+					const reader = new FileReader();
+					reader.onload = () => app.save(this.download || "noname", blob.type, reader.result.slice(reader.result.indexOf(",") + 1));
+					reader.readAsDataURL(blob);
+				})
+				.catch(error => console.error("导出失败：", error));
+		};
 	}
 
 	/* ---------------- 主流程 ---------------- */
@@ -419,6 +463,8 @@
 	askLandscape();
 	tameGestures();
 	hushInBackground();
+	refreshOnReturn();
+	saveThroughApp();
 	hintInstall();
 	main();
 })();

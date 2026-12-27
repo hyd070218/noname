@@ -211,6 +211,8 @@ fs.writeFileSync(path.join(target, "web/engine.json"), JSON.stringify({ importma
 for (const name of ["preload.js", "sw.js"]) fs.copyFileSync(path.join(here, name), path.join(target, name));
 fs.copyFileSync(path.join(here, "app.webmanifest"), path.join(target, "web/app.webmanifest"));
 for (const name of fs.readdirSync(path.join(here, "icons"))) fs.copyFileSync(path.join(here, "icons", name), path.join(target, "web", name));
+// 安卓应用外壳：几十 KB，打好了放在仓库里，跟着网页一起发布，手机浏览器打开 /sgs.apk 就能下载
+fs.copyFileSync(path.join(here, "../android/sgs.apk"), path.join(target, "sgs.apk"));
 
 /* ---------------- 4. 清单与整包 ---------------- */
 

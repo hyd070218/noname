@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="night">#0B0705</color>
+	<style name="GameBase" parent="android:Theme.Material.NoActionBar">
+		<item name="android:windowBackground">@color/night</item>
+		<item name="android:statusBarColor">@color/night</item>
+		<item name="android:navigationBarColor">@color/night</item>
+		<item name="android:colorAccent">#E0B257</item>
+		<item name="android:windowFullscreen">true</item>
+	</style>
+	<style name="Game" parent="GameBase" />
+</resources>

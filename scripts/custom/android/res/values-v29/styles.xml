@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- 有些手机的“深色模式”会给应用自动反色，牌桌会变花 -->
+	<style name="Game" parent="GameBase">
+		<item name="android:forceDarkAllowed">false</item>
+	</style>
+</resources>

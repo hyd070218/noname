@@ -1,0 +1,65 @@
+# 定制版新增：安卓应用外壳（scripts/custom/android/）改动后，在模拟器里真装一遍、走一遍，截图留在运行结果里。
+# 只改游戏不会触发它。
+name: 检查安卓应用
+
+on:
+    push:
+        paths:
+            - "scripts/custom/android/**"
+            - ".github/workflows/android-app.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: android-app-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        name: 安卓 ${{ matrix.api }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { api: 30, target: google_apis, args: --old-engine }
+                    - { api: 34, target: google_apis, args: "" }
+                    - { api: 36, target: google_apis, args: "" }
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  sparse-checkout: scripts/custom/android
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+
+            - name: 打开虚拟化加速
+              run: |
+                  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+                  sudo udevadm control --reload-rules
+                  sudo udevadm trigger --name-match=kvm
+
+            - name: 安装并走一遍
+              uses: reactivecircus/android-emulator-runner@v2
+              with:
+                  api-level: ${{ matrix.api }}
+                  target: ${{ matrix.target }}
+                  arch: x86_64
+                  profile: pixel_6
+                  cores: 4
+                  ram-size: 4096M
+                  disk-size: 6G
+                  emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+                  script: node scripts/custom/android/check.mjs ${{ matrix.args }}
+
+            - name: 留下截图
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: shots-${{ matrix.api }}
+                  path: shots
+                  retention-days: 7

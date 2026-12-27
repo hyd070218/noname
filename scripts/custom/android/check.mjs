@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+/**
+ * 在安卓模拟器（或连着数据线、开了调试的手机）上把 sgs.apk 真装一遍、走一遍，截图放进 shots/。
+ * 平时由 .github/workflows/android-app.yml 在 GitHub 上跑；本机跑：接好设备后 node scripts/custom/android/check.mjs
+ * 会清掉设备上这个应用的存档，别拿自己正在玩的手机跑。需要 Node 22 以上和 adb。
+ */
+import { execFileSync } from "node:child_process";
+import console from "node:console";
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = path.join(process.cwd(), "shots");
+const APP = "io.github.hyd070218.sgs";
+const PORT = 9333;
+fs.mkdirSync(shots, { recursive: true });
+
+const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 1 << 26 });
+const shell = command => adb("shell", command);
+const start = () => shell(`am start -W -n ${APP}/.MainActivity`);
+const back = () => shell("input keyevent KEYCODE_BACK");
+const network = on => shell(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
+const front = () => shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'").includes(APP);
+let count = 0;
+const shot = name => fs.writeFileSync(path.join(shots, `${String(++count).padStart(2, "0")}-${name}.png`), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 28 }));
+
+let bad = 0;
+const check = (name, ok, detail = "") => {
+	if (!ok) bad++;
+	console.log(`${ok ? "✔" : "✖"} ${name}${detail === "" ? "" : `　${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
+	return ok;
+};
+async function until(test, seconds, step = 700) {
+	for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(step)) {
+		const value = await Promise.resolve()
+			.then(test)
+			.catch(() => null);
+		if (value) return value;
+	}
+	return null;
+}
+
+/** 系统界面上带这几个字的按钮 */
+function button(...labels) {
+	shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
+	const xml = shell("cat /sdcard/ui.xml 2>/dev/null || true");
+	for (const [node] of xml.matchAll(/<node [^>]*>/g)) {
+		if (!labels.some(label => node.toLowerCase().includes(`text="${label.toLowerCase()}"`))) continue;
+		const [, left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).map(Number);
+		return [(left + right) >> 1, (top + bottom) >> 1];
+	}
+	return null;
+}
+async function press(...labels) {
+	const at = await until(() => button(...labels), 30);
+	if (at) shell(`input tap ${at[0]} ${at[1]}`);
+	return Boolean(at);
+}
+
+/** 在牌桌页面里执行一段脚本 */
+async function page(expression, seconds = 20) {
+	const pid = shell(`pidof ${APP}`).trim();
+	adb("forward", `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+	const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
+	const target = targets.find(item => item.type === "page" && item.webSocketDebuggerUrl);
+	const socket = new WebSocket(target.webSocketDebuggerUrl);
+	try {
+		return await Promise.race([
+			new Promise((resolve, reject) => {
+				socket.onerror = () => reject(new Error("连不上页面"));
+				socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+				socket.onmessage = event => {
+					const message = JSON.parse(event.data);
+					if (message.id !== 1) return;
+					if (message.result?.exceptionDetails) reject(new Error(message.result.exceptionDetails.exception?.description ?? "脚本出错"));
+					else resolve(message.result?.result?.value);
+				};
+			}),
+			sleep(seconds * 1000).then(() => Promise.reject(new Error("页面没有回答"))),
+		]);
+	} finally {
+		socket.close();
+	}
+}
+const LOBBY = "!!document.querySelector('.plus-lobby.shown')&&!document.querySelector('#web-splash')&&!document.querySelector('.plus-boot-cover')";
+const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
+
+/* ---------------- 走一遍 ---------------- */
+
+adb("install", "-r", path.join(here, "sgs.apk"));
+shell(`pm clear ${APP}`);
+shell("settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed");
+console.log("设备：安卓", shell("getprop ro.build.version.release").trim(), "，网页组件", shell("dumpsys webviewupdate | grep -i 'current webview package' || true").trim());
+
+if (process.argv.includes("--old-engine")) {
+	start();
+	check("网页组件太旧时有说明", Boolean(await until(() => button("先这样玩"), 40)));
+	shot("组件太旧");
+	process.exit(bad ? 1 : 0);
+}
+
+network(false);
+await sleep(3000);
+start();
+check("第一次打开就没网：有说明和重试键", Boolean(await until(() => button("重试"), 40)));
+shot("没网");
+network(true);
+await until(() => shell("ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && echo ok || true").includes("ok"), 40);
+await sleep(3000);
+await press("重试");
+check("协议确认窗", await press("确定"));
+let since = Date.now();
+await until(async () => (await page("document.querySelector('.web-status')?.textContent", 5))?.includes("%"), 30);
+shot("首次下载");
+check("进入大厅", Boolean(await inLobby(240)), `${Math.round((Date.now() - since) / 1000)} 秒`);
+await sleep(3000);
+shot("大厅");
+const facts = await page(
+	"(async()=>({ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio,screen.width,screen.height],sw:!!navigator.serviceWorker?.controller,files:(await(await caches.open('sgs-files')).keys()).length,full:document.fullscreenEnabled,app:typeof SgsApp?.save,hint:document.documentElement.dataset.hint??'',touch:matchMedia('(pointer: coarse)').matches,quota:Math.round((await navigator.storage.estimate()).quota/1e6)}))()"
+);
+check("缓存可用", facts.sw && facts.files > 1000, facts);
+
+back();
+await sleep(1500);
+check("大厅按一次返回：不退出", front());
+shot("大厅返回");
+await sleep(2500);
+await page("[...document.querySelectorAll('.plus-lobby *')].filter(e=>/武将图鉴/.test(e.textContent)&&e.textContent.trim().length<8).at(-1).click()");
+check("打开图鉴", Boolean(await until(() => page("!!document.querySelector('.plus-panel-codex .plus-nm')", 5), 20)));
+await sleep(2500);
+shot("图鉴");
+back();
+check("图鉴里按返回：回到大厅", Boolean(await until(() => page("!document.querySelector('.plus-panel-codex')", 5), 8)) && front());
+
+await page("import('noname').then(({game,lib})=>{game.saveConfig('mode','identity');localStorage.setItem(lib.configprefix+'directstart','true');setTimeout(()=>game.reload(),200)})");
+await sleep(3000);
+check("进入牌桌", Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')", 5), 90)));
+await sleep(2500);
+shot("牌桌");
+back();
+check("牌桌里按返回：打开暂停面板", Boolean(await until(() => page("!!document.querySelector('[class*=plus-pause]')", 5), 8)) && front());
+await sleep(800);
+shot("暂停");
+back();
+await sleep(1500);
+
+shell("input keyevent KEYCODE_HOME");
+await sleep(5000);
+start();
+await sleep(2500);
+check("切出去再回来：牌局还在", (await page("!!document.querySelector('#arena .player')")) && front());
+
+await page("SgsApp.save('存档测试.txt','text/plain','5a2Y5qGj')");
+await sleep(4000);
+shot("另存");
+check("导出：系统另存窗", await press("Save", "保存"));
+check("导出：文件存下来了", Boolean(await until(() => shell("cat /sdcard/Download/存档测试.txt 2>/dev/null || true").includes("存档"), 15)));
+
+shell(`am force-stop ${APP}`);
+network(false);
+await sleep(3000);
+since = Date.now();
+start();
+check("断网打开：照样进大厅", Boolean(await inLobby(120)), `${Math.round((Date.now() - since) / 1000)} 秒`);
+await sleep(1500);
+shot("断网大厅");
+network(true);
+
+back();
+await sleep(700);
+back();
+check("连按两次返回：退出", Boolean(await until(() => !front(), 8)));
+
+const crash = shell("logcat -d -b crash | tail -40 || true");
+check("没有闪退记录", !crash.includes(APP), crash.includes(APP) ? crash : "");
+process.exit(bad ? 1 : 0);
