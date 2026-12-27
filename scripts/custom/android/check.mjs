@@ -2,6 +2,8 @@
 /**
  * 在安卓模拟器（或连着数据线、开了调试的手机）上把 sgs.apk 真装一遍、走一遍，截图放进 shots/。
  * 平时由 .github/workflows/android-app.yml 在 GitHub 上跑；本机跑：接好设备后 node scripts/custom/android/check.mjs
+ * 平常检查的是已经上线的网页版。加 --apk <文件> --port <端口> 就改装试装包（build.mjs --site http://localhost:<端口>/noname/），
+ * 它打开的是电脑这个端口上的网页版，还没上线的改动也能查。
  * 会清掉设备上这个应用的存档，别拿自己正在玩的手机跑。需要 Node 22 以上和 adb。
  */
 import { execFileSync } from "node:child_process";
@@ -22,7 +24,14 @@ const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer
 const shell = command => adb("shell", command);
 const start = () => shell(`am start -W -n ${APP}/.MainActivity`);
 const back = () => shell("input keyevent KEYCODE_BACK");
-const network = on => shell(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
+const option = name => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : "");
+const apk = option("--apk") || path.join(here, "sgs.apk");
+const sitePort = option("--port");
+const network = on => {
+	shell(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
+	// 试装包的网页版在电脑上，经数据线转过去，断网时也要一起断
+	if (sitePort) adb("reverse", ...(on ? [`tcp:${sitePort}`, `tcp:${sitePort}`] : ["--remove-all"]));
+};
 const front = () => shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'").includes(APP);
 let count = 0;
 const shot = name => fs.writeFileSync(path.join(shots, `${String(++count).padStart(2, "0")}-${name}.png`), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 28, timeout: 90e3 }));
@@ -61,8 +70,8 @@ async function press(...labels) {
 	return Boolean(at);
 }
 
-/** 在牌桌页面里执行一段脚本 */
-async function page(expression, seconds = 20) {
+/** 给网页组件发一条调试指令 */
+async function command(method, params = {}, seconds = 20) {
 	const pid = shell(`pidof ${APP}`).trim();
 	adb("forward", `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
 	const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
@@ -72,12 +81,12 @@ async function page(expression, seconds = 20) {
 		return await Promise.race([
 			new Promise((resolve, reject) => {
 				socket.onerror = () => reject(new Error("连不上页面"));
-				socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+				socket.onopen = () => socket.send(JSON.stringify({ id: 1, method, params }));
 				socket.onmessage = event => {
 					const message = JSON.parse(event.data);
 					if (message.id !== 1) return;
-					if (message.result?.exceptionDetails) reject(new Error(message.result.exceptionDetails.exception?.description ?? "脚本出错"));
-					else resolve(message.result?.result?.value);
+					if (message.error) reject(new Error(message.error.message));
+					else resolve(message.result);
 				};
 			}),
 			sleep(seconds * 1000).then(() => Promise.reject(new Error("页面没有回答"))),
@@ -85,6 +94,12 @@ async function page(expression, seconds = 20) {
 	} finally {
 		socket.close();
 	}
+}
+/** 在牌桌页面里执行一段脚本 */
+async function page(expression, seconds) {
+	const { result, exceptionDetails } = await command("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, seconds);
+	if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? "脚本出错");
+	return result?.value;
 }
 /** 网页在屏幕上的左、上、右（刘海那一侧有黑边，不从 0 开始）。没网的说明和网页一样大，从那里量：大厅一直在动，uiautomator 在那时取不到，还会拖慢页面 */
 let frame = null;
@@ -125,7 +140,7 @@ const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
 // 模拟器刚开机时很忙，桌面自己会弹“没有响应”挡在前面
 shell("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null");
 await sleep(20000);
-adb("install", "-r", path.join(here, "sgs.apk"));
+adb("install", "-r", apk);
 shell(`pm clear ${APP}`);
 // 模拟器的显卡在多重采样时会把画过的东西弄丢，选将画面中间缺一条；真手机没有这个毛病，只在这里关掉
 shell("echo '_ --gpu-rasterization-msaa-sample-count=0' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line");
@@ -212,6 +227,9 @@ shot("另存");
 check("导出：系统另存窗", await press("Save", "保存"));
 check("导出：文件存下来了", Boolean(await until(() => shell("cat /sdcard/Download/存档测试.txt 2>/dev/null || true").includes("存档"), 15)));
 
+// 浏览器自己会把文件临时留 10 分钟，会盖住“本机缓存里其实缺文件”的毛病；清掉它，等于隔了很久才断网打开
+await command("Network.clearBrowserCache");
+await sleep(1000);
 shell(`am force-stop ${APP}`);
 network(false);
 await sleep(3000);

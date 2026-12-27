@@ -163,6 +163,7 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 首次整包里放哪些素材由 `build.mjs` 的 `CORE_DIRS` / `CORE_FILES` / 精选将池决定，其余素材用到时才下载。本体升级后如果多了启动必需的目录，补到这里。
 - 字体按“游戏里出现过的字 + 常用字”裁剪，新加的文字会自动算进去，不用手动维护。
 - 本机试网页版：`pnpm build && node scripts/custom/web/build.mjs --no-media`，再用任意静态服务器托管 `dist-web/`（`localhost` 或 HTTPS 才有缓存能力）。不要用 `pnpm serve` 测，它带文件接口，测不出问题。
+- 断网能玩靠 `sw.js`，但它管不到空白 iframe：本体的沙盒脚本（`noname/util/sandbox/`）在空白 iframe 里载入，所以 `build.mjs` 把产物里 `initRealms.js` 的 `script.src = TARGET_URL` 换成问 `boot.js` 的 `webRealmScript` 要。本机试断网时要先清掉浏览器缓存（用户目录下的 `Default/Cache`），不然 10 分钟的临时缓存会把缺文件的毛病盖住。
 - 本体升级后网页版打不开时，先看 `dist/index.html` 里的 importmap 和本体启动时请求了哪些 `/xxx` 接口，对照 `boot.js` 的 `installFileApi`。
 
 ## 8. 安卓应用（APK）
@@ -173,5 +174,5 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 外壳只做网页做不到的事：隐藏系统栏、屏幕常亮、返回键当 Esc 交给游戏（大厅里没东西可收时连按两次退出）、切到后台时停住、把导出的存档交给系统“另存为”、选文件、网页组件太旧或没网时给说明。能写在网页里的都写在 `web/boot.js`（页面里有 `window.SgsApp` 就是在应用里）。
 - 签好名的 `sgs.apk` 直接入库，`web/build.mjs` 把它放进网页版，下载地址 https://hyd070218.github.io/noname/sgs.apk 。
 - 改了外壳：`AndroidManifest.xml` 的 `versionCode` 加 1 → 用**原来那把签名钥匙**运行 `build.mjs`（用法写在文件开头）→ 连同新的 `sgs.apk` 一起提交。钥匙不入库（仓库是公开的），在 Claude 项目文件夹 `android/sgs-release.jks`，密码在旁边的 `sgs-release.pass.txt`；换了钥匙，手机会要求先卸载旧应用，存档就没了。手上没有钥匙时停下来问用户要。
-- 外壳有改动时，`.github/workflows/android-app.yml` 会在安卓模拟器里真装一遍、走一遍（`check.mjs`），截图在运行结果的 Artifacts 里。
+- 安卓外壳或 `scripts/custom/web/` 有改动时，`.github/workflows/android-app.yml` 会在安卓模拟器里真装一遍、走一遍（`check.mjs`），截图在运行结果的 Artifacts 里。推送时查的是分支里打出来的网页版（另打一个打开 `localhost` 的试装包）；合并上线后在 Actions 页面手动运行，查的是线上的网页版和正式的 `sgs.apk`。
 - `targetSdkVersion` 停在 34：再高系统会强制铺进刘海区，还会在大屏上忽略横屏设置。

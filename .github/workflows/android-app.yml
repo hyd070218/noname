@@ -1,11 +1,13 @@
-# 定制版新增：安卓应用外壳（scripts/custom/android/）改动后，在模拟器里真装一遍、走一遍，截图留在运行结果里。
-# 只改游戏不会触发它。
+# 定制版新增：安卓应用外壳（scripts/custom/android/）或网页版外壳（scripts/custom/web/）改动后，
+# 在模拟器里真装一遍、走一遍，截图留在运行结果里。只改游戏不会触发它。
+# 推送时检查的是这个分支里的网页版；在 Actions 页面手动点 Run workflow，检查的是已经上线的网页版和正式的 sgs.apk。
 name: 检查安卓应用
 
 on:
     push:
         paths:
             - "scripts/custom/android/**"
+            - "scripts/custom/web/**"
             - ".github/workflows/android-app.yml"
     workflow_dispatch:
 
@@ -17,15 +19,52 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    site:
+        name: 打包这个分支的网页版
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        env:
+            ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: pnpm/action-setup@v5
+              with:
+                  version: 10
+                  run_install: false
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: "pnpm"
+
+            - name: 打包
+              run: |
+                  pnpm install --frozen-lockfile
+                  pnpm build
+                  node scripts/custom/web/build.mjs --no-media
+                  node scripts/custom/android/build.mjs --site http://localhost:8123/noname/ --out sgs-test.apk
+                  tar -cf site.tar sgs-test.apk --transform 's/^dist-web/noname/' dist-web
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: site
+                  path: site.tar
+                  compression-level: 0
+                  retention-days: 1
+
     check:
         name: 安卓 API ${{ matrix.api }}
+        needs: site
+        if: ${{ !cancelled() && needs.site.result != 'failure' }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         strategy:
             fail-fast: false
             matrix:
                 include:
-                    # 安卓 11 自带的网页组件是 83 版，正好用来看“组件太旧”的说明
+                    # 安卓 11 自带的网页组件是 83 版，正好用来看“组件太旧”的说明；装的是正式的 sgs.apk
                     - { api: 30, args: --old-engine }
                     - { api: 34, args: "" }
                     - { api: 35, args: "" }
@@ -38,6 +77,19 @@ jobs:
             - uses: actions/setup-node@v6
               with:
                   node-version: 24
+
+            - name: 取这个分支的网页版
+              if: needs.site.result == 'success' && matrix.api != 30
+              uses: actions/download-artifact@v5
+              with:
+                  name: site
+
+            - name: 摆好网页版
+              if: needs.site.result == 'success' && matrix.api != 30
+              run: |
+                  mkdir site && tar -xf site.tar -C site && rm site.tar
+                  nohup python3 -m http.server 8123 --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+                  echo "CHECK_ARGS=--apk site/sgs-test.apk --port 8123" >> "$GITHUB_ENV"
 
             - name: 打开虚拟化加速
               run: |
@@ -56,7 +108,7 @@ jobs:
                   ram-size: 4096M
                   disk-size: 6G
                   emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
-                  script: node scripts/custom/android/check.mjs ${{ matrix.args }}
+                  script: node scripts/custom/android/check.mjs ${{ matrix.args }} ${{ env.CHECK_ARGS }}
 
             - name: 留下截图
               if: always()

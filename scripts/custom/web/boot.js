@@ -314,6 +314,32 @@
 
 	/* ---------------- 载入游戏 ---------------- */
 
+	/**
+	 * 本体会新建一个空白 iframe，在里面再载入一遍沙盒脚本（noname/util/sandbox/）。空白 iframe 不归 sw.js 管，
+	 * 取文件直接走网络，断网时只能碰运气看浏览器 10 分钟的临时缓存还在不在，不在就整个游戏打不开。
+	 * 这里由页面自己从本机缓存取好，连同它引用的文件一起换成内存地址；build.mjs 把那一处改成来问这个函数。
+	 */
+	window.webRealmScript = async url => {
+		const ready = new Map();
+		const load = from => {
+			if (!ready.has(from)) ready.set(from, read(from));
+			return ready.get(from);
+		};
+		const read = async from => {
+			const response = await fetch(from);
+			if (!response.ok) throw new Error(`${from}：HTTP ${response.status}`);
+			let code = await response.text();
+			for (const [statement, head, name] of [...code.matchAll(/^((?:import|export)\b[^;"']*)"(\.[^"]+)"/gm)]) {
+				code = code.replace(statement, `${head}"${await load(new URL(name, from).href)}"`);
+			}
+			return URL.createObjectURL(new Blob([`${code}\n//# sourceURL=${from}`], { type: "text/javascript" }));
+		};
+		return load(url).catch(error => {
+			console.warn("沙盒脚本改从网络载入：", error);
+			return url;
+		});
+	};
+
 	async function launch() {
 		say("宫门开启中……");
 		const engine = await (await fetch(`${BASE}web/engine.json`)).json();
