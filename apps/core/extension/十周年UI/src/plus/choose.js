@@ -46,16 +46,47 @@ function tagButtons(dialog) {
 		else delete dialog.dataset.plusCards;
 		requestAnimationFrame(() => ui.update?.());
 	}
-	for (const button of dialog.querySelectorAll(".button.character:not([data-plus-rarity])")) {
-		const id = button.link;
-		if (typeof id !== "string" || !lib.character[id]) continue;
-		button.dataset.plusRarity = rarityOf(id);
-		const group = lib.character[id].group;
-		if (group) button.dataset.plusGroup = group;
-		if (isFavorite(id)) button.dataset.plusFav = "1";
-		const nameEl = button.node?.name || button.querySelector(":scope > .name");
-		if (nameEl) fillPrefixedName(nameEl, id);
-	}
+	for (const button of dialog.querySelectorAll(".button.character:not([data-plus-rarity])")) dressButton(button);
+}
+
+/** 武将按钮换成和牌桌同款的样子：品质、势力色、收藏星、名字按竖框排好 */
+function dressButton(button) {
+	const id = button.link;
+	if (typeof id !== "string" || !lib.character[id]) return;
+	button.dataset.plusRarity = rarityOf(id);
+	const group = lib.character[id].group;
+	if (group) button.dataset.plusGroup = group;
+	if (isFavorite(id)) button.dataset.plusFav = "1";
+	else delete button.dataset.plusFav;
+	fillPrefixedName(button.node?.name || button.querySelector(":scope > .name"), id);
+}
+
+/** 所有弹窗里的武将按钮（选将、化身、亮将……）都走同一个入口；点「切换」换成同名武将时重新写一遍 */
+function wrapHeroButtons() {
+	const presets = ui.create.buttonPresets;
+	const original = presets?.character;
+	if (typeof original !== "function" || original._plusWrapped) return;
+	const dress = node => {
+		try {
+			if (plusOn(lib, "choose")) dressButton(node);
+		} catch {
+			/* 样式增强失败不影响本体按钮 */
+		}
+	};
+	presets.character = function (...args) {
+		const node = original.apply(this, args);
+		dress(node);
+		const refresh = node?.refresh;
+		if (typeof refresh === "function") {
+			node.refresh = function (...rest) {
+				const result = refresh.apply(this, rest);
+				dress(node);
+				return result;
+			};
+		}
+		return node;
+	};
+	presets.character._plusWrapped = true;
 }
 
 /** 候选武将牌：高宽比、最大宽度、左右外边距合计、上下外边距合计（与 plus-polish.css 第 2 节一致） */
@@ -290,6 +321,7 @@ function isGroupDialog(dialog) {
 export function setupChoose() {
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
 	wrapControl();
+	wrapHeroButtons();
 	const observer = new MutationObserver(mutations => {
 		for (const mutation of mutations) {
 			for (const node of mutation.addedNodes) {

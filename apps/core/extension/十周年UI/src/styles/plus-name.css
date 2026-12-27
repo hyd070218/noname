@@ -1,0 +1,219 @@
+/**
+ * 十周年体验增强 - 武将名竖框
+ *
+ * 全应用的竖排武将名只有这一套排法（names.js 把名字写成 .plus-nm > .plus-nc 一字一格）：
+ *   字号 = 竖框宽度和「竖框高度 ÷ 字数」里较小的那个，字距把剩下的高度匀开（最多 --nm-gap），整列居中。
+ * 所以两个字到七个字、大屏到手机都正好排在框里，不再按字数分档写字号。
+ *
+ * 新加竖框时：给名字元素写死宽高（能写字的范围用 padding 留出来），再把它加进第 2 节的选择器即可。
+ */
+
+/* ===================== 1. 格子 ===================== */
+
+.plus-inline-name > .plus-nm {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	writing-mode: horizontal-tb;
+	font-weight: inherit;
+	line-height: 1;
+	letter-spacing: 0;
+	white-space: nowrap;
+}
+
+.plus-nc {
+	display: block;
+	flex: none;
+	width: 1em;
+	height: 1em;
+	line-height: 1;
+	text-align: center;
+	/* 魏碑楷体的字面比行框中心高一点，压回正中 */
+	translate: 0 0.036em;
+}
+
+/* 英文数字（SP、26）横写在一格里 */
+.plus-nc.latin {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 0.78em;
+}
+
+.plus-nc.latin > i {
+	font-size: min(0.74em, 1.6em / var(--l, 2));
+	font-style: normal;
+	line-height: 1;
+}
+
+.plus-nc.dot {
+	height: 0.42em;
+	line-height: 0.42em;
+}
+
+/* 前缀各有各的颜色 */
+.plus-nc.plus-pfx {
+	color: #ffe38a;
+	font-weight: 700;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.98),
+		0 0 4px rgba(0, 0, 0, 0.88);
+}
+
+.plus-nc.plus-pfx[data-pfx="武"] {
+	color: #ffd170;
+}
+
+.plus-nc.plus-pfx[data-pfx="威"] {
+	color: #ffcf82;
+}
+
+.plus-nc.plus-pfx[data-pfx="谋"] {
+	color: #d8f7b8;
+}
+
+.plus-nc.plus-pfx[data-pfx="神"] {
+	color: #fff2a6;
+}
+
+.plus-nc.plus-pfx[data-pfx="乐"] {
+	color: #f0dcff;
+}
+
+.plus-nc.plus-pfx[data-pfx="冥"] {
+	color: #e6b8ff;
+}
+
+.plus-nc.plus-pfx[data-pfx="界"] {
+	color: #ffe478;
+}
+
+/* ===================== 2. 定宽定高的竖框：字号按框算 ===================== */
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > :is(.avatar-name, .avatar-name-default).plus-inline-name,
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .name.name2.plus-inline-name,
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .name.plus-inline-name,
+.plus-panel-codex .plus-card-name.plus-inline-name,
+.plus-dp-strip > .plus-dp-vname.plus-inline-name {
+	container-type: size;
+	display: flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	box-sizing: border-box !important;
+	max-height: none !important;
+	margin: 0 !important;
+	overflow: visible !important;
+	writing-mode: horizontal-tb !important;
+	transform: none !important;
+	font-family: var(--plus-main) !important;
+	font-weight: 500 !important;
+	letter-spacing: 0 !important;
+	color: #fff8e6 !important;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.98),
+		0 0 3px rgba(0, 0, 0, 0.86) !important;
+}
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > :is(.avatar-name, .avatar-name-default).plus-inline-name > .plus-nm,
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .name.name2.plus-inline-name > .plus-nm,
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .name.plus-inline-name > .plus-nm,
+.plus-panel-codex .plus-card-name.plus-inline-name > .plus-nm,
+.plus-dp-strip > .plus-dp-vname.plus-inline-name > .plus-nm {
+	flex: none;
+	font-size: min(100cqw, 100cqh / var(--n, 3));
+	gap: clamp(0px, (100cqh - var(--n, 3) * 1em) / (var(--n, 3) + 1), var(--nm-gap, 0.32em));
+}
+
+/* ---------------- 牌桌：势力条（框线图 border_camp*.png 里能写字的那一块） ---------------- */
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > :is(.avatar-name, .avatar-name-default).plus-inline-name {
+	left: 28% !important;
+	right: 28% !important;
+	top: 34.5% !important;
+	bottom: 13.5% !important;
+	width: auto !important;
+	height: auto !important;
+	padding: 1px 0.5px !important;
+}
+
+/* ---------------- 牌桌：副将名，压一条暗底 ---------------- */
+
+body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .name.name2.plus-inline-name {
+	left: calc(50% + 2px) !important;
+	right: auto !important;
+	top: 32px !important;
+	width: 19px !important;
+	height: 84px !important;
+	padding: 4px 1.5px !important;
+	border-radius: 3px;
+	background: linear-gradient(180deg, rgba(20, 12, 7, 0.72), rgba(20, 12, 7, 0.5)) !important;
+}
+
+/* ---------------- 弹窗里的武将牌：势力色竖条，条尾收成箭头 ---------------- */
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
+	left: calc(var(--badge-x, -6px) + 3px) !important;
+	right: auto !important;
+	top: 12px !important;
+	z-index: 4;
+	width: 20px !important;
+	height: 66% !important;
+	padding: 10.5px 1.5px 10px !important;
+	border-radius: 0 !important;
+	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
+	background: linear-gradient(90deg, rgba(232, 194, 114, 0.75) 1px, transparent 1px calc(100% - 1px), rgba(232, 194, 114, 0.75) calc(100% - 1px)), var(--face) !important;
+}
+
+/* ---------------- 武将图鉴、自由选将：同一种竖条 ---------------- */
+
+.plus-panel-codex .plus-card-strip {
+	left: 4px !important;
+	top: 14px !important;
+	bottom: auto !important;
+	z-index: 1;
+	width: 20px !important;
+	height: 66% !important;
+	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
+	background: linear-gradient(90deg, rgba(232, 194, 114, 0.75) 1px, transparent 1px calc(100% - 1px), rgba(232, 194, 114, 0.75) calc(100% - 1px)), linear-gradient(180deg, rgba(var(--fc), 0.96), rgba(var(--fd), 0.97)) !important;
+}
+
+.plus-panel-codex .plus-card > .plus-emblem {
+	left: 2px !important;
+	top: 2px !important;
+	--es: 24px !important;
+}
+
+.plus-panel-codex .plus-card-name.plus-inline-name {
+	left: 4px !important;
+	top: 14px !important;
+	width: 20px !important;
+	height: 66% !important;
+	padding: 14px 1.5px 9px !important;
+}
+
+/* ---------------- 武将详情大卡：徽记和势力章之间 ---------------- */
+
+.plus-dp-strip > .plus-dp-vname.plus-inline-name {
+	--nm-gap: 0.3em;
+	flex: 1;
+	width: 42px;
+	min-height: 0;
+	padding: 10px 6px !important;
+}
+
+/* ===================== 3. 大厅看板：牌匾跟着名字长高，称号在红签里居中 ===================== */
+
+.plus-hero-name.plus-inline-name {
+	--nm-gap: 0.09em;
+	letter-spacing: 0;
+}
+
+.plus-hero-name.plus-inline-name > .plus-nm {
+	gap: var(--nm-gap);
+}
+
+.plus-hero-title {
+	text-align: center;
+	text-indent: 3px;
+}

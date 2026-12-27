@@ -7,7 +7,8 @@
  *    - 关闭十周年UI 在牌局座位名字下方追加的黄色前缀角标（`prefixMark` 的 `v-mark` / `sb-mark` / `wu-mark` / `shen-mark` 等），
  *      不再把前缀从武将名里截掉，而是直接把前缀（武、谋、威、神、乐、冥、界、SP 等）顺排写在武将名字正上方
  *      （如「武诸葛亮」「威张辽」「谋诸葛亮」「威公孙瓒」）；
- *    - 导出 `splitPrefixedName` / `fillPrefixedName`，供牌局座位、图鉴、自由选将、龙纹选将、大厅看板统一调用。
+ *    - 导出 `splitPrefixedName` / `fillPrefixedName`，供牌局座位、图鉴、自由选将、龙纹选将、大厅看板统一调用；
+ *      名字写成一字一格，字号字距由 `plus-name.css` 按竖框大小算，任何字数都居中、不超出。
  */
 import { lib, game, _status } from "noname";
 import { UPDATE_HISTORY } from "../features/welcomeUpdateHistory.js";
@@ -19,7 +20,6 @@ const SERVER_NAME = "十周年";
 const WORD_RE = /(?<!重)新杀/g;
 /** 隐藏的渠道/分服前缀（与 characterNamePrefix.js 保持一致） */
 const HIDDEN_PREFIXES = new Set(["新杀", "手杀", "OL", "TW"]);
-const ASCII_PREFIX_RE = /^[A-Za-z0-9★☆]{1,3}$/;
 
 /** 名字前缀：按“|”拆开逐段去掉“新杀” */
 const cleanPrefix = value =>
@@ -162,8 +162,40 @@ export function splitPrefixedName(id) {
 	return { prefixes, base: rest || cleanFull, full: cleanFull };
 }
 
+/** 每格占的高度，以字号为 1（与 plus-name.css 里 .plus-nc 的高度一致） */
+const CELL = { full: 1, latin: 0.78, dot: 0.42 };
+
+/** 把一段文字拆成竖排的格子：汉字一字一格，连着的英文数字（SP、26）横写在一格里，间隔点只占小半格 */
+function cellsOf(text, prefix) {
+	const cells = [];
+	for (const [token] of text.replace(/\s+/g, "").matchAll(/[A-Za-z0-9.]+|./gu)) {
+		const kind = /^[A-Za-z0-9.]+$/.test(token) ? "latin" : /^[·・•]$/.test(token) ? "dot" : "full";
+		const cell = document.createElement("span");
+		cell.className = `plus-nc${kind === "full" ? "" : ` ${kind}`}${prefix ? " plus-pfx" : ""}`;
+		if (prefix) cell.dataset.pfx = prefix;
+		if (kind === "latin") {
+			const word = document.createElement("i");
+			word.textContent = token;
+			word.style.setProperty("--l", String(token.length));
+			cell.appendChild(word);
+		} else cell.textContent = token;
+		cells.push({ cell, size: CELL[kind] });
+	}
+	return cells;
+}
+
+/** 把格子写进名牌；样式按 --n（一共几格高）算字号和字距，名字几个字都正好排在竖框中间 */
+function writeCells(el, cells) {
+	const column = document.createElement("span");
+	column.className = "plus-nm";
+	column.style.setProperty("--n", String(Math.round(cells.reduce((sum, { size }) => sum + size, 0) * 100) / 100));
+	column.append(...cells.map(({ cell }) => cell));
+	el.replaceChildren(column);
+	el.classList.add("plus-inline-name");
+}
+
 /**
- * 将武将名按「前缀置顶 + 本名顺排」写入竖排/横排容器，避免底部黄色角标割裂名字
+ * 将武将名按「前缀置顶 + 本名顺排」写入竖框，前缀带各自的颜色
  * @param {HTMLElement | null | undefined} el
  * @param {string} id
  */
@@ -171,25 +203,36 @@ export function fillPrefixedName(el, id) {
 	if (!el || !id) return;
 	const { prefixes, base, full } = splitPrefixedName(id);
 	if (!full) return;
+	writeCells(el, [...prefixes.flatMap(prefix => cellsOf(prefix, prefix)), ...cellsOf(base)]);
+}
 
-	const frag = document.createDocumentFragment();
-	for (const pfx of prefixes) {
-		const span = document.createElement("span");
-		span.className = ASCII_PREFIX_RE.test(pfx) ? "plus-pfx latin" : "plus-pfx";
-		span.dataset.pfx = pfx;
-		span.textContent = pfx;
-		frag.appendChild(span);
+/** 不是武将名的字（“一号位”“自选主将”“隐匿”）也按同一种排法写进竖框 */
+export function fillPlainName(el, text) {
+	if (el && text) writeCells(el, cellsOf(text));
+}
+
+/* 本体在变身、易主、选将途中会直接改写名牌的内容，改完要重新排一遍 */
+const nameOwners = new WeakMap();
+const nameWatcher = new MutationObserver(records => {
+	for (const el of new Set(records.map(record => record.target))) {
+		if (el.childNodes.length === 1 && el.firstChild.classList?.contains("plus-nm")) continue;
+		const text = plain(el.innerHTML).replace(/\s+/g, "");
+		if (!text) {
+			el.classList.remove("plus-inline-name");
+			continue;
+		}
+		const { player, slot } = nameOwners.get(el) || {};
+		const id = slot === 2 ? player?.name2 : player?.name1 || player?.name;
+		const known = id && lib.character?.[id] ? splitPrefixedName(id) : null;
+		if (known && text.endsWith(known.base)) fillPrefixedName(el, id);
+		else fillPlainName(el, text);
 	}
-	const baseSpan = document.createElement("span");
-	baseSpan.className = "plus-bname";
-	baseSpan.textContent = base;
-	frag.appendChild(baseSpan);
+});
 
-	el.replaceChildren(frag);
-	el.classList.add("plus-inline-name");
-	// 英文双字前缀（如 SP）在竖排下走纵中横，只占 1 格视觉高度
-	const visualLen = prefixes.reduce((sum, p) => sum + (ASCII_PREFIX_RE.test(p) ? 1 : p.length), 0) + base.length;
-	el.dataset.plusLen = String(visualLen);
+function watchName(el, player, slot) {
+	if (!el || nameOwners.has(el)) return;
+	nameOwners.set(el, { player, slot });
+	nameWatcher.observe(el, { childList: true });
 }
 
 /** 清理座位上遗留的底部黄色前缀角标，并将主副将全名（前缀置顶）写回名称栏 */
@@ -203,6 +246,11 @@ function formatPlayerNames(player) {
 			/* 忽略清理异常 */
 		}
 	}
+	watchName(player.node?.name, player, 1);
+	watchName(player.node?.name2, player, 2);
+	// 没亮出武将时竖框里写的是“主将”“隐匿”
+	const hidden = player.node?.campWrap?.node?.avatarDefaultName;
+	if (hidden && !hidden.classList.contains("plus-inline-name")) fillPlainName(hidden, plain(hidden.innerHTML).trim());
 	const char1 = player.name1 || player.name;
 	if (char1 && lib.character?.[char1] && player.node?.name) {
 		if (!(getModeSafe() === "guozhan" && player.isUnseen?.(0))) {
