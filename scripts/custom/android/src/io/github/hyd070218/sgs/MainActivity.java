@@ -13,6 +13,7 @@ import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -78,8 +79,8 @@ public final class MainActivity extends Activity {
 		setContentView(root);
 		offline = offlineView();
 		openGame();
-		hideBars();
-		checkEngine();
+		hideBars(getWindow());
+		if (engineReady()) load();
 	}
 
 	/* ---------------- 网页 ---------------- */
@@ -109,7 +110,6 @@ public final class MainActivity extends Activity {
 		root.removeAllViews();
 		root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		root.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-		load();
 	}
 
 	private void load() {
@@ -163,6 +163,7 @@ public final class MainActivity extends Activity {
 			root.removeAllViews();
 			web.destroy();
 			openGame();
+			load();
 			toast(R.string.reloaded);
 			return true;
 		}
@@ -219,7 +220,12 @@ public final class MainActivity extends Activity {
 	private void show(AlertDialog.Builder builder) {
 		AlertDialog dialog = builder.create();
 		dialog.setCanceledOnTouchOutside(false);
+		// 弹窗一拿到焦点，系统就会把导航栏放出来盖住牌桌；先不给焦点，藏好再给
+		Window window = dialog.getWindow();
+		window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
 		dialog.show();
+		hideBars(window);
+		window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
 	}
 
 	/** 网页能直接叫的本领，对应网页里的 window.SgsApp；网页那头在 scripts/custom/web/boot.js */
@@ -301,22 +307,31 @@ public final class MainActivity extends Activity {
 
 	/* ---------------- 系统 ---------------- */
 
-	private void checkEngine() {
+	/** 太旧的网页组件打开游戏只会满屏报错，先说清楚怎么更新，玩家坚持再载入 */
+	private boolean engineReady() {
 		Matcher chrome = Pattern.compile("Chrome/(\\d+)").matcher(web.getSettings().getUserAgentString());
-		int engine = chrome.find() ? Integer.parseInt(chrome.group(1)) : 0;
-		if (engine >= MIN_ENGINE || engine == 0) return;
-		show(new AlertDialog.Builder(this).setTitle(R.string.old_engine_title).setMessage(getString(R.string.old_engine, engine, MIN_ENGINE)).setPositiveButton(R.string.old_engine_go, null));
+		int engine = chrome.find() ? Integer.parseInt(chrome.group(1)) : MIN_ENGINE;
+		if (engine >= MIN_ENGINE) return true;
+		show(new AlertDialog.Builder(this).setCancelable(false).setTitle(R.string.old_engine_title).setMessage(getString(R.string.old_engine, engine, MIN_ENGINE)).setPositiveButton(R.string.old_engine_update, (dialog, which) -> {
+			try {
+				startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview")));
+			} catch (ActivityNotFoundException error) {
+				toast(R.string.no_store);
+			}
+			finish();
+		}).setNegativeButton(R.string.old_engine_go, (dialog, which) -> load()));
+		return false;
 	}
 
 	@SuppressWarnings("deprecation")
-	private void hideBars() {
+	private void hideBars(Window window) {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-			WindowInsetsController bars = getWindow().getDecorView().getWindowInsetsController();
+			WindowInsetsController bars = window.getDecorView().getWindowInsetsController();
 			if (bars == null) return;
 			bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
 			bars.hide(WindowInsets.Type.systemBars());
 		} else {
-			getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+			window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 		}
 	}
 
@@ -327,7 +342,7 @@ public final class MainActivity extends Activity {
 	@Override
 	public void onWindowFocusChanged(boolean focused) {
 		super.onWindowFocusChanged(focused);
-		if (focused) hideBars();
+		if (focused) hideBars(getWindow());
 	}
 
 	@Override

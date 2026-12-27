@@ -18,19 +18,20 @@ const APP = "io.github.hyd070218.sgs";
 const PORT = 9333;
 fs.mkdirSync(shots, { recursive: true });
 
-const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 1 << 26 });
+const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 1 << 26, timeout: 90e3 });
 const shell = command => adb("shell", command);
 const start = () => shell(`am start -W -n ${APP}/.MainActivity`);
 const back = () => shell("input keyevent KEYCODE_BACK");
 const network = on => shell(`svc wifi ${on ? "enable" : "disable"}; svc data ${on ? "enable" : "disable"}`);
 const front = () => shell("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'").includes(APP);
 let count = 0;
-const shot = name => fs.writeFileSync(path.join(shots, `${String(++count).padStart(2, "0")}-${name}.png`), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 28 }));
+const shot = name => fs.writeFileSync(path.join(shots, `${String(++count).padStart(2, "0")}-${name}.png`), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 28, timeout: 90e3 }));
 
 let bad = 0;
+const begin = Date.now();
 const check = (name, ok, detail = "") => {
 	if (!ok) bad++;
-	console.log(`${ok ? "✔" : "✖"} ${name}${detail === "" ? "" : `　${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
+	console.log(`${Math.round((Date.now() - begin) / 1000)}s ${ok ? "✔" : "✖"} ${name}${detail === "" ? "" : `　${typeof detail === "string" ? detail : JSON.stringify(detail)}`}`);
 	return ok;
 };
 async function until(test, seconds, step = 700) {
@@ -97,7 +98,7 @@ console.log("设备：安卓", shell("getprop ro.build.version.release").trim(),
 
 if (process.argv.includes("--old-engine")) {
 	start();
-	check("网页组件太旧时有说明", Boolean(await until(() => button("先这样玩"), 40)));
+	check("网页组件太旧时有说明", Boolean(await until(() => button("去更新"), 60)));
 	shot("组件太旧");
 	process.exit(bad ? 1 : 0);
 }
@@ -118,9 +119,7 @@ shot("首次下载");
 check("进入大厅", Boolean(await inLobby(240)), `${Math.round((Date.now() - since) / 1000)} 秒`);
 await sleep(3000);
 shot("大厅");
-const facts = await page(
-	"(async()=>({ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio,screen.width,screen.height],sw:!!navigator.serviceWorker?.controller,files:(await(await caches.open('sgs-files')).keys()).length,full:document.fullscreenEnabled,app:typeof SgsApp?.save,hint:document.documentElement.dataset.hint??'',touch:matchMedia('(pointer: coarse)').matches,quota:Math.round((await navigator.storage.estimate()).quota/1e6)}))()"
-);
+const facts = await page("(async()=>({ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio,screen.width,screen.height],sw:!!navigator.serviceWorker?.controller,files:(await(await caches.open('sgs-files')).keys()).length,full:document.fullscreenEnabled,app:typeof SgsApp?.save,hint:document.documentElement.dataset.hint??'',touch:matchMedia('(pointer: coarse)').matches,quota:Math.round((await navigator.storage.estimate()).quota/1e6)}))()");
 check("缓存可用", facts.sw && facts.files > 1000, facts);
 
 back();

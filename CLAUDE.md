@@ -96,7 +96,7 @@ zziyoo/decadeUI（十周年UI原作者）──fork──> hyd070218/decadeUI �
 | noname | `AGENTS.md` | 开头加了「0. 后续 AI 制作更新必读」一节（反重力、Codex 自动读的是这个文件，不读 `CLAUDE.md`） | 接受上游后补回这一节 |
 | decadeUI | `extension.js` | 最后一个 import 之后加 `import "./src/plus/index.js";` 一行 | 接受上游后补回这一行 |
 
-除此之外全是新增文件：`apps/core/extension/十周年神仙精选/`、`apps/core/extension/十周年UI/`（上游无此目录）、`scripts/custom/`、`.github/workflows/deploy-web.yml`、`CLAUDE.md`、`PLAY_GUIDE.md`；decadeUI 侧的 `src/plus/`、`src/styles/plus*.css`、`src/styles/plus-fonts/`、`docs/plus-customization.md`、`AGENTS.md`（给 AI 工具看的约定，不同步过来）。新功能请继续往这些位置加。默认值类的需求优先写成扩展里的一次性预设（参考 `十周年UI/src/plus/presets.js`），不要再往 `config.json` 里加键。
+除此之外全是新增文件：`apps/core/extension/十周年神仙精选/`、`apps/core/extension/十周年UI/`（上游无此目录）、`scripts/custom/`、`.github/workflows/deploy-web.yml`、`.github/workflows/android-app.yml`、`CLAUDE.md`、`PLAY_GUIDE.md`；decadeUI 侧的 `src/plus/`、`src/styles/plus*.css`、`src/styles/plus-fonts/`、`docs/plus-customization.md`、`AGENTS.md`（给 AI 工具看的约定，不同步过来）。新功能请继续往这些位置加。默认值类的需求优先写成扩展里的一次性预设（参考 `十周年UI/src/plus/presets.js`），不要再往 `config.json` 里加键。
 
 ### 6.3 首次设置（每台电脑做一次）
 
@@ -164,3 +164,14 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 字体按“游戏里出现过的字 + 常用字”裁剪，新加的文字会自动算进去，不用手动维护。
 - 本机试网页版：`pnpm build && node scripts/custom/web/build.mjs --no-media`，再用任意静态服务器托管 `dist-web/`（`localhost` 或 HTTPS 才有缓存能力）。不要用 `pnpm serve` 测，它带文件接口，测不出问题。
 - 本体升级后网页版打不开时，先看 `dist/index.html` 里的 importmap 和本体启动时请求了哪些 `/xxx` 接口，对照 `boot.js` 的 `installFileApi`。
+
+## 8. 安卓应用（APK）
+
+`scripts/custom/android/` 是一个几十 KB 的外壳：全屏、横屏打开第 7 节的网页版。游戏不在安装包里，检查更新、下载、断网能玩全由网页版负责，所以**改游戏不用重打安装包**，合并进 `main` 应用里自动就是新版。
+
+- 上游的 `apps/mobile` 是另一回事：它把整个游戏打进安装包，每次更新都要重装，这里不用它。
+- 外壳只做网页做不到的事：隐藏系统栏、屏幕常亮、返回键当 Esc 交给游戏（大厅里没东西可收时连按两次退出）、切到后台时停住、把导出的存档交给系统“另存为”、选文件、网页组件太旧或没网时给说明。能写在网页里的都写在 `web/boot.js`（页面里有 `window.SgsApp` 就是在应用里）。
+- 签好名的 `sgs.apk` 直接入库，`web/build.mjs` 把它放进网页版，下载地址 https://hyd070218.github.io/noname/sgs.apk 。
+- 改了外壳：`AndroidManifest.xml` 的 `versionCode` 加 1 → 用**原来那把签名钥匙**运行 `build.mjs`（用法写在文件开头）→ 连同新的 `sgs.apk` 一起提交。钥匙不入库（仓库是公开的），在 Claude 项目文件夹 `android/sgs-release.jks`，密码在旁边的 `sgs-release.pass.txt`；换了钥匙，手机会要求先卸载旧应用，存档就没了。手上没有钥匙时停下来问用户要。
+- 外壳有改动时，`.github/workflows/android-app.yml` 会在安卓模拟器里真装一遍、走一遍（`check.mjs`），截图在运行结果的 Artifacts 里。
+- `targetSdkVersion` 停在 34：再高系统会强制铺进刘海区，还会在大屏上忽略横屏设置。

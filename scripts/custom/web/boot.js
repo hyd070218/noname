@@ -409,7 +409,10 @@
 				const latest = /const RELEASE = \{"version":"([\w-]+)"/.exec(page)?.[1];
 				if (!latest || latest === RELEASE.version) return;
 				await (await caches.open(META_CACHE)).put(PAGE_KEY, new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
-				if (document.querySelector(".plus-lobby.shown")) location.reload();
+				if (!document.querySelector(".plus-lobby.shown")) return;
+				// 本体在离开页面时会问“是否离开”，大厅里没有牌局可丢，不用问
+				window.onbeforeunload = null;
+				location.reload();
 			} catch {
 				// 没网就算了，下次再查
 			}

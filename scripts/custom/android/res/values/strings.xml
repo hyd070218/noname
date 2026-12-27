@@ -10,6 +10,8 @@
 	<string name="saved">已保存</string>
 	<string name="save_failed">没有保存成功</string>
 	<string name="old_engine_title">手机的网页组件太旧</string>
-	<string name="old_engine">游戏画面靠系统自带的「Android System WebView」显示，这台手机上是 %1$d 版，至少要 %2$d 版才正常。\n\n请到应用商店搜索「Android System WebView」更新，或把手机系统更新到最新，再打开游戏。</string>
+	<string name="old_engine">游戏画面靠系统自带的「Android System WebView」显示，这台手机上是 %1$d 版，至少要 %2$d 版才正常。\n\n请点「去更新」，或在应用商店搜索「Android System WebView」更新；商店里没有的话，把手机系统更新到最新，再打开游戏。</string>
+	<string name="old_engine_update">去更新</string>
+	<string name="no_store">没有找到应用商店</string>
 	<string name="old_engine_go">先这样玩</string>
 </resources>
