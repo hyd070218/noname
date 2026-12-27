@@ -26,11 +26,9 @@ jobs:
             matrix:
                 include:
                     - { api: 30, gpu: swiftshader_indirect, args: --old-engine }
-                    - { api: 34, gpu: swiftshader_indirect, args: "" }
-                    - { api: 34, gpu: swangle_indirect, args: "" }
-                    - { api: 35, gpu: swiftshader_indirect, args: "" }
-                    - { api: 36, gpu: swangle_indirect, args: "" }
-                    - { api: 36, gpu: lavapipe, args: "" }
+                    - { api: 34, gpu: swiftshader_indirect, args: --no-webgl }
+                    - { api: 35, gpu: swiftshader_indirect, args: --no-webgl }
+                    - { api: 36, gpu: swiftshader_indirect, args: --no-webgl }
         steps:
             - uses: actions/checkout@v6
               with:

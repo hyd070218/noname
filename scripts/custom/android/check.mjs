@@ -91,9 +91,14 @@ const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
 
 /* ---------------- 走一遍 ---------------- */
 
+// 模拟器刚开机时很忙，桌面自己会弹“没有响应”挡在前面
+shell("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null");
+await sleep(20000);
 adb("install", "-r", path.join(here, "sgs.apk"));
 shell(`pm clear ${APP}`);
 shell("settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed");
+// 模拟器用软件模拟显卡，碰上牌桌的特效画布（WebGL）整个会崩；真手机没有这个问题，只在这里关掉
+if (process.argv.includes("--no-webgl")) shell("echo '_ --disable-webgl --disable-webgl2' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line");
 console.log("设备：安卓", shell("getprop ro.build.version.release").trim(), "，网页组件", shell("dumpsys webviewupdate | grep -i 'current webview package' || true").trim());
 
 if (process.argv.includes("--old-engine")) {
@@ -112,11 +117,14 @@ network(true);
 await until(() => shell("ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && echo ok || true").includes("ok"), 40);
 await sleep(3000);
 await press("重试");
-check("协议确认窗", await press("确定"));
 let since = Date.now();
-await until(async () => (await page("document.querySelector('.web-status')?.textContent", 5))?.includes("%"), 30);
+await until(async () => (await page("document.querySelector('.web-status')?.textContent", 5))?.includes("%"), 30, 200);
 shot("首次下载");
-check("进入大厅", Boolean(await inLobby(240)), `${Math.round((Date.now() - since) / 1000)} 秒`);
+check("下载完成，出现协议确认窗", Boolean(await until(() => button("确定"), 180)), `${Math.round((Date.now() - since) / 1000)} 秒`);
+shot("协议");
+await press("确定");
+since = Date.now();
+check("进入大厅", Boolean(await inLobby(150)), `${Math.round((Date.now() - since) / 1000)} 秒`);
 await sleep(3000);
 shot("大厅");
 const facts = await page("(async()=>({ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio,screen.width,screen.height],sw:!!navigator.serviceWorker?.controller,files:(await(await caches.open('sgs-files')).keys()).length,full:document.fullscreenEnabled,app:typeof SgsApp?.save,hint:document.documentElement.dataset.hint??'',touch:matchMedia('(pointer: coarse)').matches,quota:Math.round((await navigator.storage.estimate()).quota/1e6)}))()");
