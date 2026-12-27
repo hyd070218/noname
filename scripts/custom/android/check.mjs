@@ -93,13 +93,15 @@ function measure() {
 	frame = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node)?.slice(1, 4).map(Number);
 	console.log("网页位置", frame);
 }
+/** 网页组件旧（Chromium 128 以前）、游戏又没换算过时，量出来的是缩放前的位置（见十周年UI 的 src/plus/rect.js） */
+const OLD_RECT = "(()=>{const n=document.createElement('div');n.style.cssText='position:fixed;width:10px;zoom:2';document.documentElement.append(n);const w=n.getBoundingClientRect().width;n.remove();return w<15})()";
 /** 用手指真点页面里的一个元素，点到 done 成立为止（模拟器忙的时候会漏掉点按） */
 async function touch(expression, done, tries = 4) {
 	const [left, top, right] = frame;
 	await page("window.__taps=[];for(const type of ['pointerdown','click'])addEventListener(type,e=>__taps.push([type,Math.round(e.clientX),Math.round(e.clientY),e.target.className||e.target.nodeName]),true)");
 	const over = () => page(done, 5);
 	for (let i = 0; i < tries; i++) {
-		const at = await page(`(()=>{const r=(${expression})?.getBoundingClientRect();return r?.width?[r.left+r.width/2,r.top+r.height/2,innerWidth]:null})()`);
+		const at = await page(`(()=>{const node=${expression},r=node?.getBoundingClientRect();if(!r?.width)return null;let k=1;if(${OLD_RECT})for(let n=node;n;n=n.parentElement)k*=parseFloat(getComputedStyle(n).zoom)||1;return [(r.left+r.width/2)*k,(r.top+r.height/2)*k,innerWidth]})()`);
 		if (at) {
 			const scale = (right - left) / at[2];
 			shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);
