@@ -1,5 +1,7 @@
 # CLAUDE.md —《三国杀十周年定制版》开发约定
 
+> **后续 AI 制作更新必读。** 反重力、Codex 自动读的是 `AGENTS.md`，那里写了最容易漏的几条；完整约定以本文件为准，改了硬规矩要两边一起改。
+
 本仓库是基于无名杀（noname，Vite + TypeScript monorepo）的个人定制版。通用工程规范见 `AGENTS.md`，本文件只记录定制相关的约定。
 
 ## 1. 启动与构建（pnpm）
@@ -91,7 +93,7 @@ zziyoo/decadeUI（十周年UI原作者）──fork──> hyd070218/decadeUI �
 | --- | --- | --- | --- |
 | noname | `apps/core/game/config.json` | `layout` 改为 `nova`；`extensions` 填入两个扩展并加两个 `extension_*_enable` | 先全部接受上游，再把这 3 处改回来 |
 | noname | `apps/core/.gitignore` | 放行 `extension/十周年UI/`、`extension/十周年神仙精选/` 各两行 | 接受上游后补回这 4 行 |
-| noname | `AGENTS.md` | 开头加了「0. 定制版必读」一节（反重力、Codex 自动读的是这个文件，不读 `CLAUDE.md`） | 接受上游后补回这一节 |
+| noname | `AGENTS.md` | 开头加了「0. 后续 AI 制作更新必读」一节（反重力、Codex 自动读的是这个文件，不读 `CLAUDE.md`） | 接受上游后补回这一节 |
 | decadeUI | `extension.js` | 最后一个 import 之后加 `import "./src/plus/index.js";` 一行 | 接受上游后补回这一行 |
 
 除此之外全是新增文件：`apps/core/extension/十周年神仙精选/`、`apps/core/extension/十周年UI/`（上游无此目录）、`scripts/custom/`、`.github/workflows/deploy-web.yml`、`CLAUDE.md`、`PLAY_GUIDE.md`；decadeUI 侧的 `src/plus/`、`src/styles/plus*.css`、`src/styles/plus-fonts/`、`docs/plus-customization.md`、`AGENTS.md`（给 AI 工具看的约定，不同步过来）。新功能请继续往这些位置加。默认值类的需求优先写成扩展里的一次性预设（参考 `十周年UI/src/plus/presets.js`），不要再往 `config.json` 里加键。
