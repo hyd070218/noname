@@ -222,7 +222,8 @@ body.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.du
 .plus-out-bar {
 	position: absolute;
 	left: 50%;
-	bottom: 168px;
+	/* 跟着牌桌高度走，矮屏上才不会压到上面“你已阵亡，正在观战”那一行 */
+	bottom: calc(20% + 24px);
 	z-index: 6;
 	display: flex;
 	gap: 18px;

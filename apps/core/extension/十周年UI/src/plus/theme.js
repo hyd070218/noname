@@ -1,11 +1,12 @@
 /**
  * @fileoverview 十周年体验增强 - 官方牌桌风格
  * @description
- * 样式都在 src/styles/plus-theme.css，这里只做三件需要脚本配合的小事：
+ * 样式都在 src/styles/plus-theme.css，这里只做几件需要脚本配合的小事：
  * - body.dui-plus-theme 开关；
  * - 给十周年UI 的手牌提示打标记（有内容时提示条才显示底色；有提示时让本体提示框让位），
  *   做法是包装 decadeUI.showHandTip 返回的提示元素的 show/hide/close，不改上游文件；
  * - 包装 game.Jindutiaoplayer：倒计时建好后挪进牌桌并加类名，好让它紧贴在提示条下方；
+ * - 手机、平板上去掉十周年UI 的 dui-mobile，和电脑用同一套按钮、提示条；
  * - 出牌阶段本体会在左侧再放一个「结束回合」，十周年UI 已把取消键改成「回合结束」，
  *   给本体那个打上标记，样式里只在取消键确实存在时把它藏起来（官方只有「确定 / 回合结束」两个键）。
  * 都是在原方法调用之后追加，原逻辑一行不动；关掉开关后只剩几个无样式的类名。
@@ -328,11 +329,29 @@ const watchControls = () => {
 	syncControlBarClearance();
 };
 
+/**
+ * 十周年UI 在手机、平板上会给牌桌加 dui-mobile，换成它的老式按钮和提示框，挡掉整套官方牌桌样式。
+ * 整屏等比适配之后手机和电脑是同一张画布，不需要另一套摆法：它每次重排加上，这里随即去掉。
+ */
+const unifyTouchTable = () => {
+	const layout = window.decadeUI?.layout;
+	if (typeof layout?.resize !== "function" || layout.resize._plusTheme) return;
+	const original = layout.resize;
+	layout.resize = function (...args) {
+		const result = original.apply(this, args);
+		if (plusOn(lib, "theme")) ui.arena?.classList.remove("dui-mobile");
+		return result;
+	};
+	layout.resize._plusTheme = true;
+	if (plusOn(lib, "theme")) ui.arena?.classList.remove("dui-mobile");
+};
+
 /** 牌桌建好时调用一次 */
 export function setupTheme() {
 	setThemeEnabled(plusOn(lib, "theme"));
 	if (installed) return;
 	installed = true;
+	unifyTouchTable();
 	hookHandTip();
 	hookCountdown();
 	hookEndButton();

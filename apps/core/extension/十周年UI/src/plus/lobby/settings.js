@@ -220,7 +220,8 @@ function pageMedia() {
 					onInput: v => ui.backgroundMusic && (ui.backgroundMusic.volume = v / 8),
 					onCommit: commitMusic,
 				}),
-				"拖到最左自动静音，拖动时实时试听"
+				// 苹果手机、平板不许网页调背景音乐的大小，只有静音管用
+				lib.device === "ios" ? "拖到最左静音；大小用机身的音量键调" : "拖到最左自动静音，拖动时实时试听"
 			),
 			tracks ? row("背景乐曲", tracks, "切换大厅与对局背景音乐", { wide: true }) : null,
 			row(
@@ -251,7 +252,8 @@ function pageMedia() {
 				),
 				"整体放大或缩小牌桌与控件尺寸"
 			),
-			row("全屏显示", sw(!!document.fullscreenElement, setFullscreen), "按 Esc 也可随时退出全屏"),
+			// 苹果手机的浏览器不许网页全屏，开关留着也没用（添加到主屏幕后本来就是全屏）
+			document.fullscreenEnabled ? row("全屏显示", sw(!!document.fullscreenElement, setFullscreen), lib.config.touchscreen ? "收起浏览器的地址栏，牌桌更大" : "按 Esc 也可随时退出全屏") : null,
 			row(
 				"显示实时帧率",
 				sw(getToggle("fps"), on => setToggle("fps", on)),
@@ -355,11 +357,14 @@ function pageLook(ctx) {
 				"控制自己武将卡与技能列位于右下角或左下角",
 				{ tag: "需重载" }
 			),
-			row(
-				"悬停 0.5 秒查武将技能",
-				sw(getToggle("seatHover"), on => setToggle("seatHover", on)),
-				"鼠标停在角色卡面内 0.5 秒弹出技能；右键始终可固定查看"
-			),
+			// 触屏没有悬停，按住武将半秒就是看资料
+			lib.config.touchscreen
+				? null
+				: row(
+						"悬停 0.5 秒查武将技能",
+						sw(getToggle("seatHover"), on => setToggle("seatHover", on)),
+						"鼠标停在角色卡面内 0.5 秒弹出技能；右键始终可固定查看"
+					),
 		]),
 	];
 }
@@ -397,9 +402,9 @@ function pagePlay() {
 		]),
 		group("手牌", [
 			row(
-				"悬停看大牌",
+				lib.config.touchscreen ? "长按看大牌" : "悬停看大牌",
 				sw(getToggle("cardPreview"), on => setToggle("cardPreview", on)),
-				"鼠标稍停在手牌上浮出放大牌面与完整效果说明"
+				`${lib.config.touchscreen ? "按住一张手牌" : "鼠标稍停在手牌上"}浮出放大牌面与完整效果说明`
 			),
 			row(
 				"摸牌后自动整理手牌",
@@ -711,7 +716,7 @@ export function openSettings(ctx = {}) {
 		else ui.click?.configMenu?.();
 	};
 
-	const footHint = inGame ? "设置即时生效 · 打开期间牌局已暂停" : "设置即时生效并自动保存 · Esc 关闭";
+	const footHint = inGame ? "设置即时生效 · 打开期间牌局已暂停" : `设置即时生效并自动保存${lib.config.touchscreen ? "" : " · Esc 关闭"}`;
 
 	const panel = h("div.plus-sys", { role: "dialog", "aria-modal": "true", "aria-label": "系统设置" }, [
 		h("div.plus-sys-head", null, [

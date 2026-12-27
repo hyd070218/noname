@@ -212,6 +212,8 @@
 
 .plus-fav.wide {
 	display: inline-flex;
+	flex: none;
+	white-space: nowrap;
 	align-items: center;
 	justify-content: center;
 	gap: 7px;

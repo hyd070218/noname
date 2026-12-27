@@ -412,6 +412,40 @@ body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.
 	color: rgba(243, 230, 200, 0.55);
 }
 
+/* 矮屏（手机横屏）：窗口下面腾不出地方，空位收掉（说明里已写“地主多三名候选武将”），窗口再往上抬一截 */
+@media (max-height: 560px) {
+	.plus-bid-slot,
+	.plus-bid-perk > em {
+		display: none;
+	}
+
+	body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-bidding:not(.fullwidth):not([data-plus-cards]) {
+		--plus-choose-lift: 72px;
+	}
+}
+
+/* 图鉴详情：矮屏上大卡连同「聆听台词」一起收进一屏，头冠不再伸到标题栏后面 */
+@media (max-height: 560px) {
+	.plus-panel-codex .plus-dp-stage {
+		width: 246px !important;
+		padding-bottom: 0 !important;
+		gap: 10px !important;
+	}
+
+	.plus-panel-codex .plus-dp-card {
+		width: 236px !important;
+		height: 340px !important;
+	}
+}
+
+/* 平板：四名候选占满一行，空位落到第二行，收矮一点，倍率那一行不压窗口的边 */
+@media (max-width: 1180px) and (min-height: 561px) {
+	.plus-bid-slot {
+		height: 118px;
+		margin-top: 4px;
+	}
+}
+
 /* ===================== 4. 手机横屏：按键放大、往座位边上靠 ===================== */
 
 @media (pointer: coarse) {

@@ -1,5 +1,36 @@
 # 开玩指南：三国杀十周年定制版
 
+## 网页版：手机、iPad、电脑打开就玩（推荐）
+
+网址：**https://hyd070218.github.io/noname/**
+
+不用装任何东西，打开就是大厅。第一次要下载约 50 MB（建议连 Wi-Fi），之后打开几秒就进，没网也能玩。
+
+**放到桌面，像 App 一样全屏玩**
+
+- iPhone / iPad：用 Safari 打开网址 → 点「分享」按钮（方框里一个向上的箭头）→「添加到主屏幕」。以后从桌面图标打开。
+- 安卓：用 Chrome 打开网址 → 右上角菜单 →「添加到主屏幕」或「安装应用」。
+- 电脑：用 Chrome 或 Edge 打开，地址栏右边有个安装图标，点一下；不装也行，收藏网址即可。
+
+手机、平板请横着拿。
+
+**怎么更新**：什么都不用做。`main` 分支有了新提交（反重力、Codex、Claude 改完合并进来），GitHub 会自动重新打包发布，大约十分钟后，各台设备下次打开就是新版，只下载改过的那几个文件。想看发布到哪一步：仓库的 [Actions](https://github.com/hyd070218/noname/actions) 页，绿勾是发布好了，红叉是失败了（失败时网址上仍是上一版，照样能玩）。
+
+**第一次要打开的两个开关（只做一次）**
+
+1. 打开 https://github.com/hyd070218/noname/actions ，点绿色按钮「I understand my workflows, go ahead and enable them」。没有这个按钮就跳过。
+2. 打开 https://github.com/hyd070218/noname/settings/pages ，把「Source」选成「GitHub Actions」。
+
+然后到 Actions 页左侧点「发布网页版」→ 右边「Run workflow」跑第一次，或者等下一次合并。
+
+**要知道的几件事**
+
+- 网址是公开的，知道的人都能打开；里面只有游戏，没有你的账号信息。
+- 战绩、收藏、设置存在各自设备的浏览器里，手机和电脑之间不会互相同步；清除浏览器数据会一起清掉。iPhone / iPad 上，Safari 里打开和从桌面图标打开算两份，认准桌面图标就好。
+- iPhone / iPad 上背景音乐的大小用机身音量键调（苹果不许网页调），设置里拖到最左可以静音。
+- 改了 decadeUI 仓库，要同步进 noname 仓库并合并到 `main` 才会上线（见第四节）。
+- 网页版不能在游戏里导入扩展、换素材：把文件放进仓库，合并后自动上线。
+
 ## 一、Windows 本地一键开玩
 
 1. 安装两样东西（装一次就行）：
@@ -84,25 +115,26 @@
 - 立绘建议 jpg、竖版；语音用 mp3。覆盖后按 Ctrl+F5 强制刷新。
 - 十周年UI 的露头、立绘、动皮目录已设置为不入 Git，放大文件不会把仓库撑爆。
 
-## 三、部署到 Linux VPS（推荐纯静态 + Nginx）
+## 三、部署到自己的 Linux VPS（可选）
 
-在 VPS 上（以 Ubuntu 为例）：
+网页版已经放在 GitHub 上免费托管，一般用不到自己的服务器。想放到自己的域名下，用的是同一份产物 `dist-web/`（`dist/` 需要本地文件服务配合，直接放到 Nginx 上打不开）。以 Ubuntu 为例：
 
 ```bash
-# 1. 安装 Node 22 与 pnpm
+# 1. 安装 Node 22、pnpm，和压缩素材用的工具
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs nginx git
+sudo apt install -y nodejs nginx git jpegoptim ffmpeg fonttools python3-brotli
 sudo npm install -g pnpm
 
 # 2. 拉代码并构建
 git clone https://github.com/hyd070218/noname.git
 cd noname
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install
-pnpm build                      # 产物在 noname/dist/（约 1.5 GB，含全部素材）
+pnpm build                              # 产物在 dist/（约 1.5 GB）
+node scripts/custom/web/build.mjs       # 加工成网页版 dist-web/（约 0.8 GB，第一次压缩素材要几分钟）
 
 # 3. 放到网站目录
 sudo mkdir -p /var/www/sgs
-sudo rsync -a --delete dist/ /var/www/sgs/
+sudo rsync -a --delete dist-web/ /var/www/sgs/
 ```
 
 Nginx 站点配置 `/etc/nginx/sites-available/sgs`：
@@ -110,7 +142,7 @@ Nginx 站点配置 `/etc/nginx/sites-available/sgs`：
 ```nginx
 server {
     listen 80;
-    server_name 你的域名或IP;
+    server_name 你的域名;
     root /var/www/sgs;
     index index.html;
 
@@ -118,13 +150,11 @@ server {
     # auth_basic "SGS";
     # auth_basic_user_file /etc/nginx/.sgs_passwd;
 
+    gzip on;
+    gzip_types text/css application/javascript application/json application/manifest+json;
+
     location / {
         try_files $uri $uri/ =404;
-    }
-
-    # 素材多，开缓存
-    location ~* \.(jpg|png|webp|mp3|ogg|skel|atlas)$ {
-        expires 30d;
     }
 }
 ```
@@ -132,14 +162,14 @@ server {
 ```bash
 sudo ln -s /etc/nginx/sites-available/sgs /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
-# 需要 HTTPS：sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx
+sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx    # 换成 HTTPS
 ```
 
 注意：
 
+- 要用 HTTPS。只有 http 时也能玩，但浏览器不许缓存到本机：每次打开都要重新下载，断网打不开，也不能添加到桌面全屏。
 - 不要把 `pnpm serve`（本地文件服务，端口 8089）直接暴露到公网。它带有写文件、删文件的接口，只适合本机使用。
-- 纯静态部署下，游戏内“导入扩展 / 在线更新”等需要写文件的功能不可用，换素材请在本地改好后重新 `pnpm build` 并 `rsync` 上去。
-- 更新版本：`git pull && pnpm install && pnpm build && sudo rsync -a --delete dist/ /var/www/sgs/`。
+- 更新版本：`git pull && pnpm install && pnpm build && node scripts/custom/web/build.mjs && sudo rsync -a --delete dist-web/ /var/www/sgs/`。
 
 ## 四、以后怎么拉取原作者的更新
 

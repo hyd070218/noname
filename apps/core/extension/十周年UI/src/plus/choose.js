@@ -97,7 +97,8 @@ function placePair(dialog, scroll) {
 	document.body.style.setProperty("--plus-choose-shift", `${shift}px`);
 	// 屏幕坐标 → body 坐标（本体缩放界面时 body 带 transform: scale）
 	const centerX = (arena.left + arena.width / 2) / zoom + shift;
-	const centerY = (arena.top + arena.height / 2) / zoom - CHOOSE_LIFT;
+	const lift = Number.parseFloat(getComputedStyle(dialog).getPropertyValue("--plus-choose-lift"));
+	const centerY = (arena.top + arena.height / 2) / zoom - (lift >= 0 ? lift : CHOOSE_LIFT);
 	const maxLeft = Math.max(margin, Math.round(arena.right / zoom - scrollW - margin));
 	const desiredLeft = Math.round(centerX + dialogW / 2 + PAIR_GAP);
 	scroll.style.left = `${Math.min(maxLeft, Math.max(margin, desiredLeft))}px`;
@@ -107,7 +108,7 @@ function placePair(dialog, scroll) {
 	scroll.style.maxHeight = `${Math.max(180, Math.min(Math.round(dialogH), Math.round(arenaH - 104)))}px`;
 }
 
-/** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（与 CSS 里的 --plus-choose-lift 一致） */
+/** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（CSS 里的 --plus-choose-lift，抢地主在矮屏上会抬得更高；这里是读不到时的默认值） */
 const CHOOSE_LIFT = 34;
 
 function attach(dialog) {
@@ -119,7 +120,7 @@ function attach(dialog) {
 	// 按钮尺寸变大后让本体重新计算对话框高度
 	requestAnimationFrame(() => ui.update?.());
 
-	const scroll = h("aside.plus-choose-scroll", null, [h("div.plus-choose-hint", { html: "悬停或点选武将<br>查看技能卷轴" })]);
+	const scroll = h("aside.plus-choose-scroll", null, [h("div.plus-choose-hint", { html: `${lib.config.touchscreen ? "" : "悬停或"}点选武将<br>查看技能卷轴` })]);
 	document.body.appendChild(scroll);
 	requestAnimationFrame(() => scroll.classList.add("shown"));
 

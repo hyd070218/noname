@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<title>三国杀十周年定制版</title>
+		<meta name="format-detection" content="telephone=no" />
+		<!-- 不写 width：本体按 980 宽的默认画布排手机版面。不写 viewport-fit=cover：让系统自动避开刘海和圆角 -->
+		<meta name="viewport" content="user-scalable=no" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+		<meta name="apple-mobile-web-app-title" content="十周年" />
+		<meta name="theme-color" content="#0b0705" />
+		<meta name="robots" content="noindex" />
+		<link rel="manifest" href="./web/app.webmanifest" />
+		<link rel="icon" type="image/png" href="./web/icon-192.png" />
+		<link rel="apple-touch-icon" href="./web/icon-180.png" />
+		<style>
+			html {
+				background: #0b0705;
+				overscroll-behavior: none;
+				-webkit-touch-callout: none;
+				-webkit-text-size-adjust: 100%;
+			}
+			.web-layer,
+			.web-layer * {
+				all: revert;
+				box-sizing: border-box;
+				-webkit-tap-highlight-color: transparent;
+			}
+			.web-layer {
+				position: fixed;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 2.4vmin;
+				padding: 4vmin;
+				color: #f3e2b8;
+				background: radial-gradient(120% 90% at 50% 38%, #3a1a10 0%, #1a0c07 52%, #0b0705 100%);
+				font-family: "Kaiti SC", STKaiti, KaiTi, "Noto Serif SC", serif;
+				font-size: max(15px, 3.2vmin);
+				line-height: 1.5;
+				text-align: center;
+				user-select: none;
+				-webkit-user-select: none;
+			}
+			.web-layer[hidden],
+			.web-layer [hidden] {
+				display: none;
+			}
+			#web-splash {
+				z-index: 99999;
+				transition: opacity 0.4s ease;
+			}
+			#web-splash.is-leaving {
+				opacity: 0;
+				pointer-events: none;
+			}
+			.web-icon {
+				width: 21vmin;
+				height: 21vmin;
+				border-radius: 4.6vmin;
+				box-shadow: 0 1.4vmin 4vmin rgba(0, 0, 0, 0.55);
+			}
+			.web-title {
+				color: #ffe08a;
+				font-size: 6vmin;
+				letter-spacing: 1vmin;
+				text-indent: 1vmin;
+				text-shadow: 0 2px 0 #6d3f0d;
+			}
+			.web-status {
+				min-height: 1.5em;
+				font-variant-numeric: tabular-nums;
+			}
+			.web-bar {
+				width: min(62vmin, 80vw);
+				height: 1.1vmin;
+				border-radius: 1vmin;
+				background: rgba(255, 224, 138, 0.16);
+				overflow: hidden;
+				visibility: hidden;
+			}
+			.is-working .web-bar {
+				visibility: visible;
+			}
+			.web-bar i {
+				display: block;
+				height: 100%;
+				background: linear-gradient(90deg, #a8651d, #ffe08a);
+				transform: scaleX(0.02);
+				transform-origin: left;
+				transition: transform 0.25s ease-out;
+			}
+			.web-hint {
+				max-width: 90vmin;
+				font-size: max(13px, 2.5vmin);
+				color: #cbb488;
+			}
+			.web-build {
+				position: absolute;
+				bottom: 2.4vmin;
+				font-size: max(12px, 2vmin);
+				color: #9a855f;
+			}
+			.web-layer button {
+				padding: 1.4vmin 5vmin;
+				border: 1px solid #d9a441;
+				border-radius: 1vmin;
+				color: #ffe9b0;
+				background: linear-gradient(#7a3a1a, #4d2010);
+				font: inherit;
+			}
+			#web-rotate {
+				z-index: 100002;
+			}
+			.web-phone {
+				width: 13vmin;
+				height: 22vmin;
+				border: 0.9vmin solid #ffe08a;
+				border-radius: 2.6vmin;
+				animation: web-turn 2.4s ease-in-out infinite;
+			}
+			@keyframes web-turn {
+				0%,
+				20% {
+					transform: rotate(0);
+				}
+				60%,
+				100% {
+					transform: rotate(-90deg);
+				}
+			}
+		</style>
+		__ERROR_SCRIPT__
+	</head>
+	<body>
+		<div id="web-splash" class="web-layer">
+			<img class="web-icon" src="./web/icon-192.png" alt="" />
+			<div class="web-title">三国杀十周年</div>
+			<div class="web-status">正在检查更新……</div>
+			<div class="web-bar"><i></i></div>
+			<button class="web-retry" type="button" hidden>重试</button>
+			<div class="web-hint" hidden></div>
+			<div class="web-build">__BUILT__</div>
+		</div>
+		<div id="web-rotate" class="web-layer" hidden>
+			<div class="web-phone"></div>
+			<div>请把设备横过来，牌桌是横着摆的</div>
+			<button type="button">就这样竖着看</button>
+		</div>
+		<script>
+			__SOUND__;
+		</script>
+		<script>
+			__BOOT__;
+		</script>
+	</body>
+</html>
