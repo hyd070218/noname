@@ -44,52 +44,23 @@
 
 /* ===================== 2. 选将窗里的候选武将：和牌桌上的武将牌同一副样子 ===================== */
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"] .buttons > .button.character.decadeUI {
-	width: 114px !important;
-	height: 156px !important;
-	margin: 12px 9px 10px 17px !important;
+/* 每张多宽、窗口多宽由 choose.js 的 fitCards 按屏幕和人数算好 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size]:not(.fullwidth):not([data-plus-cards]) .buttons > .button.character.decadeUI {
+	width: var(--plus-card-w, 108px) !important;
+	height: calc(var(--plus-card-w, 108px) * 1.375) !important;
+	margin: 11px 3px 7px 13px !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"][data-plus-cards] .buttons > .button.character.decadeUI {
-	width: 97px !important;
-	height: 133px !important;
-	margin: 11px 9px 5px 17px !important;
-}
-
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character.decadeUI {
-	width: 88px !important;
-	height: 121px !important;
-	margin: 12px 4px 8px 13px !important;
-}
-
-/* 七、八名候选排成一行，不再掉一个到第二行 */
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="s"]:not(.fullwidth) .buttons > .button.character.decadeUI {
-	width: 88px !important;
-	height: 121px !important;
-	margin: 12px 3px 8px 13px !important;
-}
-
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog:is([data-plus-count="7"], [data-plus-count="8"]):not(.fullwidth) .buttons > .button.character.decadeUI {
-	width: min(88px, calc(100% / var(--row, 7) - 17px)) !important;
-	height: auto !important;
-	aspect-ratio: 88 / 121;
-}
-
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-count="8"] {
-	--row: 8;
-}
-
-body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="s"]:not(.fullwidth) {
-	width: min(890px, calc(100% - 316px)) !important;
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size]:not(.fullwidth):not([data-plus-cards]) {
+	width: var(--plus-choose-w, min(890px, calc(100% - 336px))) !important;
 	min-width: 0 !important;
 }
 
-body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="m"]:not(.fullwidth):not([data-plus-cards]) {
-	width: min(690px, calc(100% - 316px)) !important;
-}
-
-body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="l"]:not(.fullwidth):not([data-plus-cards]) {
-	width: min(640px, calc(100% - 316px)) !important;
+/* 智斗：同一窗里还有一整手牌 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size][data-plus-cards] .buttons > .button.character.decadeUI {
+	width: 97px !important;
+	height: 133px !important;
+	margin: 11px 9px 5px 17px !important;
 }
 
 body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.decadeUI {
@@ -133,24 +104,24 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.char
 
 /* 势力徽记压在左上角；没有徽记图的势力（冥）仍写字 */
 body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .identity {
-	left: -15px !important;
+	left: -11px !important;
 	right: auto !important;
-	top: -9px !important;
+	top: -8px !important;
 	z-index: 5;
 	display: flex !important;
 	align-items: center;
 	justify-content: center;
-	width: 34px !important;
-	height: 34px !important;
+	width: 26px !important;
+	height: 26px !important;
 	margin: 0 !important;
 	border: 1.5px solid #c9a15a !important;
 	border-radius: 50% !important;
 	background:
-		var(--emblem, none) center / 34px 34px no-repeat,
+		var(--emblem, none) center / 26px 26px no-repeat,
 		radial-gradient(circle at 50% 35%, #4a3322, #1e120a) !important;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7) !important;
 	font-family: var(--plus-main) !important;
-	font-size: 17px !important;
+	font-size: 14px !important;
 	color: #d9b8ff !important;
 }
 
@@ -161,24 +132,19 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.char
 /* 名字写在势力色竖条上，条尾收成箭头 */
 body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
 	left: -8px !important;
-	top: 20px !important;
+	top: 13px !important;
 	z-index: 4;
 	display: flex !important;
 	align-items: center;
 	justify-content: center;
 	width: 20px !important;
-	height: 62% !important;
-	padding: 2px 0 8px !important;
+	height: max(62%, 90px) !important;
+	padding: 5px 0 8px !important;
 	box-sizing: border-box !important;
 	border-radius: 0 !important;
 	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
 	background: linear-gradient(90deg, rgba(232, 194, 114, 0.75) 1px, transparent 1px calc(100% - 1px), rgba(232, 194, 114, 0.75) calc(100% - 1px)), var(--face) !important;
 	line-height: 20px !important;
-}
-
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
-	font-size: 14px !important;
-	letter-spacing: 0 !important;
 }
 
 /* 右下血量栏：斜切深棕底，上写体力上限、下放一枚勾玉 */
@@ -245,9 +211,9 @@ body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 88px;
-	height: 154px;
-	margin: 12px 6px 10px;
+	width: calc(var(--plus-card-w, 114px) * 0.7);
+	height: calc(var(--plus-card-w, 114px) * 1.375);
+	margin: 11px 6px 7px;
 	vertical-align: top;
 	border-radius: 6px;
 	background: radial-gradient(circle at 50% 50%, transparent 24px, rgba(226, 190, 124, 0.2) 25px 26px, transparent 27px), rgba(18, 11, 6, 0.5);
@@ -265,10 +231,6 @@ body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
 	line-height: 20px;
 	letter-spacing: 1px;
 	color: #d9c194;
-}
-
-body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-bidding:not(.fullwidth):not([data-plus-cards]) {
-	width: min(880px, calc(100% - 316px)) !important;
 }
 
 .plus-bid-bar {
@@ -412,8 +374,13 @@ body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.
 	color: rgba(243, 230, 200, 0.55);
 }
 
-/* 矮屏（手机横屏）：窗口下面腾不出地方，空位收掉（说明里已写“地主多三名候选武将”），窗口再往上抬一截 */
+/* 矮屏（手机横屏）：两排武将牌要把上下的空都用上；抢地主时窗口下面腾不出地方，
+   空位收掉（说明里已写“地主多三名候选武将”），窗口再往上抬一截 */
 @media (max-height: 560px) {
+	body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size]:not(.fullwidth):not([data-plus-cards]) {
+		max-height: calc(100% - 68px) !important;
+	}
+
 	.plus-bid-slot,
 	.plus-bid-perk > em {
 		display: none;

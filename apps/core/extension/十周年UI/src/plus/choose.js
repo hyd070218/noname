@@ -35,10 +35,7 @@ function sizeTier(count) {
 }
 
 function tagButtons(dialog) {
-	const count = dialog.querySelectorAll(".button.character").length;
-	const tier = sizeTier(count);
-	// 七、八名候选仍排一行：样式按人数把卡面收窄
-	if (dialog.dataset.plusCount !== String(count)) dialog.dataset.plusCount = count;
+	const tier = sizeTier(dialog.querySelectorAll(".button.character").length);
 	// 斗地主智斗等「选将框与底牌」：同一窗里还有一整手牌，单独加宽并缩小牌面，避免多行手牌被裁切
 	const cardCount = dialog.querySelectorAll(".buttons > .card.button").length;
 	const hasCards = cardCount > 0;
@@ -61,6 +58,53 @@ function tagButtons(dialog) {
 	}
 }
 
+/** 候选武将牌：高宽比、最大宽度、左右外边距合计、上下外边距合计（与 plus-polish.css 第 2 节一致） */
+const CARD = { ratio: 1.375, max: 138, gapX: 16, gapY: 18 };
+/** 窗口里除武将牌以外占的高度（标题栏与上下留白）、左右留白 */
+const FRAME = { height: 70, width: 36 };
+/** 一行放得下这么宽的牌就不分行 */
+const WIDE_ENOUGH = 92;
+/** 右侧技能卷轴连同两边的空隙占的宽度 */
+const SCROLL_ROOM = 336;
+/** 手机横屏：牌桌高度不到这么多就按矮屏排 */
+const SHORT = 500;
+
+/**
+ * 武将牌尽量放大：按窗口能用的宽高算出每行放几张、每张多宽，写进样式变量。
+ * 一行放得下就一行；窄屏（iPad、手机）一行太挤时改成两行，每张反而更大。
+ */
+function fitCards(dialog, arenaW, arenaH) {
+	const count = dialog.querySelectorAll(".button.character").length;
+	if (!count || dialog.dataset.plusCards || dialog.classList.contains("fullwidth")) return;
+	const roomW = arenaW - SCROLL_ROOM - FRAME.width;
+	const short = arenaH < SHORT;
+	// 抢地主时按钮上方还有倍率、叫分两行，要多让出一截
+	const roomH = (dialog.classList.contains("plus-bidding") ? (short ? 250 : arenaH - 272) : arenaH - (short ? 80 : 130)) - FRAME.height;
+	const widthOf = (perRow, rowH) => Math.floor(Math.min(CARD.max, roomW / perRow - CARD.gapX, (rowH - CARD.gapY) / CARD.ratio));
+	let best = { width: 0, perRow: count, rows: 1 };
+	const consider = (perRow, rows, rowH = roomH / rows) => {
+		const width = widthOf(perRow, rowH);
+		if (width > best.width) best = { width, perRow, rows };
+	};
+	// 抢地主窗口后面跟着“地主专属”空位，宽度是武将牌的七成；一行太挤就让空位自己占第二行（样式里高 118px）
+	const slots = [...dialog.querySelectorAll(".plus-bid-slot")].filter(slot => slot.offsetWidth).length;
+	if (slots) {
+		consider(count + slots * 0.75, 1);
+		if (best.width < WIDE_ENOUGH) consider(count, 1, roomH - 129);
+	}
+	for (let rows = 1; rows <= 4 && best.width < WIDE_ENOUGH; rows++) consider(Math.ceil(count / rows), rows);
+	const width = Math.max(60, best.width);
+	const dialogW = Math.min(arenaW - SCROLL_ROOM, Math.max(best.rows > 1 ? 0 : 560, Math.ceil(best.perRow * (width + CARD.gapX) + FRAME.width)));
+	const vars = { "--plus-card-w": `${width}px`, "--plus-choose-w": `${dialogW}px` };
+	let changed = false;
+	for (const [key, value] of Object.entries(vars)) {
+		if (dialog.style.getPropertyValue(key) === value) continue;
+		dialog.style.setProperty(key, value);
+		changed = true;
+	}
+	if (changed) requestAnimationFrame(() => ui.update?.());
+}
+
 const PAIR_GAP = 16;
 
 /**
@@ -74,11 +118,12 @@ function placePair(dialog, scroll) {
 	const arena = ui.arena.getBoundingClientRect();
 	const arenaW = arena.width / zoom;
 	const arenaH = arena.height / zoom;
+	fitCards(dialog, arenaW, arenaH);
 	// 非全宽选将窗按实际内容自适应撑高（上限留足顶栏与底部「确定出战」按钮区），彻底避免「选择身份 / 选择座位」被裁切
 	const contentEl = dialog.content || dialog.querySelector(".content");
 	if (!dialog.classList.contains("fullwidth") && !dialog.classList.contains("fullheight") && contentEl) {
 		const contentH = contentEl.scrollHeight || contentEl.offsetHeight || 0;
-		const maxH = Math.max(220, Math.floor(arenaH - 104));
+		const maxH = Math.max(220, Math.floor(arenaH - (arenaH < SHORT ? 72 : 104)));
 		if (contentH > 0) {
 			const fitH = Math.min(Math.ceil(contentH + 22), maxH);
 			if (fitH >= 160 && Math.abs(dialog.offsetHeight - fitH) > 4) {
@@ -105,7 +150,7 @@ function placePair(dialog, scroll) {
 	scroll.style.right = "auto";
 	const top = Math.max(46, Math.round(centerY - dialogH / 2));
 	scroll.style.top = `${top}px`;
-	scroll.style.maxHeight = `${Math.max(180, Math.min(Math.round(dialogH), Math.round(arenaH - 104)))}px`;
+	scroll.style.maxHeight = `${Math.max(180, Math.min(Math.round(dialogH), Math.round(arenaH - (arenaH < SHORT ? 72 : 104))))}px`;
 }
 
 /** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（CSS 里的 --plus-choose-lift，抢地主在矮屏上会抬得更高；这里是读不到时的默认值） */
@@ -134,7 +179,7 @@ function attach(dialog) {
 		const info = characterInfo(id);
 		if (!info) return;
 		scroll.dataset.group = info.group;
-		scroll.replaceChildren(...[h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 34 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), favoriteStar(id, { label: true }), skillScroll(info, { voice: true, compact: true })].filter(Boolean));
+		scroll.replaceChildren(...[h("div.plus-choose-head", null, [factionEmblem(info.group, info.groupName, { size: 28 }), h("b", { text: info.name }), rarityBadge(info.rarity, { size: 40 })]), info.title ? h("div.plus-choose-title", { text: info.title }) : null, hpGems(info), favoriteStar(id, { label: true }), skillScroll(info, { voice: true, compact: true })].filter(Boolean));
 	};
 
 	const onOver = e => {
@@ -194,9 +239,10 @@ function attach(dialog) {
 			dialog.removeEventListener("pointerover", onOver);
 			dialog.removeEventListener("click", onClick, true);
 			dialog.classList.remove("plus-choose-dialog");
+			dialog.style.removeProperty("--plus-card-w");
+			dialog.style.removeProperty("--plus-choose-w");
 			delete dialog.dataset.plusSize;
 			delete dialog.dataset.plusCards;
-			delete dialog.dataset.plusCount;
 			scroll.classList.remove("shown");
 			setTimeout(() => scroll.remove(), 300);
 			document.body.classList.remove("plus-choosing");
