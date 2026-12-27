@@ -86,14 +86,22 @@ async function page(expression, seconds = 20) {
 		socket.close();
 	}
 }
+/** 网页在屏幕上的左、上、右（刘海那一侧有黑边，不从 0 开始）。画面一直在动时 uiautomator 会取不到，多试几次，取到就记住 */
+let frame = null;
+async function webFrame() {
+	frame ??= await until(() => {
+		shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
+		const node = /<node [^>]*class="android.webkit.WebView"[^>]*>/.exec(shell("cat /sdcard/ui.xml 2>/dev/null || true"))?.[0];
+		return node && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1, 4).map(Number);
+	}, 90);
+	return frame;
+}
 /** 用手指真点页面里的一个元素 */
 async function touch(expression) {
-	shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
-	const node = /<node [^>]*class="android.webkit.WebView"[^>]*>/.exec(shell("cat /sdcard/ui.xml"))?.[0] ?? "";
-	const [, left, top, right] = (/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node) ?? [0, 0, 0, 0]).map(Number);
-	const at = await page(`(()=>{const r=(${expression}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth]})()`);
-	const scale = (right - left) / at[2];
-	shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);
+	const [left, top, right] = await webFrame();
+	const [x, y, width] = await page(`(()=>{const r=(${expression}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth]})()`);
+	const scale = (right - left) / width;
+	shell(`input tap ${Math.round(left + x * scale)} ${Math.round(top + y * scale)}`);
 }
 const LOBBY = "!!document.querySelector('.plus-lobby.shown')&&!document.querySelector('#web-splash')&&!document.querySelector('.plus-boot-cover')";
 const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
@@ -160,8 +168,12 @@ await touch("[...document.querySelectorAll('#dui-controls .control, #dui-control
 check("手指选将开局", Boolean(await until(() => page("!document.querySelector('.plus-choose-dialog')&&import('noname').then(({ui})=>ui.handcards1.childElementCount>0)", 5), 60)));
 await sleep(6000);
 shot("牌桌");
-back();
-check("牌桌里按返回：打开暂停面板", Boolean(await until(() => page("!!document.querySelector('.plus-pause-card')", 5), 8)) && front());
+// 有事要答时（换不换手气卡、发不发动技能）返回键先当“取消”，没有可取消的了才开暂停面板
+const paused = () => page("!!document.querySelector('.plus-pause-card')", 5);
+let presses = 0;
+do back();
+while (!(await until(paused, 6)) && ++presses < 6);
+check("牌桌里按返回：打开暂停面板", (await paused()) && front(), `先取消了 ${presses} 次`);
 await sleep(2000);
 shot("暂停");
 back();
