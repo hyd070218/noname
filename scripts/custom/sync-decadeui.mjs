@@ -9,7 +9,7 @@
  *
  * 规则：
  * - 以 decadeUI 为准做镜像：新增、更新、删除扩展目录里的文件。
- * - 跳过只属于 decadeUI 独立打包的文件（package.json、vite.config.ts、.github 等），
+ * - 跳过只属于 decadeUI 独立打包的文件（package.json、vite.config.ts、.github、AGENTS.md 等），
  *   以及 noname 侧自己维护的 .gitignore。
  * - 玩家自行放入的露头、立绘、动皮素材目录只增不删。
  *
@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const EXTENSION_NAME = "十周年UI";
 
 /** 不从 decadeUI 复制、也不在目标里删除的路径（相对扩展根目录，使用 / 分隔） */
-const SKIP = new Set([".git", ".github", "node_modules", "dist", "package.json", "pnpm-lock.yaml", "vite.config.ts", ".gitignore", "build.bat"]);
+const SKIP = new Set([".git", ".github", "node_modules", "dist", "package.json", "pnpm-lock.yaml", "vite.config.ts", ".gitignore", "build.bat", "AGENTS.md"]);
 
 /** 玩家素材目录：允许新增，但目标里多出来的文件不删 */
 const KEEP_EXTRA = ["image/character/dcloutou", "image/character/ssloutou", "image/character/lihui", "assets/dynamic"];

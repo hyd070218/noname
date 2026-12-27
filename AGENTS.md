@@ -2,6 +2,17 @@
 
 《无名杀》（Noname）是一款基于 HTML5 / JavaScript / TypeScript 构建的开源卡牌策略游戏客户端与规则引擎，支持全端跨平台游玩与模块化扩展。
 
+## 0. 后续 AI 制作更新必读（反重力、Codex、Claude 等所有 AI 工具）
+
+本仓库是个人定制版《三国杀十周年定制版》。**动手前先完整读根目录的 `CLAUDE.md`**，它与下文冲突时以它为准。最容易漏的几条：
+
+- **不改本体**：`apps/core/noname/`、`apps/core/mode/`、`apps/core/character/`、`apps/core/card/` 一律不动，定制只写在 `apps/core/extension/` 里。
+- **改界面要先改 decadeUI 仓库**：`apps/core/extension/十周年UI/` 只是副本，不能直接改。在 hyd070218/decadeUI 的 `src/plus/`、`src/styles/plus*.css` 里改好并合并到它的 `main`，再在本仓库根目录运行 `node scripts/custom/sync-decadeui.mjs ../decadeUI`，把同步结果提交进来。
+- **合并进本仓库 `main` 才算上线**：GitHub 会自动把网页版发布到 https://hyd070218.github.io/noname/ 。合并前 `pnpm build` 要通过；合并后到 Actions 页看「发布网页版」是不是绿勾，红叉要接着修好。只改 decadeUI 不同步，网页不会变。
+- **手机、iPad、电脑都要能用**：改界面后按手机横屏（约 844×390，触屏）、iPad 横屏、电脑三种尺寸各看一遍。
+- 游戏界面上不许出现“新杀”两个字；尽量不增加设置项。
+- 用户不懂技术：用平实的中文说明做了什么，需要用户操作时写清楚点哪里。
+
 ## 1. 项目环境
 
 - 技术栈：
