@@ -86,19 +86,17 @@ async function page(expression, seconds = 20) {
 		socket.close();
 	}
 }
-/** 网页在屏幕上的左、上、右（刘海那一侧有黑边，不从 0 开始）。画面一直在动时 uiautomator 会取不到，多试几次，取到就记住 */
+/** 网页在屏幕上的左、上、右（刘海那一侧有黑边，不从 0 开始）。没网的说明和网页一样大，从那里量：大厅一直在动，uiautomator 在那时取不到，还会拖慢页面 */
 let frame = null;
-async function webFrame() {
-	frame ??= await until(() => {
-		shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
-		const node = /<node [^>]*class="android.webkit.WebView"[^>]*>/.exec(shell("cat /sdcard/ui.xml 2>/dev/null || true"))?.[0];
-		return node && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1, 4).map(Number);
-	}, 90);
-	return frame;
+function measure() {
+	const node = /<node [^>]*class="android.widget.LinearLayout"[^>]*clickable="true"[^>]*>/.exec(shell("cat /sdcard/ui.xml"))?.[0] ?? "";
+	frame = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node)?.slice(1, 4).map(Number);
+	console.log("网页位置", frame);
 }
 /** 用手指真点页面里的一个元素，点到 done 成立为止（模拟器忙的时候会漏掉点按） */
 async function touch(expression, done, tries = 4) {
-	const [left, top, right] = await webFrame();
+	const [left, top, right] = frame;
+	await page("window.__taps=[];for(const type of ['pointerdown','click'])addEventListener(type,e=>__taps.push([type,Math.round(e.clientX),Math.round(e.clientY),e.target.className||e.target.nodeName]),true)");
 	const over = () => page(done, 5);
 	for (let i = 0; i < tries; i++) {
 		const at = await page(`(()=>{const r=(${expression})?.getBoundingClientRect();return r?.width?[r.left+r.width/2,r.top+r.height/2,innerWidth]:null})()`);
@@ -107,6 +105,7 @@ async function touch(expression, done, tries = 4) {
 			shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);
 		}
 		if (await until(over, 12)) return true;
+		console.log("没点开", at, JSON.stringify(await page("window.__taps").catch(() => null)));
 	}
 	return false;
 }
@@ -142,6 +141,7 @@ network(false);
 await sleep(3000);
 start();
 check("第一次打开就没网：有说明和重试键", Boolean(await until(() => button("重试"), 40)));
+measure();
 shot("没网");
 network(true);
 await until(() => shell("ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1 && echo ok || true").includes("ok"), 40);
@@ -182,7 +182,8 @@ await sleep(3000);
 check("进入牌桌", Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')&&!document.querySelector('.plus-boot-cover')", 5), 90)));
 await sleep(6000);
 shot("选将");
-await touch("document.querySelector('.plus-choose-dialog .button.character')", "!!document.querySelector('.plus-choose-dialog .button.character.selected')");
+// 不挑神将：选了神将还要多答一个“选势力”
+await touch("[...document.querySelectorAll('.plus-choose-dialog .button.character')].find((node,i,all)=>!/shen_/.test(node.link)||i===all.length-1)", "!!document.querySelector('.plus-choose-dialog .button.character.selected')");
 check("手指选将开局", await touch("[...document.querySelectorAll('#dui-controls .control, #dui-controls .control > div')].filter(e=>/^确定/.test(e.textContent.trim())).at(-1)", "!document.querySelector('.plus-choose-dialog')&&import('noname').then(({ui})=>ui.handcards1.childElementCount>0)"));
 await sleep(6000);
 shot("牌桌");
