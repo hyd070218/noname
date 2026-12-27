@@ -140,14 +140,33 @@ function placeCompactDialog(dialog, player) {
 			top = vh - boxH - margin;
 		}
 	} else if (isTopRow) {
-		// 顶排座次：优先紧贴该武将正下方；若技能极长超出底部则自动移至该武将一侧完整展示
-		if (pBottom + gap + boxH <= vh - margin) {
-			visualLeft = pCenterX - totalW / 2;
-			top = pBottom + gap;
-		} else {
-			visualLeft = pCenterX > vw * 0.5 ? pLeft - totalW - gap : pRight + gap;
-			top = pTop;
+		// 顶排座次：优先紧贴该武将正下方；会压住出牌提示、按钮或别人的卡面时，在正下方错开一点，或移到旁边，挑压得最少的位置
+		const boxOf = node => {
+			const b = node.getBoundingClientRect();
+			return { left: b.left / zoom, right: b.right / zoom, top: b.top / zoom, bottom: b.bottom / zoom };
+		};
+		const asks = isHover ? [...document.querySelectorAll("#arena .hand-tip:not(.hidden), #dui-controls > .control > div")].filter(node => node.offsetHeight).map(boxOf) : [];
+		const seats = [...document.querySelectorAll("#arena > .player")].map(boxOf);
+		const clampX = x => Math.max(margin, Math.min(vw - totalW - margin, x));
+		const below = pBottom + gap;
+		const beside = Math.max(topLimit, Math.min(vh - boxH - margin, pTop));
+		const spots = [];
+		if (below + boxH <= vh - margin) {
+			spots.push({ left: clampX(pCenterX - totalW / 2), top: below });
+			const near = asks.filter(b => b.bottom > below && b.top < below + boxH);
+			if (near.length) {
+				spots.push({ left: clampX(Math.max(...near.map(b => b.right)) + gap), top: below });
+				spots.push({ left: clampX(Math.min(...near.map(b => b.left)) - gap - totalW), top: below });
+			}
 		}
+		spots.push({ left: clampX(pCenterX > vw * 0.5 ? pLeft - totalW - gap : pRight + gap), top: beside });
+		spots.push({ left: clampX(pCenterX > vw * 0.5 ? pRight + gap : pLeft - totalW - gap), top: beside });
+		const covered = (spot, boxes) => boxes.reduce((sum, b) => sum + Math.max(0, Math.min(b.right, spot.left + totalW) - Math.max(b.left, spot.left)) * Math.max(0, Math.min(b.bottom, spot.top + boxH) - Math.max(b.top, spot.top)), 0);
+		// 离得远的也不好：错开得太多，看不出写的是谁
+		const cost = spot => covered(spot, asks) * 3 + covered(spot, seats) + Math.max(0, Math.abs(spot.left + totalW / 2 - pCenterX) - totalW / 2) * 120;
+		const spot = spots.reduce((best, one) => (cost(one) < cost(best) ? one : best));
+		visualLeft = spot.left;
+		top = spot.top;
 	} else if (pCenterX > vw * 0.54) {
 		// 右侧座次：紧贴其左侧，纵向居中贴合该座次并避开顶栏/底边
 		visualLeft = pLeft - totalW - gap;

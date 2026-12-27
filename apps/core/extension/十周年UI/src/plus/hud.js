@@ -14,6 +14,7 @@ import { backToLobby, playAgain } from "./lobby/host.js";
 import { openSettings } from "./lobby/settings.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
+import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
 
 let hud = null;
@@ -23,7 +24,6 @@ let autoObserver = null;
 let nativeObserver = null;
 let statusTimer = 0;
 let seatHookInstalled = false;
-let seatScaleInstalled = false;
 
 /** 十周年UI 皮肤自带的圆形「菜单」「?」按钮（直接挂在 body 下的 img），开启 HUD 时隐藏 */
 const NATIVE_BUTTONS = /\/CD\/(new_)?(button3|wenhao)\.png/;
@@ -339,62 +339,18 @@ function destroyHud() {
 	hud = null;
 }
 
-/** 座次卡装饰层（追加在最后，便于用兄弟选择器读取势力）与稀有度标记 */
-function decorateSeat(player) {
-	if (!player || !player.classList?.contains("player")) return;
-	const name = player.name1 || player.name;
-	if (name) player.dataset.plusRarity = rarityOf(name);
-	if (!player.querySelector(":scope > .plus-seat-fx")) player.appendChild(h("div.plus-seat-fx"));
-	// 选目标反馈层：可选目标四角金色括框、已选目标朱红准星（不裁切，可略超出卡面）
-	if (!player.querySelector(":scope > .plus-seat-aim")) player.appendChild(h("div.plus-seat-aim"));
-	// 别人出牌 / 弃牌阶段，计时细条下面的一行小字（plus-guide.css 按十周年UI 的 .playertip / .playertipQP 决定写什么）
-	if (!player.querySelector(":scope > .plus-seat-state")) player.appendChild(h("div.plus-seat-state"));
+/** 座次卡装饰层与稀有度标记（势力条的环按稀有度分金、银、素三档） */
+function dressSeat(player) {
+	const name = player?.name1 || player?.name;
+	decorateSeat(player, name ? rarityOf(name) : "");
 }
 
 function installSeatHook() {
 	if (seatHookInstalled) return;
 	seatHookInstalled = true;
 	const proto = lib.element.Player.prototype;
-	proto.inits = [...(proto.inits || []), decorateSeat];
-	game.players?.forEach(decorateSeat);
-}
-
-/* ---------------- 座次自适应缩放 ---------------- */
-const TOP_SPACING = { 5: 0.3, 6: 0.22, 7: 0.168, 8: 0.14 };
-const TOP_FIRST = { 5: 0.35, 6: 0.28, 7: 0.248, 8: 0.22 };
-const SEAT_W = 130;
-const CAMP_OUT = 19;
-const SEAT_GAP = 14;
-
-function updateSeatScale() {
-	const arena = ui.arena;
-	if (!arena) return;
-	const count = Number(arena.dataset.number);
-	const spacing = TOP_SPACING[count];
-	let scale = 1;
-	if (spacing && arena.dataset.layout === "nova" && document.body.classList.contains("dui-plus-hud")) {
-		const width = arena.offsetWidth;
-		const byGap = (spacing * width) / (SEAT_W + CAMP_OUT + SEAT_GAP);
-		const bySide = (TOP_FIRST[count] * width - 33) / (SEAT_W + SEAT_W / 2 + CAMP_OUT);
-		scale = Math.max(0.7, Math.min(1, byGap, bySide));
-	}
-	scale = Math.round(scale * 100) / 100;
-	if (arena.style.getPropertyValue("--plus-seat-scale") !== String(scale)) arena.style.setProperty("--plus-seat-scale", String(scale));
-	arena.classList.toggle("plus-seat-scaled", scale < 1);
-}
-
-function installSeatScale() {
-	if (seatScaleInstalled || !ui.arena) return;
-	seatScaleInstalled = true;
-	let timer = 0;
-	const schedule = () => {
-		clearTimeout(timer);
-		timer = setTimeout(updateSeatScale, 120);
-	};
-	window.addEventListener("resize", schedule);
-	lib.onresize?.push?.(schedule);
-	new MutationObserver(schedule).observe(ui.arena, { attributes: true, attributeFilter: ["data-number", "data-layout"] });
-	updateSeatScale();
+	proto.inits = [...(proto.inits || []), dressSeat];
+	game.players?.forEach(dressSeat);
 }
 
 export function setHudEnabled(enabled) {
@@ -407,6 +363,6 @@ export function setHudEnabled(enabled) {
 
 export function setupHud() {
 	installSeatHook();
-	installSeatScale();
+	setupSeat();
 	setHudEnabled(lib.config[PLUS_KEYS.hud] !== false);
 }

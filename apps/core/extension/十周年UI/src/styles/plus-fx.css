@@ -31,7 +31,8 @@
 	z-index: 31;
 	pointer-events: none;
 	font-family: var(--plus-serif);
-	font-size: 40px;
+	/* 挂在 html 下，不跟着 body 放大：自己按同一比例放大 */
+	font-size: calc(40px * var(--plus-zoom, 1));
 	font-weight: bold;
 	line-height: 1;
 	white-space: nowrap;
@@ -47,7 +48,7 @@
 		0 0 12px rgba(255, 40, 20, 0.85);
 }
 .plus-float.lose {
-	font-size: 28px;
+	font-size: calc(28px * var(--plus-zoom, 1));
 	color: #d98aff;
 	text-shadow:
 		0 2px 0 #2a0a3a,
@@ -104,6 +105,7 @@
 /* ============ 连杀大字 ============ */
 .plus-streak {
 	position: fixed;
+	zoom: var(--plus-zoom, 1);
 	left: 50%;
 	top: 40%;
 	z-index: 33;

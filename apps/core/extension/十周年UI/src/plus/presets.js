@@ -15,7 +15,7 @@ import { adoptLobbySplash } from "./lobby/host.js";
 import { TOGGLES, setFxLevel, setToggle } from "./toggles.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 5;
+const PRESET_VERSION = 6;
 
 /** 官方十周年牌桌是米黄色云纹石桌，本体自带的 ol_bg 最接近（image/background/ol_bg.jpg） */
 const DECADE_BACKGROUND = "ol_bg";
@@ -108,6 +108,25 @@ const presetDoublePlay = () => {
 };
 
 /**
+ * 十周年UI 首次载入和升级后，会隔一秒弹出原作者的欢迎窗（一首诗配头像），盖在大厅上。
+ * 只收走这一次自动弹出的；玩家在扩展设置里主动点开的不受影响。
+ */
+function skipAuthorWelcome() {
+	const watcher = new MutationObserver(records => {
+		for (const { addedNodes } of records) {
+			for (const node of addedNodes) {
+				if (!node.classList?.contains("decade-welcome-overlay")) continue;
+				node.remove();
+				watcher.disconnect();
+			}
+		}
+	});
+	watcher.observe(document.body, { childList: true });
+	setTimeout(() => watcher.disconnect(), 5000);
+	document.querySelector(".decade-welcome-overlay")?.remove();
+}
+
+/**
  * 第一次进牌桌不再弹“欢迎来到无名杀，是否进入新手向导”，本体升级后也不再插一屏更新日志，直接开局。
  * 只替从没看过向导的新存档跳过：玩家在「选项 → 其它」里点了“重置新手向导”（本体把它存成 false），下一局照常弹出来。
  * 更新日志在「选项 → 其它 → 更新」里随时可看。
@@ -118,9 +137,17 @@ export function quietStart() {
 		ui.arena?.classList.remove("only_dialog");
 	}
 	if (lib.config.version !== lib.version) game.saveConfig("version", lib.version);
+	skipAuthorWelcome();
 	// 全新存档第一次载入时，牌桌比「历史记录栏：关闭」这个默认值先建好，整局都会在桌面中间滚动文字
 	if (lib.config.show_log === "off" && ui.arenalog) ui.arenalog.style.display = "none";
 }
+
+/**
+ * 第九期（v6）：十周年UI「武将彩蛋」会让武将在头像上弹玩笑话（如蔡文姬回合开始时的“镇魂曲”），官方没有，默认关掉。
+ */
+const presetEasterEggsOff = force => {
+	if (force || cfg("audioEasterEggs") !== false) game.saveConfig("extension_十周年UI_audioEasterEggs", false);
+};
 
 /**
  * 应用十周年官方体验预设
@@ -149,6 +176,11 @@ export function applyPresets({ force = false } = {}) {
 		presetCardFace(force);
 		presetDoublePlay();
 	}
+	if (force || applied < 6) {
+		presetEasterEggsOff(force);
+	}
+	// 全新存档的斗地主默认走官方的抢地主；玩过的存档保留玩家上次选的玩法
+	if (!force && applied === 0) game.saveConfig("doudizhu_mode", "huanle", "doudizhu");
 
 	game.saveConfig(PLUS_KEYS.presetVersion, PRESET_VERSION);
 }

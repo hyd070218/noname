@@ -1,0 +1,588 @@
+/**
+ * 十周年体验增强 - 第九期精修：大厅看板、抢地主、倒计时牌
+ */
+
+/* ===================== 1. 大厅看板 ===================== */
+
+/* 立绘原画只有 350×464，整幅放出来、放大控制在 1.5 倍以内，不再只露一张大脸 */
+.plus-lobby.plus-lobby-official .plus-hero-stage {
+	width: min(500px, 46%);
+	bottom: 0;
+	/* 羽化放在外框上：斜扫的流光也一起淡出，不会在左上角露出一块三角 */
+	-webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 76%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 62%, transparent 96%) !important;
+	-webkit-mask-composite: source-in;
+	mask-image: linear-gradient(90deg, transparent 0%, #000 24%, #000 76%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 7%, #000 62%, transparent 96%) !important;
+	mask-composite: intersect;
+}
+
+.plus-lobby.plus-lobby-official .plus-hero-img {
+	background-position: center 0 !important;
+	-webkit-mask-image: none;
+	mask-image: none;
+}
+
+/* 立绘背后垫一团暗色，把背景里的窗框边缘压下去，羽化才看不出接缝 */
+.plus-lobby.plus-lobby-official .plus-hero {
+	background: radial-gradient(ellipse 36% 66% at 50% 44%, rgba(26, 17, 20, 0.92) 30%, rgba(26, 17, 20, 0.6) 62%, transparent 100%);
+}
+
+.plus-nick {
+	cursor: text;
+}
+
+.plus-nick-input {
+	width: 8.5em;
+	padding: 0 4px;
+	border: 0;
+	border-bottom: 1px solid #e8c272;
+	outline: none;
+	background: rgba(0, 0, 0, 0.35);
+	font: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+}
+
+/* ===================== 2. 选将窗里的候选武将：和牌桌上的武将牌同一副样子 ===================== */
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"] .buttons > .button.character.decadeUI {
+	width: 114px !important;
+	height: 156px !important;
+	margin: 12px 9px 10px 17px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"][data-plus-cards] .buttons > .button.character.decadeUI {
+	width: 97px !important;
+	height: 133px !important;
+	margin: 11px 9px 5px 17px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character.decadeUI {
+	width: 88px !important;
+	height: 121px !important;
+	margin: 12px 4px 8px 13px !important;
+}
+
+/* 七、八名候选排成一行，不再掉一个到第二行 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="s"]:not(.fullwidth) .buttons > .button.character.decadeUI {
+	width: 88px !important;
+	height: 121px !important;
+	margin: 12px 3px 8px 13px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog:is([data-plus-count="7"], [data-plus-count="8"]):not(.fullwidth) .buttons > .button.character.decadeUI {
+	width: min(88px, calc(100% / var(--row, 7) - 17px)) !important;
+	height: auto !important;
+	aspect-ratio: 88 / 121;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-count="8"] {
+	--row: 8;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="s"]:not(.fullwidth) {
+	width: min(890px, calc(100% - 316px)) !important;
+	min-width: 0 !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="m"]:not(.fullwidth):not([data-plus-cards]) {
+	width: min(690px, calc(100% - 316px)) !important;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog[data-plus-size="l"]:not(.fullwidth):not([data-plus-cards]) {
+	width: min(640px, calc(100% - 316px)) !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.decadeUI {
+	--face: linear-gradient(180deg, #8d8a7a, #4a473c);
+	border-radius: 6px;
+	overflow: visible;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="wei"] {
+	--face: linear-gradient(180deg, #2b62ab, #17365f);
+	--emblem: url("../../image/styles/decade/name_wei.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="shu"] {
+	--face: linear-gradient(180deg, #a8261d, #5c0f0b);
+	--emblem: url("../../image/styles/decade/name_shu.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="wu"] {
+	--face: linear-gradient(180deg, #2f8a45, #134a22);
+	--emblem: url("../../image/styles/decade/name_wu.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="qun"] {
+	--emblem: url("../../image/styles/decade/name_qun.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="shen"] {
+	--face: linear-gradient(180deg, #a98a3a, #57431a);
+	--emblem: url("../../image/styles/decade/name_shen.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="jin"] {
+	--face: linear-gradient(180deg, #6a3f94, #352050);
+	--emblem: url("../../image/styles/decade/name_jin.png");
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="ming"] {
+	--face: linear-gradient(180deg, #57307f, #251238);
+}
+
+/* 势力徽记压在左上角；没有徽记图的势力（冥）仍写字 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .identity {
+	left: -15px !important;
+	right: auto !important;
+	top: -9px !important;
+	z-index: 5;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 34px !important;
+	height: 34px !important;
+	margin: 0 !important;
+	border: 1.5px solid #c9a15a !important;
+	border-radius: 50% !important;
+	background:
+		var(--emblem, none) center / 34px 34px no-repeat,
+		radial-gradient(circle at 50% 35%, #4a3322, #1e120a) !important;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7) !important;
+	font-family: var(--plus-main) !important;
+	font-size: 17px !important;
+	color: #d9b8ff !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character:is([data-plus-group="wei"], [data-plus-group="shu"], [data-plus-group="wu"], [data-plus-group="qun"], [data-plus-group="shen"], [data-plus-group="jin"]) > .identity > div {
+	opacity: 0 !important;
+}
+
+/* 名字写在势力色竖条上，条尾收成箭头 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
+	left: -8px !important;
+	top: 20px !important;
+	z-index: 4;
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 20px !important;
+	height: 62% !important;
+	padding: 2px 0 8px !important;
+	box-sizing: border-box !important;
+	border-radius: 0 !important;
+	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
+	background: linear-gradient(90deg, rgba(232, 194, 114, 0.75) 1px, transparent 1px calc(100% - 1px), rgba(232, 194, 114, 0.75) calc(100% - 1px)), var(--face) !important;
+	line-height: 20px !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
+	font-size: 14px !important;
+	letter-spacing: 0 !important;
+}
+
+/* 右下血量栏：斜切深棕底，上写体力上限、下放一枚勾玉 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp {
+	left: auto !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: 0 !important;
+	display: flex !important;
+	flex-direction: column-reverse;
+	align-items: center;
+	width: 22px !important;
+	height: auto !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 13px 0 4px !important;
+	box-sizing: border-box;
+	transform: none !important;
+	border-radius: 0 0 6px 0;
+	clip-path: polygon(0 11px, 100% 0, 100% 100%, 0 100%);
+	background: linear-gradient(90deg, rgba(206, 164, 104, 0.6) 0, transparent 1.5px), linear-gradient(180deg, #5a3c22 0%, #2a190c 100%) !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > div {
+	position: static !important;
+	flex: none;
+	margin: 0 !important;
+	transform: none !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > div:not(.text) {
+	width: 14px !important;
+	height: 16px !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	background: var(--plus-hp-green) center / contain no-repeat !important;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > .text {
+	width: auto !important;
+	height: auto !important;
+	font-family: Georgia, "Times New Roman", serif !important;
+	font-size: 14px !important;
+	line-height: 16px !important;
+	color: #b8f088 !important;
+	text-shadow: 0 1px 2px #140a04 !important;
+}
+
+/* 「确定出战」四个字比旁边的牌匾高两像素，压回同一条线 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > #dui-controls .lbtn-confirm .control.primary > span {
+	translate: 0 2.5px;
+}
+
+/* 选将窗自己有标题，牌桌的提示条不用再从窗口后面露出半截 */
+body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
+	display: none !important;
+}
+
+/* ===================== 3. 抢地主 ===================== */
+
+.plus-bid-slot {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 88px;
+	height: 154px;
+	margin: 12px 6px 10px;
+	vertical-align: top;
+	border-radius: 6px;
+	background: radial-gradient(circle at 50% 50%, transparent 24px, rgba(226, 190, 124, 0.2) 25px 26px, transparent 27px), rgba(18, 11, 6, 0.5);
+	box-shadow: inset 0 0 0 1px rgba(226, 190, 124, 0.28);
+	pointer-events: none;
+	transition: none;
+}
+
+.plus-bid-slot > span {
+	padding: 2px 7px;
+	background: rgba(44, 28, 16, 0.96);
+	box-shadow: 0 0 0 1px rgba(226, 190, 124, 0.4);
+	font-family: var(--plus-serif, serif);
+	font-size: 13px;
+	line-height: 20px;
+	letter-spacing: 1px;
+	color: #d9c194;
+}
+
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-bidding:not(.fullwidth):not([data-plus-cards]) {
+	width: min(880px, calc(100% - 316px)) !important;
+}
+
+.plus-bid-bar {
+	position: absolute;
+	left: 50%;
+	bottom: 75px;
+	z-index: 12;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 5px;
+	translate: -50% 0;
+	font-family: var(--plus-serif, serif);
+	white-space: nowrap;
+	pointer-events: none;
+	transition: none;
+	animation: plus-bid-in 0.28s ease-out both;
+}
+
+.plus-bid-bar.gone {
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+@keyframes plus-bid-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+:where(.plus-bid-bar, .plus-bid-perk) div {
+	position: relative;
+	display: block;
+	transition: none;
+}
+
+.plus-bid-rate {
+	padding: 0 64px;
+	font-size: 16px;
+	line-height: 26px;
+	letter-spacing: 1px;
+	color: #f0e2c4;
+	background: linear-gradient(90deg, transparent, rgba(14, 8, 4, 0.86) 22%, rgba(14, 8, 4, 0.86) 78%, transparent);
+}
+
+.plus-bid-rate > b {
+	font-weight: normal;
+	color: #ffd45e;
+}
+
+.plus-bid-seats {
+	display: flex !important;
+	gap: 8px;
+}
+
+.plus-bid-seat {
+	display: flex !important;
+	align-items: center;
+	min-width: 104px;
+	height: 26px;
+	border: 1px solid rgba(206, 164, 104, 0.5);
+	background: linear-gradient(180deg, rgba(74, 50, 32, 0.94), rgba(38, 24, 14, 0.96));
+	font-size: 14px;
+	color: #cdb68a;
+}
+
+.plus-bid-seat > i {
+	flex: none;
+	width: 40px;
+	font-style: normal;
+	line-height: 26px;
+	text-align: center;
+	color: #f0dcae;
+	background: rgba(12, 7, 3, 0.5);
+}
+
+.plus-bid-seat > b {
+	flex: 1;
+	font-weight: normal;
+	line-height: 26px;
+	text-align: center;
+}
+
+.plus-bid-seat.now {
+	border-color: #ffd778;
+	box-shadow: 0 0 10px rgba(255, 200, 90, 0.55);
+	color: #ffe9b4;
+}
+
+.plus-bid-seat.bid > b {
+	color: #ffcf4d;
+}
+
+.plus-bid-seat.pass {
+	opacity: 0.62;
+}
+
+.plus-bid-hint {
+	font-size: 14px;
+	line-height: 20px;
+	letter-spacing: 1px;
+	color: #e3d0a4;
+	text-shadow: 0 1px 3px #000;
+}
+
+.plus-bid-perk {
+	padding: 0 4px;
+	text-align: left;
+}
+
+.plus-bid-perk > strong {
+	display: block;
+	margin-bottom: 8px;
+	font-size: 18px;
+	font-weight: normal;
+	letter-spacing: 2px;
+	color: #ffe0a0;
+}
+
+.plus-bid-skill {
+	margin-bottom: 8px;
+	font-size: 14px;
+	line-height: 1.6;
+	color: #e9dcc0;
+}
+
+.plus-bid-skill > b {
+	margin-right: 6px;
+	font-size: 16px;
+	font-weight: normal;
+	color: #9fdc5c;
+}
+
+.plus-bid-perk > em {
+	display: block;
+	margin-top: 10px;
+	font-size: 13px;
+	font-style: normal;
+	text-align: center;
+	color: rgba(243, 230, 200, 0.55);
+}
+
+/* ===================== 4. 手机横屏：按键放大、往座位边上靠 ===================== */
+
+@media (pointer: coarse) {
+	/* 顶栏按键看着不变，可点的范围上下各多出一截 */
+	.plus-official-topbar .plus-hud-chip {
+		position: relative;
+	}
+
+	.plus-official-topbar .plus-hud-chip::after {
+		content: "";
+		position: absolute;
+		inset: -6px -4px -12px;
+	}
+}
+
+@media (pointer: coarse) and (max-height: 560px) {
+	/* 矮屏上自己的武将牌会收小，空出来的地方让给技能键 */
+	body.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI[data-right-layout="on"]:not(.dui-mobile) > :is(.skill-control, .gskill-control) {
+		right: calc(15px + 150px * var(--plus-seat-scale, 1.1)) !important;
+		width: calc(297px - 150px * var(--plus-seat-scale, 1.1)) !important;
+		max-width: none !important;
+	}
+
+	body.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > :is(.skillitem, .zhuanhuanji, .xiandingji, .locked) {
+		height: 36px !important;
+		font-size: 17px !important;
+		line-height: 34px !important;
+	}
+
+	/* 看板名匾一列收紧，「更换看板」不再被底栏压住半截 */
+	.plus-lobby.plus-lobby-official .plus-hero-side {
+		top: 10px;
+		gap: 10px;
+		scale: 0.86;
+		transform-origin: 0 0;
+	}
+}
+
+/* ===================== 5. 倒计时左端的阶段小牌 ===================== */
+
+#arena > .plus-phase-tag {
+	display: none;
+}
+
+body.dui-plus-theme[data-style="on"]:not(.plus-choosing):not(.plus-over) #arena.decadeUI:not(.dui-mobile) > .plus-phase-tag.show {
+	position: absolute;
+	left: calc(50% - 218px);
+	right: auto;
+	top: auto;
+	bottom: calc(var(--plus-countdown-bottom) - 6px);
+	z-index: 6;
+	display: block;
+	width: max-content;
+	height: 17px;
+	padding: 0 7px;
+	translate: -100% 0;
+	border: 1px solid rgba(196, 226, 128, 0.55);
+	border-radius: 2px;
+	background: linear-gradient(180deg, #567a34, #2f4a1c);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+	font-family: var(--plus-serif, serif);
+	font-size: 12.5px;
+	line-height: 17px;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #eef6cf;
+	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+	pointer-events: none;
+	transition: none;
+}
+
+/* ===================== 6. 悬停看技能：底板再实一点，压在别人立绘上时字也看得清 ===================== */
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
+	opacity: 0.9;
+}
+
+#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
+	opacity: 0.88 !important;
+}
+
+/* ===================== 7. 战绩页：徽章四个一排，下面列常用武将；战报带头像 ===================== */
+
+.plus-panel-records .plus-badges {
+	grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+.plus-panel-records .plus-badge {
+	padding: 9px 2px;
+}
+
+.plus-panel-records .plus-badge small {
+	font-size: 12px !important;
+	letter-spacing: 0;
+	white-space: nowrap;
+}
+
+.plus-panel-records .plus-history-row {
+	grid-template-columns: 26px 30px minmax(0, 1.2fr) minmax(0, 1fr) 60px 40px 96px;
+	gap: 8px;
+	padding: 4px 10px 4px 8px;
+	font-size: 15px;
+}
+
+.plus-panel-records .plus-history-row .face {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	border: 1px solid rgba(226, 190, 120, 0.7);
+	background-color: #1c110a;
+	background-size: 118% auto !important;
+	background-position: 50% 4% !important;
+}
+
+.plus-panel-records .plus-history-row .who {
+	color: #ffe9b8;
+}
+
+.plus-panel-records .plus-history-row small {
+	font-size: 12.5px;
+	color: rgba(238, 220, 184, 0.7);
+}
+
+.plus-rec-heroes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.plus-rec-hero {
+	position: relative;
+	height: 142px;
+	overflow: hidden;
+	border-radius: 6px;
+	border: 1px solid rgba(226, 190, 120, 0.62);
+	background: #21140c;
+	box-shadow: 0 6px 16px rgba(32, 16, 6, 0.3);
+	text-align: center;
+}
+
+.plus-rec-hero .art {
+	position: absolute;
+	inset: 0;
+	background-size: cover !important;
+	background-position: 50% 8% !important;
+}
+
+.plus-rec-hero .art::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, transparent 46%, rgba(20, 11, 6, 0.92) 78%);
+}
+
+.plus-rec-hero :is(b, small) {
+	position: absolute;
+	left: 0;
+	right: 0;
+	white-space: nowrap;
+	text-shadow: 0 1px 3px #000;
+}
+
+.plus-rec-hero b {
+	bottom: 24px;
+	font-size: 17px;
+	font-weight: normal;
+	color: #ffe7ad;
+}
+
+.plus-rec-hero small {
+	bottom: 7px;
+	font-size: 12.5px;
+	color: #e8d6b4;
+}

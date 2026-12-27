@@ -153,7 +153,7 @@ export function showKillStreak(source, count) {
 				document.documentElement.appendChild(node);
 				node.addEventListener("animationend", e => e.target === node && node.remove());
 				setTimeout(() => node.remove(), 3000);
-				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260);
+				if (L >= 2) goldRing(window.innerWidth / 2, window.innerHeight / 2, 260 * (game.documentZoom || 1));
 			}),
 		delay
 	);

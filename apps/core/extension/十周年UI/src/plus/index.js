@@ -16,6 +16,7 @@ import { registerRoster, getRoster } from "./roster.js";
 import { getProfile } from "./store.js";
 import { registerLobbySplash, maybeShowLobbyOverlay, backToLobby, setupMenuChrome } from "./lobby/host.js";
 import { hideCover } from "./lobby/curtain.js";
+import { applyFit, installFit } from "./fit.js";
 import { mountLobby } from "./lobby/lobby.js";
 import { setupHud } from "./hud.js";
 import { setupChoose } from "./choose.js";
@@ -45,7 +46,7 @@ import { setupPerf } from "./perf.js";
 import { playSound } from "./audio.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {
@@ -68,6 +69,7 @@ const start = () => {
 		return;
 	}
 	started = true;
+	step("等比适配", applyFit);
 	document.body.classList.toggle("dui-plus", plusOn(lib, "polish"));
 	document.body.classList.toggle("dui-plus-choose", plusOn(lib, "choose"));
 	step("去除新杀字样", setupNames);
@@ -119,6 +121,7 @@ for (const item of queue.splice(0)) {
 
 Object.assign(config, plusConfigs);
 step("样式加载", loadStyles);
+step("等比适配", installFit);
 step("大厅启动页注册", registerLobbySplash);
 if (Array.isArray(lib.arenaReady)) lib.arenaReady.push(start);
 else if (ui.arena) setTimeout(start, 0);

@@ -95,6 +95,33 @@ export function mountLobby(root, host) {
 	const panelLayer = h("div.plus-panel-layer");
 	lobby.append(top, hero, modeRibbonWrap, nav, panelLayer);
 
+	/** 点昵称就地改名：回车或点别处保存，Esc 放弃 */
+	const renameSelf = node => {
+		if (node.querySelector("input")) return;
+		let settled = false;
+		const finish = save => {
+			if (settled) return;
+			settled = true;
+			const name = input.value.trim();
+			if (save && name) game.saveConfig("connect_nickname", name);
+			renderTop();
+		};
+		const input = h("input.plus-nick-input", {
+			type: "text",
+			maxLength: 8,
+			value: node.textContent,
+			onblur: () => finish(true),
+			onkeydown: e => {
+				e.stopPropagation();
+				if (e.key === "Enter") finish(true);
+				else if (e.key === "Escape") finish(false);
+			},
+		});
+		node.replaceChildren(input);
+		input.focus();
+		input.select();
+	};
+
 	/* ---------------- 顶部极细官方状态栏 ---------------- */
 	const renderTop = () => {
 		const rank = getOfficialRank(profile);
@@ -135,7 +162,7 @@ export function mountLobby(root, host) {
 				h("div.plus-avatar", { onclick: () => openPanel("records"), title: "查看个人战绩与官阶" }, [avatar, h("div.plus-avatar-ring"), h("span.plus-avatar-lv", { text: `胜${profile.wins}` })]),
 				h("div.plus-id", null, [
 					h("div.plus-id-row", null, [
-						h("div.plus-nick", { text: nickname }),
+						h("div.plus-nick", { text: nickname, title: "点击改名", onclick: e => renameSelf(e.currentTarget) }),
 						h(
 							"div.plus-official",
 							{

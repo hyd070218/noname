@@ -16,6 +16,7 @@ import { TOGGLES, FX_LEVELS, fxLevel, getToggle, setToggle, setFxLevel } from ".
 import { applyPresets } from "../presets.js";
 import { GOLD_BACK, cardBackStyle, noteCardBack } from "../cardFace.js";
 import { playSound } from "../audio.js";
+import { applyFit } from "../fit.js";
 import { resetProfile } from "../store.js";
 import { openBattleLog, promptRestart, promptSurrender, syncHudControls } from "../hud.js";
 import { onRightLayoutClick } from "../../config/handlers/appearance-handlers.js";
@@ -190,10 +191,9 @@ function musicTrackPicker() {
 function applyZoom(percent) {
 	const value = Number(percent);
 	if (!Number.isFinite(value)) return;
-	game.documentZoom = ((game.deviceZoom || 1) * value) / 100;
-	ui.updatez?.();
-	if (Array.isArray(lib.onresize)) lib.onresize.forEach(fn => typeof fn === "function" && fn());
 	game.saveConfig("ui_zoom", `${value}%`);
+	applyFit();
+	if (Array.isArray(lib.onresize)) lib.onresize.forEach(fn => typeof fn === "function" && fn());
 }
 
 function setFullscreen(on) {

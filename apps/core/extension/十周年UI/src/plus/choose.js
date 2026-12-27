@@ -12,6 +12,7 @@ import { skillScroll, hpGems } from "./scroll.js";
 import { playSound, decadeClickSoundOn } from "./audio.js";
 import { plusOn } from "./keys.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
+import { dressBidding, isBidding } from "./bidding.js";
 import { favoriteStar, isFavorite, onFavoriteChange } from "./favorites.js";
 const BID_WORDS = ["不叫地主", "不叫", "一倍", "两倍", "二倍", "三倍", "叫地主", "抢地主", "不抢"];
 /** 叫分牌匾分档（0 = 放弃，3 = 最高倍率） */
@@ -33,7 +34,10 @@ function sizeTier(count) {
 }
 
 function tagButtons(dialog) {
-	const tier = sizeTier(dialog.querySelectorAll(".button.character").length);
+	const count = dialog.querySelectorAll(".button.character").length;
+	const tier = sizeTier(count);
+	// 七、八名候选仍排一行：样式按人数把卡面收窄
+	if (dialog.dataset.plusCount !== String(count)) dialog.dataset.plusCount = count;
 	// 斗地主智斗等「选将框与底牌」：同一窗里还有一整手牌，单独加宽并缩小牌面，避免多行手牌被裁切
 	const cardCount = dialog.querySelectorAll(".buttons > .card.button").length;
 	const hasCards = cardCount > 0;
@@ -118,6 +122,8 @@ function attach(dialog) {
 	document.body.appendChild(scroll);
 	requestAnimationFrame(() => scroll.classList.add("shown"));
 
+	const stopBidding = isBidding(dialog) ? dressBidding(dialog, scroll) : null;
+
 	let shown = "";
 	const show = id => {
 		if (!id || id === shown || !lib.character[id]) return;
@@ -142,6 +148,8 @@ function attach(dialog) {
 	};
 	dialog.addEventListener("pointerover", onOver);
 	dialog.addEventListener("click", onClick, true);
+	// 右侧卷轴不空着：先把第一名候选展开（抢地主时先介绍地主技能）
+	if (!stopBidding) show(dialog.querySelector(".button.character")?.link);
 
 	const stopFavorite = onFavoriteChange((id, on) => {
 		for (const button of dialog.querySelectorAll(".button.character")) {
@@ -179,6 +187,7 @@ function attach(dialog) {
 		destroy() {
 			if (placeRaf) cancelAnimationFrame(placeRaf);
 			stopFavorite();
+			stopBidding?.();
 			observer.disconnect();
 			resizer?.disconnect();
 			window.removeEventListener("resize", schedulePlace);
@@ -188,6 +197,7 @@ function attach(dialog) {
 			dialog.classList.remove("plus-choose-dialog");
 			delete dialog.dataset.plusSize;
 			delete dialog.dataset.plusCards;
+			delete dialog.dataset.plusCount;
 			scroll.classList.remove("shown");
 			setTimeout(() => scroll.remove(), 300);
 			document.body.classList.remove("plus-choosing");

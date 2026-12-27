@@ -167,6 +167,28 @@ const smoothCountdown = bar => {
 /** 是不是真的在等自己做选择（观星一类的挪牌界面本体不写 imchoosing） */
 const isAsked = () => _status.imchoosing || ui.arena.classList.contains("choose-to-move");
 
+/** 倒计时细条左端的小绿牌：现在是哪个阶段在等自己 */
+const PHASES = { phaseZhunbei: "准备阶段", phaseJudge: "判定阶段", phaseDraw: "摸牌阶段", phaseUse: "出牌阶段", phaseDiscard: "弃牌阶段", phaseJieshu: "结束阶段" };
+
+const phaseText = () => {
+	for (let event = _status.event, i = 0; event && i < 14; event = event.parent, i++) {
+		if (event.type === "wuxie" || event.name === "_wuxie") return "无懈响应";
+		if (event.name === "dying" || event.name === "_save") return "濒死求援";
+		if (PHASES[event.name]) return event.player === game.me ? PHASES[event.name] : "响应";
+	}
+	return _status.gameStarted ? "响应" : "";
+};
+
+const phaseTag = () => {
+	let tag = ui.arena.querySelector(":scope > .plus-phase-tag");
+	if (!tag) {
+		tag = document.createElement("div");
+		tag.className = "plus-phase-tag";
+		ui.arena.appendChild(tag);
+	}
+	return tag;
+};
+
 /**
  * 十周年UI 只看“自己的事件暂停了没有”，自己用牌后的动画停顿也会让倒计时在桌面中间闪一下。
  * 这里等真正轮到自己选择时才露出来，并从头开始走。
@@ -174,9 +196,16 @@ const isAsked = () => _status.imchoosing || ui.arena.classList.contains("choose-
 const showWhenAsked = (bar, smooth) => {
 	let shown = null;
 	let watch = 0;
+	const tag = phaseTag();
 	const sync = () => {
-		if (!bar.isConnected) return clearInterval(watch);
+		if (!bar.isConnected) {
+			if (document.getElementById(COUNTDOWN_ID) === null) tag.classList.remove("show");
+			return clearInterval(watch);
+		}
 		const asked = !!isAsked();
+		const text = asked ? phaseText() : "";
+		if (text && tag.textContent !== text) tag.textContent = text;
+		tag.classList.toggle("show", !!text);
 		if (asked === shown) return;
 		shown = asked;
 		bar.classList.toggle("plus-asked", asked);
