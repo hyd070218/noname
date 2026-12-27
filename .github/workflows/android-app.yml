@@ -26,11 +26,11 @@ jobs:
             matrix:
                 include:
                     # 安卓 11 自带的网页组件是 83 版，正好用来看“组件太旧”的说明
+                    - { api: 30, args: check.mjs --old-engine }
                     - { api: 34, args: check.mjs }
-                    - { api: 36, args: probe.mjs }
-                    - { api: 36, args: "probe.mjs --force-gpu-mem-available-mb=1024" }
-                    - { api: 36, args: "probe.mjs --disable-partial-raster" }
-                    - { api: 36, args: "probe.mjs --disable-gpu-rasterization" }
+                    - { api: 35, args: check.mjs }
+                    - { api: 36, args: check.mjs }
+                    - { api: 36, args: "probe.mjs --gpu-rasterization-msaa-sample-count=0" }
         steps:
             - uses: actions/checkout@v6
               with:
