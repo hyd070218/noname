@@ -18,17 +18,18 @@ concurrency:
 
 jobs:
     check:
-        name: 安卓 ${{ matrix.api }} ${{ matrix.gpu }}
+        name: 安卓 API ${{ matrix.api }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         strategy:
             fail-fast: false
             matrix:
                 include:
-                    - { api: 30, gpu: swiftshader_indirect, args: --old-engine }
-                    - { api: 34, gpu: swiftshader_indirect, args: --no-webgl }
-                    - { api: 35, gpu: swiftshader_indirect, args: --no-webgl }
-                    - { api: 36, gpu: swiftshader_indirect, args: --no-webgl }
+                    # 安卓 11 自带的网页组件是 83 版，正好用来看“组件太旧”的说明
+                    - { api: 30, args: --old-engine }
+                    - { api: 34, args: "" }
+                    - { api: 35, args: "" }
+                    - { api: 36, args: "" }
         steps:
             - uses: actions/checkout@v6
               with:
@@ -54,13 +55,13 @@ jobs:
                   cores: 4
                   ram-size: 4096M
                   disk-size: 6G
-                  emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+                  emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
                   script: node scripts/custom/android/check.mjs ${{ matrix.args }}
 
             - name: 留下截图
               if: always()
               uses: actions/upload-artifact@v4
               with:
-                  name: shots-${{ matrix.api }}-${{ matrix.gpu }}
+                  name: shots-${{ matrix.api }}
                   path: shots
                   retention-days: 7

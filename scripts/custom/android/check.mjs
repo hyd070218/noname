@@ -86,6 +86,15 @@ async function page(expression, seconds = 20) {
 		socket.close();
 	}
 }
+/** 用手指真点页面里的一个元素 */
+async function touch(expression) {
+	shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true");
+	const node = /<node [^>]*class="android.webkit.WebView"[^>]*>/.exec(shell("cat /sdcard/ui.xml"))?.[0] ?? "";
+	const [, left, top, right] = (/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node) ?? [0, 0, 0, 0]).map(Number);
+	const at = await page(`(()=>{const r=(${expression}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth]})()`);
+	const scale = (right - left) / at[2];
+	shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);
+}
 const LOBBY = "!!document.querySelector('.plus-lobby.shown')&&!document.querySelector('#web-splash')&&!document.querySelector('.plus-boot-cover')";
 const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
 
@@ -97,8 +106,6 @@ await sleep(20000);
 adb("install", "-r", path.join(here, "sgs.apk"));
 shell(`pm clear ${APP}`);
 shell("settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed");
-// 模拟器用软件模拟显卡，碰上牌桌的特效画布（WebGL）整个会崩；真手机没有这个问题，只在这里关掉
-if (process.argv.includes("--no-webgl")) shell("echo '_ --disable-webgl --disable-webgl2' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line");
 console.log("设备：安卓", shell("getprop ro.build.version.release").trim(), "，网页组件", shell("dumpsys webviewupdate | grep -i 'current webview package' || true").trim());
 
 if (process.argv.includes("--old-engine")) {
@@ -131,28 +138,34 @@ const facts = await page("(async()=>({ua:navigator.userAgent,size:[innerWidth,in
 check("缓存可用", facts.sw && facts.files > 1000, facts);
 
 back();
-await sleep(1500);
-check("大厅按一次返回：不退出", front());
+await sleep(600);
 shot("大厅返回");
-await sleep(2500);
-await page("[...document.querySelectorAll('.plus-lobby *')].filter(e=>/武将图鉴/.test(e.textContent)&&e.textContent.trim().length<8).at(-1).click()");
-check("打开图鉴", Boolean(await until(() => page("!!document.querySelector('.plus-panel-codex .plus-nm')", 5), 20)));
-await sleep(2500);
+check("大厅按一次返回：不退出", front());
+await sleep(3000);
+await touch("[...document.querySelectorAll('.plus-lobby *')].filter(e=>/武将图鉴/.test(e.textContent)&&e.textContent.trim().length<8).at(-1)");
+check("手指点开图鉴", Boolean(await until(() => page("!!document.querySelector('.plus-panel-codex .plus-nm')", 5), 20)));
+await sleep(6000);
 shot("图鉴");
 back();
 check("图鉴里按返回：回到大厅", Boolean(await until(() => page("!document.querySelector('.plus-panel-codex')", 5), 8)) && front());
 
 await page("import('noname').then(({game,lib})=>{game.saveConfig('mode','identity');localStorage.setItem(lib.configprefix+'directstart','true');setTimeout(()=>game.reload(),200)})");
 await sleep(3000);
-check("进入牌桌", Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')", 5), 90)));
-await sleep(2500);
+check("进入牌桌", Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')&&!document.querySelector('.plus-boot-cover')", 5), 90)));
+await sleep(6000);
+shot("选将");
+await touch("document.querySelector('.plus-choose-dialog .button.character')");
+await sleep(1500);
+await touch("[...document.querySelectorAll('#dui-controls .control, #dui-controls .control > div')].filter(e=>/^确定/.test(e.textContent.trim())).at(-1)");
+check("手指选将开局", Boolean(await until(() => page("!document.querySelector('.plus-choose-dialog')&&import('noname').then(({ui})=>ui.handcards1.childElementCount>0)", 5), 60)));
+await sleep(6000);
 shot("牌桌");
 back();
-check("牌桌里按返回：打开暂停面板", Boolean(await until(() => page("!!document.querySelector('[class*=plus-pause]')", 5), 8)) && front());
-await sleep(800);
+check("牌桌里按返回：打开暂停面板", Boolean(await until(() => page("!!document.querySelector('.plus-pause-card')", 5), 8)) && front());
+await sleep(2000);
 shot("暂停");
 back();
-await sleep(1500);
+await sleep(3000);
 
 shell("input keyevent KEYCODE_HOME");
 await sleep(5000);
