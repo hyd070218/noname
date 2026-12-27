@@ -51,7 +51,7 @@ import { setupClicks, setupTableClicks } from "./clicks.js";
 import { setupTableSounds } from "./fx/tableSounds.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-motion", "plus-hero", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-name", "plus-motion", "plus-hero", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {

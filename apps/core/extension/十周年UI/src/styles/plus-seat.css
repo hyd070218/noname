@@ -146,24 +146,6 @@ body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player[data-plus-rarity="c
 	background-image: url("../../image/styles/decade/border_camp2.png");
 }
 
-body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name {
-	font-size: 17.5px !important;
-	line-height: 19px !important;
-}
-
-body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="4"] {
-	font-size: 17px !important;
-	letter-spacing: 1px !important;
-}
-
-body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name[data-plus-len="5"] {
-	font-size: 15px !important;
-}
-
-body.dui-plus-hud #arena.decadeUI > .player:not(.minskin) > .camp-wrap > .avatar-name.plus-inline-name:is([data-plus-len="6"], [data-plus-len="7"]) {
-	font-size: 12.5px !important;
-}
-
 /* ===================== 4. 血量栏 ===================== */
 
 body.dui-plus-hud[data-style="on"] #arena.decadeUI > .player:not(.minskin) > .hp-wrap {

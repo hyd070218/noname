@@ -63,48 +63,57 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size][data-pl
 	margin: 11px 9px 5px 17px !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.decadeUI {
+/* 对局里弹出的武将按钮（化身、亮将……）也是这副样子，徽记少探出去一点，免得压到隔壁 */
+body.dui-plus-choose #arena > .dialog:not(.plus-choose-dialog) .buttons > .button.character.decadeUI[data-plus-group] {
+	margin: 8px 4px 4px 8px;
+}
+
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog {
+	--badge-x: -11px;
+}
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character.decadeUI {
 	--face: linear-gradient(180deg, #8d8a7a, #4a473c);
 	border-radius: 6px;
 	overflow: visible;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="wei"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="wei"] {
 	--face: linear-gradient(180deg, #2b62ab, #17365f);
 	--emblem: url("../../image/styles/decade/name_wei.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="shu"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="shu"] {
 	--face: linear-gradient(180deg, #a8261d, #5c0f0b);
 	--emblem: url("../../image/styles/decade/name_shu.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="wu"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="wu"] {
 	--face: linear-gradient(180deg, #2f8a45, #134a22);
 	--emblem: url("../../image/styles/decade/name_wu.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="qun"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="qun"] {
 	--emblem: url("../../image/styles/decade/name_qun.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="shen"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="shen"] {
 	--face: linear-gradient(180deg, #a98a3a, #57431a);
 	--emblem: url("../../image/styles/decade/name_shen.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="jin"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="jin"] {
 	--face: linear-gradient(180deg, #6a3f94, #352050);
 	--emblem: url("../../image/styles/decade/name_jin.png");
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group="ming"] {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="ming"] {
 	--face: linear-gradient(180deg, #57307f, #251238);
 }
 
 /* 势力徽记压在左上角；没有徽记图的势力（冥）仍写字 */
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .identity {
-	left: -11px !important;
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .identity {
+	left: var(--badge-x, -6px) !important;
 	right: auto !important;
 	top: -8px !important;
 	z-index: 5;
@@ -125,30 +134,12 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.char
 	color: #d9b8ff !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character:is([data-plus-group="wei"], [data-plus-group="shu"], [data-plus-group="wu"], [data-plus-group="qun"], [data-plus-group="shen"], [data-plus-group="jin"]) > .identity > div {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character:is([data-plus-group="wei"], [data-plus-group="shu"], [data-plus-group="wu"], [data-plus-group="qun"], [data-plus-group="shen"], [data-plus-group="jin"]) > .identity > div {
 	opacity: 0 !important;
 }
 
-/* 名字写在势力色竖条上，条尾收成箭头 */
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .name.plus-inline-name {
-	left: -8px !important;
-	top: 13px !important;
-	z-index: 4;
-	display: flex !important;
-	align-items: center;
-	justify-content: center;
-	width: 20px !important;
-	height: max(62%, 90px) !important;
-	padding: 5px 0 8px !important;
-	box-sizing: border-box !important;
-	border-radius: 0 !important;
-	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
-	background: linear-gradient(90deg, rgba(232, 194, 114, 0.75) 1px, transparent 1px calc(100% - 1px), rgba(232, 194, 114, 0.75) calc(100% - 1px)), var(--face) !important;
-	line-height: 20px !important;
-}
-
 /* 右下血量栏：斜切深棕底，上写体力上限、下放一枚勾玉 */
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .hp {
 	left: auto !important;
 	right: 0 !important;
 	top: auto !important;
@@ -168,14 +159,14 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.char
 	background: linear-gradient(90deg, rgba(206, 164, 104, 0.6) 0, transparent 1.5px), linear-gradient(180deg, #5a3c22 0%, #2a190c 100%) !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > div {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .hp > div {
 	position: static !important;
 	flex: none;
 	margin: 0 !important;
 	transform: none !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > div:not(.text) {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .hp > div:not(.text) {
 	width: 14px !important;
 	height: 16px !important;
 	border: 0 !important;
@@ -184,7 +175,7 @@ body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.char
 	background: var(--plus-hp-green) center / contain no-repeat !important;
 }
 
-body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-group] > .hp > .text {
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group] > .hp > .text {
 	width: auto !important;
 	height: auto !important;
 	font-family: Georgia, "Times New Roman", serif !important;
