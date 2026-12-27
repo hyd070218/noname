@@ -101,7 +101,7 @@ async function touch(expression, done, tries = 4) {
 	await page("window.__taps=[];for(const type of ['pointerdown','click'])addEventListener(type,e=>__taps.push([type,Math.round(e.clientX),Math.round(e.clientY),e.target.className||e.target.nodeName]),true)");
 	const over = () => page(done, 5);
 	for (let i = 0; i < tries; i++) {
-		const at = await page(`(()=>{const node=${expression},r=node?.getBoundingClientRect();if(!r?.width)return null;let k=1;if(${OLD_RECT})for(let n=node;n;n=n.parentElement)k*=parseFloat(getComputedStyle(n).zoom)||1;return [(r.left+r.width/2)*k,(r.top+r.height/2)*k,innerWidth]})()`);
+		const at = await page(`(()=>{const node=${expression},r=node?.getBoundingClientRect();if(!r?.width)return null;let k=1;if(${OLD_RECT})for(let n=node;n&&n!==document.documentElement;n=n.parentElement)k*=parseFloat(getComputedStyle(n).zoom)||1;return [(r.left+r.width/2)*k,(r.top+r.height/2)*k,innerWidth]})()`);
 		if (at) {
 			const scale = (right - left) / at[2];
 			shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);

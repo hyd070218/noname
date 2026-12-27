@@ -8,9 +8,10 @@
 const proto = Element.prototype;
 const native = proto.getBoundingClientRect;
 
+/** html 那一层不算：游戏不缩放它，而有的旧版安卓网页组件会在那里报出屏幕的像素倍率 */
 function zoomOf(node) {
 	let zoom = 1;
-	for (let at = node; at; at = at.parentElement) zoom *= parseFloat(getComputedStyle(at).zoom) || 1;
+	for (let at = node; at && at !== document.documentElement; at = at.parentElement) zoom *= parseFloat(getComputedStyle(at).zoom) || 1;
 	return zoom;
 }
 
