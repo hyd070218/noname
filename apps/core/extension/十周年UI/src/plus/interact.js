@@ -531,21 +531,6 @@ function bindAutoSort() {
 	sortObserver.observe(box, { childList: true });
 }
 
-/**
- * 本体连点两下武将会弹出资料卡、暂停牌局。正在选目标时不算：选上又收回、接连两步都点同一个人、
- * 够不着的人多点了一下，都不该冒出一张资料卡
- */
-function guardAvatar() {
-	const aiming = player => player.classList.contains("selectable") || player.classList.contains("selected");
-	for (const key of ["avatar", "avatar2"]) {
-		const base = ui.click[key];
-		if (typeof base !== "function") continue;
-		ui.click[key] = function (...args) {
-			if (!game.players.some(aiming)) return base.apply(this, args);
-		};
-	}
-}
-
 export function setupInteract() {
 	if (installed || !ui.arena) return;
 	installed = true;
@@ -565,8 +550,6 @@ export function setupInteract() {
 	window.addEventListener("dblclick", onDoubleClick, true);
 	window.addEventListener(touch ? "touchmove" : "mousemove", onPressMove, { capture: true, passive: true });
 	window.addEventListener(touch ? "touchend" : "mouseup", onPressEnd, true);
-
-	guardAvatar();
 
 	const hooks = lib.hooks?.checkEnd;
 	if (hooks && typeof hooks.push === "function") {

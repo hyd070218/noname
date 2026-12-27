@@ -2,7 +2,7 @@
  * @fileoverview 战绩与战功：各模式胜率、MVP、连杀、官阶进度、段位、战功徽章、常用武将、最近战报
  */
 import { lib } from "noname";
-import { h, fmt, plain, toast, confirmBox, setCharacterImage } from "../dom.js";
+import { h, fmt, plain, toast, confirmBox, fadeCharacterImage } from "../dom.js";
 import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS, resetProfile } from "../store.js";
 import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
@@ -11,7 +11,7 @@ const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "�
 const rate = (wins, games) => (games ? `${Math.round((wins / games) * 100)}%` : "—");
 
 const heroName = id => plain(lib.translate[id] || id || "");
-const heroImage = (tag, id) => (lib.character[id] ? setCharacterImage(h(tag), id) : h(tag));
+const heroImage = (tag, id) => (lib.character[id] ? fadeCharacterImage(h(tag), id) : h(tag));
 
 /** 近期用得最多的几名武将：场次多的在前，一样多时胜率高的在前 */
 function usualHeroes(history, count = 4) {

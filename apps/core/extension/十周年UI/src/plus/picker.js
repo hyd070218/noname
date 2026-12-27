@@ -29,10 +29,11 @@ const supported = () => {
 	return mode === "identity" || mode === "doudizhu" || (mode === "versus" && (_status.mode || get.config("versus_mode")) === "two");
 };
 
-/** 选定：为所选武将建出真正的按钮，交给本体选上并确定 */
-function commit(dialog, ids) {
+/** 选定：为所选武将建出真正的按钮，交给本体选上并确定；返回选上没有 */
+export function commitPick(dialog, ids) {
 	const event = _status.event;
-	if (event?.dialog !== dialog || !event.isMine?.()) return;
+	if (event?.dialog !== dialog || !event.isMine?.()) return false;
+	const { buttons } = dialog;
 	const box = ui.create.div(".buttons", dialog.content);
 	dialog.buttons = ids.map(id => ui.create.button(id, "character", box));
 	game.uncheck();
@@ -45,14 +46,15 @@ function commit(dialog, ids) {
 	if (ui.selected.buttons.length === ids.length) {
 		// 要把按钮交给它，不然本体不收「确定」，会一直留在牌桌上
 		ui.click.ok(ui.confirm?.node?.ok);
-		return;
+		return true;
 	}
 	// 本体不收（模式另有限制）：退回来重选
 	game.uncheck();
-	dialog.buttons = [];
+	dialog.buttons = buttons ?? [];
 	box.remove();
 	game.check();
 	toast("这名武将在当前模式里不能选", { type: "warn" });
+	return false;
 }
 
 function openPicker(dialog) {
@@ -74,7 +76,7 @@ function openPicker(dialog) {
 	const confirm = () => {
 		if (chosen.length < need) return;
 		playSound("confirm");
-		commit(dialog, chosen);
+		commitPick(dialog, chosen);
 	};
 	const pick = id => {
 		show(id);

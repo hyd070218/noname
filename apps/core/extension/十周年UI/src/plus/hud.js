@@ -14,6 +14,7 @@ import { backToLobby, playAgain } from "./lobby/host.js";
 import { openSettings } from "./lobby/settings.js";
 import { PLUS_KEYS, plusOn } from "./keys.js";
 import { rarityOf } from "./roster.js";
+import { isFast, toggleFast } from "./speed.js";
 import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
 
@@ -115,7 +116,9 @@ export function closePauseOverlay({ resume = true } = {}) {
 	updatePauseButton();
 }
 
-function openPauseOverlay() {
+export const hudOn = () => document.body.classList.contains("dui-plus-hud");
+
+export function openPauseOverlay() {
 	if (pauseLayer) {
 		playSound("close");
 		closePauseOverlay({ resume: true });
@@ -210,6 +213,50 @@ function modeTitle() {
 	return lib.translate?.[`${mode}_mode`] || "经典模式";
 }
 
+/* ---------------- 自己阵亡以后 ---------------- */
+
+let outBar = null;
+
+/** 手牌那一排空出来，换成观战时用得上的三个键 */
+function syncOutBar(on) {
+	if (!on) {
+		outBar?.remove();
+		outBar = null;
+		return;
+	}
+	// 本体自己摆的「重新开始」和「再来一局」是一回事
+	if (ui.restart) ui.restart.style.display = "none";
+	if (outBar?.isConnected) return;
+	outBar = h("div.plus-out-bar", null, [
+		h("button.plus-btn.plus-out-speed", {
+			type: "button",
+			text: "倍速观战",
+			onclick: () => {
+				playSound(toggleFast({ keep: false }) ? "on" : "off");
+				updateAutoState();
+			},
+		}),
+		h("button.plus-btn.gold", {
+			type: "button",
+			text: "再来一局",
+			onclick: () => {
+				playSound("enter");
+				playAgain();
+			},
+		}),
+		h("button.plus-btn", {
+			type: "button",
+			text: "返回大厅",
+			onclick: () => {
+				playSound("close");
+				backToLobby();
+			},
+		}),
+	]);
+	outBar.querySelector(".plus-out-speed").classList.toggle("on", isFast());
+	ui.arena.appendChild(outBar);
+}
+
 /** 每 0.9 秒来一次，字没变就不碰，免得白白触发排版 */
 const putText = (el, text) => {
 	if (el && el.textContent !== text) el.textContent = text;
@@ -233,9 +280,13 @@ function updateStatusBar() {
 	// 自己阵亡后只剩观战：技能键、装备槽、托管都用不上了（plus-guide.css 收起它们并写明观战）
 	const out = !!game.me?.classList.contains("dead");
 	ui.arena.classList.toggle("plus-me-out", out);
+	syncOutBar(out && !_status.over);
 	const autoBtn = hud.querySelector(".plus-hud-auto");
-	if (autoBtn && autoBtn.hidden !== out) autoBtn.hidden = out;
-	const canSurrender = !!(_status.gameStarted && !_status.over);
+	const over = !!_status.over;
+	if (autoBtn && autoBtn.hidden !== (out || over)) autoBtn.hidden = out || over;
+	const speedBtn = hud.querySelector(".plus-hud-speed");
+	if (speedBtn && speedBtn.hidden !== over) speedBtn.hidden = over;
+	const canSurrender = !!(_status.gameStarted && !_status.over && !out);
 	const surrBtn = hud.querySelector(".plus-hud-surrender");
 	if (surrBtn && surrBtn.hidden !== !canSurrender) surrBtn.hidden = !canSurrender;
 	const pauseBtn = hud.querySelector(".plus-hud-pause");
@@ -250,6 +301,8 @@ export function syncHudControls() {
 function updateAutoState() {
 	if (!hud) return;
 	hud.querySelector(".plus-hud-auto")?.classList.toggle("on", !!_status.auto);
+	hud.querySelector(".plus-hud-speed")?.classList.toggle("on", isFast());
+	outBar?.querySelector(".plus-out-speed")?.classList.toggle("on", isFast());
 	const chip = hud.querySelector(".plus-hud-counter");
 	if (chip) chip.hidden = !ui.deckMonitor || !lib.config.show_deckMonitor || !!_status.connectMode;
 	updatePauseButton();
@@ -286,6 +339,15 @@ function buildHud() {
 					playSound("tick");
 					ui.click.auto?.();
 					setTimeout(updateAutoState, 50);
+				},
+			}),
+			h("button.plus-hud-chip.plus-hud-speed", {
+				type: "button",
+				title: "倍速：别人的回合一晃就过，再点恢复原来的节奏",
+				text: "倍速",
+				onclick: () => {
+					playSound(toggleFast() ? "on" : "off");
+					updateAutoState();
 				},
 			}),
 			h("button.plus-hud-chip.plus-hud-surrender", {

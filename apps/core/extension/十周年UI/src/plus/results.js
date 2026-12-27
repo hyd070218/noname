@@ -4,7 +4,7 @@
  * 通过本体 lib.onover 在对局结束时：
  * 1. 记录战绩、MVP、击杀、欢乐豆（斗地主）与段位星（欢乐成双），检查战功；
  * 2. 在本体结算框之上展示「大获全胜 / 败走麦城」战印、全场数据与 MVP、奖励动画。
- * 本体结算框保持原样，点「查看原始战报」即可看到。
+ * 本体自己的结算框一直收着；点「看看牌桌」收起大屏，看最后的局面。
  */
 import { lib, game, ui, get, _status } from "noname";
 import { h, setCharacterImage, fmt, nextFrame } from "./dom.js";
@@ -12,6 +12,7 @@ import { recordGame, getRoom, getDuoRank, STARS_PER_TIER } from "./store.js";
 import { playSound } from "./audio.js";
 import { backToLobby, playAgain } from "./lobby/host.js";
 import { plusOn } from "./keys.js";
+import { planSortie } from "./sortie.js";
 import { getKillCount } from "./fx/hooks.js";
 import { hidePreview } from "./hand/preview.js";
 
@@ -160,7 +161,7 @@ function rewardBlock(result) {
 	return h("div.plus-res-reward.rank", { style: { "--rank-color": result.after.rank.color } }, [h("div.plus-res-reward-title", { text: "官阶" }), h("div.plus-rec-seal", { text: result.after.rank.name }), h("div.plus-res-delta", { text: promoted ? `晋升「${result.after.rank.name}」！` : result.after.rank.next ? `距「${result.after.rank.next.name}」还差 ${result.after.rank.next.wins - result.after.wins} 胜` : "已至最高官阶" })]);
 }
 
-/** 大屏出现前，本体的战报表格和「重新开始 / 确定 / 取消」会先闪一下：对局一结束就收起，点「查看原始战报」再放出来 */
+/** 大屏出现前，本体的战报表格和「重新开始 / 确定 / 取消」会先闪一下：对局一结束就收起 */
 const coverTable = on => document.body.classList.toggle("plus-over", on);
 
 function showScreen(resultbool, rows, result) {
@@ -196,14 +197,30 @@ function showScreen(resultbool, rows, result) {
 			h("div.plus-result-sub", { text: `${MODE_NAMES[mode] || get.translation(mode) || ""}${me ? ` · ${get.translation(me.name1 || me.name)}${identityName(me) ? `（${identityName(me)}）` : ""}` : ""}` }),
 			h("div.plus-result-body", null, [table, h("div.plus-result-side", null, [rewardBlock(result), achievements])]),
 			h("div.plus-result-btns", null, [
-				h("button.plus-btn.gold.big", { text: "再来一局", onclick: () => playAgain() }),
+				h("button.plus-btn.gold.big", {
+					text: "再来一局",
+					onclick: () => {
+						playSound("enter");
+						playAgain();
+					},
+				}),
+				me?.name1
+					? h("button.plus-btn.big", {
+							text: "同将再战",
+							title: `还用${get.translation(me.name1)}再打一局`,
+							onclick: () => {
+								playSound("enter");
+								planSortie(me.name1);
+								playAgain();
+							},
+						})
+					: null,
 				plusOn(lib, "lobby") ? h("button.plus-btn.big", { text: "返回大厅", onclick: () => backToLobby() }) : null,
 				h("button.plus-btn.ghost", {
-					text: "查看原始战报",
+					text: "看看牌桌",
 					onclick: () => {
 						screen.classList.add("hidden-away");
 						reopen.hidden = false;
-						coverTable(false);
 					},
 				}),
 			]),
@@ -215,12 +232,25 @@ function showScreen(resultbool, rows, result) {
 		onclick: () => {
 			screen.classList.remove("hidden-away");
 			reopen.hidden = true;
-			coverTable(true);
 		},
 	});
 	document.body.append(screen, reopen);
 	nextFrame(() => screen.classList.add("shown"));
-	playSound(state === "win" ? "victory" : state === "lose" ? "defeat" : "chime");
+	soundResult(state, result);
+}
+
+/** 声音跟着画面走：战印砸下、小印补上、豆子入账、星星亮起（胜负的号角本体自己会放） */
+function soundResult(state, result) {
+	playSound("stamp", { delay: 0.42, gain: state === "lose" ? 0.7 : 1 });
+	playSound("seal", { delay: 1.24 });
+	if (result.beans) {
+		const delta = result.after.beans - result.before.beans;
+		if (delta) playSound(delta > 0 ? "coin" : "fade", { delay: 1.5 });
+	} else if (result.duo) {
+		const delta = result.after.stars - result.before.stars;
+		if (delta) playSound(delta > 0 ? "star" : "fade", { delay: 1.1 });
+	} else if (result.after.rank.index > result.before.rank.index) playSound("star", { delay: 1.4 });
+	if (result.unlocked.length) playSound("star", { delay: 2.3, rate: 1.12 });
 }
 
 function onOver(resultbool) {

@@ -58,7 +58,7 @@ export function supposing(list, fn) {
  * 执行 fn 期间，十周年UI 不自动选择、本体不「自动确认」
  * @param {boolean} probe - 是否只是试探
  */
-function quietly(event, probe, fn) {
+export function quietly(event, probe, fn) {
 	const { noAutoSelect } = event;
 	const { touchnocheck } = _status;
 	const wasProbing = probing;

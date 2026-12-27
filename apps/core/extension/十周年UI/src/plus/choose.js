@@ -9,7 +9,8 @@ import { h } from "./dom.js";
 import { fillPrefixedName } from "./names.js";
 import { characterInfo, rarityOf } from "./roster.js";
 import { skillScroll, hpGems } from "./scroll.js";
-import { playSound, decadeClickSoundOn } from "./audio.js";
+import { playSound } from "./audio.js";
+import { runSortie } from "./sortie.js";
 import { plusOn } from "./keys.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 import { dressBidding, isBidding } from "./bidding.js";
@@ -122,6 +123,7 @@ function attach(dialog) {
 	document.body.appendChild(scroll);
 	requestAnimationFrame(() => scroll.classList.add("shown"));
 
+	runSortie();
 	const stopBidding = isBidding(dialog) ? dressBidding(dialog, scroll) : null;
 
 	let shown = "";
@@ -140,11 +142,7 @@ function attach(dialog) {
 	};
 	const onClick = e => {
 		const button = e.target.closest?.(".button.character");
-		if (button && dialog.contains(button)) {
-			// 十周年UI「更多音效」开着时它已给选将按钮配了点击音，不重复
-			if (!decadeClickSoundOn()) playSound("card");
-			show(button.link);
-		}
+		if (button && dialog.contains(button)) show(button.link);
 	};
 	dialog.addEventListener("pointerover", onOver);
 	dialog.addEventListener("click", onClick, true);

@@ -7,13 +7,15 @@
  * - 底部通栏 50px 极简黑金导航坞：官阶战绩 | 武将图鉴 | 设置。
  */
 import { lib, game } from "noname";
-import { h, setCharacterImage, fmt, toast, fxRandom } from "../dom.js";
+import { h, setCharacterImage, fadeCharacterImage, fmt, toast, fxRandom } from "../dom.js";
 import { fillPrefixedName } from "../names.js";
 import { getProfile, saveProfile, getOfficialRank, getDuoRank, canClaimRelief, claimRelief, BEAN_ROOMS, getRoom, RELIEF_LINE, RELIEF_BEANS } from "../store.js";
 import { characterInfo, defaultFeatured } from "../roster.js";
 import { characterLines, playLine } from "../skilltext.js";
 import { factionEmblem, rarityBadge } from "../emblem.js";
 import { playSound, unlockAudioOnGesture } from "../audio.js";
+import { planSortie } from "../sortie.js";
+import { warmCatalog } from "../catalog.js";
 import { createParticles } from "./particles.js";
 import { enterMode } from "./host.js";
 import { openCodex } from "./codex.js";
@@ -202,7 +204,7 @@ export function mountLobby(root, host) {
 			return;
 		}
 		hero.dataset.group = info.group;
-		const figure = setCharacterImage(h("div.plus-hero-img"), info.id);
+		const figure = fadeCharacterImage(h("div.plus-hero-img"), info.id);
 		const bubble = h("div.plus-hero-bubble");
 		const stampWord = SEAL_WORDS[info.series] || "名将";
 		const stamp = h("div.plus-hero-stamp", { title: `${info.series ? `${info.series}系列` : "十周年"}珍藏` }, [h("span", { text: `${stampWord}之印` })]);
@@ -424,6 +426,10 @@ export function mountLobby(root, host) {
 				renderTop();
 				renderHero();
 			},
+			onSortie: id => {
+				planSortie(id);
+				launchMode(activeMode);
+			},
 			refresh: () => {
 				renderTop();
 				renderRibbon();
@@ -453,6 +459,7 @@ export function mountLobby(root, host) {
 	const onKey = e => {
 		if (e.key === "Escape" && panel && !e.isComposing) {
 			e.stopPropagation();
+			playSound("close");
 			if (!panel.back?.()) closePanel();
 		}
 	};
@@ -463,10 +470,13 @@ export function mountLobby(root, host) {
 	renderRibbon();
 	particles.start();
 	requestAnimationFrame(() => lobby.classList.add("shown"));
+	// 大厅闲下来以后先把武将目录整理好，第一次打开图鉴就不用等
+	const warm = setTimeout(() => warmCatalog(), 1600);
 
 	return {
 		destroy() {
 			clearTimeout(bubbleTimer);
+			clearTimeout(warm);
 			window.removeEventListener("keydown", onKey, true);
 			closePanel();
 			particles.destroy();

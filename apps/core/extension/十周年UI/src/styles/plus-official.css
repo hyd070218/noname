@@ -35,10 +35,6 @@ body.dui-plus-theme #arena .gskill-control,
 body.dui-plus-theme #arena .gskill-control *,
 body.dui-plus-theme #nodeintro,
 body.dui-plus-theme #nodeintro *,
-body.dui-plus-theme .shizhounian-character-dialog,
-body.dui-plus-theme .shizhounian-character-dialog *,
-body.dui-plus-theme .character-dialog,
-body.dui-plus-theme .character-dialog *,
 body.dui-plus-theme .skill-button-tooltip,
 body.dui-plus-theme .skill-button-tooltip *,
 body.dui-plus-theme .menu-container,
@@ -1749,6 +1745,7 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 }
 
 .plus-official-topbar .plus-hud-auto.on,
+.plus-official-topbar .plus-hud-speed.on,
 .plus-official-topbar .plus-hud-pause.on {
 	background: linear-gradient(180deg, #bf8428, #7c4d10) !important;
 	border-color: #f6d88c !important;
@@ -2638,144 +2635,6 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 
 #arena.selecting:not(.video) > .player.plus-switchable > .mask {
 	opacity: 0 !important;
-}
-
-/* ===================== 9. 牌桌 0.5 秒悬停 & 右键单击同源武将详情弹窗（紧贴武将、通透半透、紧凑行距） ===================== */
-
-#window > .popup-container:has(> .plus-compact-char-dialog):not(.plus-hover-intro) {
-	background: rgba(8, 5, 3, 0.22) !important;
-}
-
-#window > .popup-container.plus-hover-intro {
-	background: transparent !important;
-	pointer-events: none !important;
-	z-index: 80 !important;
-	transition: none !important;
-}
-
-#window > .popup-container.plus-hover-intro > [class*="-character-dialog"],
-#window > .popup-container.plus-hover-intro > .character-dialog {
-	pointer-events: auto !important;
-}
-
-/* 悬停快查隐藏左侧超宽重复立绘与稀有图标（保留占位高度确保 .name/.pack 零偏移），让弹窗紧凑贴近所指武将 */
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.skin1,
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.skin2,
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.pe1,
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > div.pe1 * {
-	visibility: hidden !important;
-	pointer-events: none !important;
-}
-
-/* 禁用全局 div { transition: all 0.5s } 滑屏，干脆落位在目标武将近侧；伪元素独立控透明度，底板通透文字锐利 */
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog {
-	transform-origin: top left !important;
-	scale: 0.66 !important;
-	margin: 0 !important;
-	transition: none !important;
-	isolation: isolate;
-	filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.plus-translucent-bg {
-	background-color: transparent !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
-	display: block;
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	border-radius: 6px;
-	background-size: 100% 100%;
-	background-repeat: no-repeat;
-	background-position: center;
-	opacity: 0.72;
-	pointer-events: none;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
-	opacity: 0.72 !important;
-	z-index: -1;
-}
-
-/* 武将名与分包改用绝对定位钉在顶栏基线上，避免弹窗加宽后 skin1/skin2/pe1 合并同行导致 top:-415px 往上飞 */
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name {
-	position: absolute !important;
-	left: 66px !important;
-	top: 12px !important;
-	right: 128px !important;
-	width: auto !important;
-	height: 32px !important;
-	display: inline-flex !important;
-	align-items: center !important;
-	font-size: 24px !important;
-	line-height: 32px !important;
-	letter-spacing: 1px !important;
-	white-space: nowrap !important;
-	z-index: 2;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.name > img {
-	position: relative !important;
-	top: -1px !important;
-	width: auto !important;
-	height: 36px !important;
-	margin-left: 6px !important;
-	flex: none !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.pack {
-	position: absolute !important;
-	top: 16px !important;
-	right: 18px !important;
-	left: auto !important;
-	float: none !important;
-	height: 24px !important;
-	line-height: 24px !important;
-	font-size: 20px !important;
-	z-index: 2;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right {
-	padding: 48px 16px 10px 22px !important;
-	box-sizing: border-box !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xcaption {
-	font-size: 20px !important;
-	padding: 4px 0 3px !important;
-	line-height: 1.2 !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill {
-	line-height: 1.28 !important;
-	margin-top: 0 !important;
-	margin-bottom: 4px !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill + .xskill {
-	margin-top: 7px !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .xskill > div {
-	font-size: 18px !important;
-	line-height: 1.28 !important;
-	margin-top: 0 !important;
-	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96) !important;
-}
-
-#window > .popup-container > .shizhounian-character-dialog.plus-compact-char-dialog > div.right .underlinenode {
-	font-size: 17px !important;
-	line-height: 1.24 !important;
-}
-
-/* 回退原生右键弹窗（用户关掉武将详情插件时） */
-#window > .dialog.popped.plus-hover-intro-fallback {
-	max-width: 340px !important;
-	max-height: 55% !important;
-	z-index: 80 !important;
-	transition: none !important;
 }
 
 /* 官阶战绩标题栏右侧：清空战绩 */

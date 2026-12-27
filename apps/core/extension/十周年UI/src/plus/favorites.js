@@ -26,7 +26,7 @@ export function toggleFavorite(id) {
 	// 新收藏的排在最前面
 	if (on) list.unshift(id);
 	game.saveConfig("favouriteCharacter", list);
-	playSound(on ? "confirm" : "tick");
+	playSound(on ? "star" : "drop", { gain: on ? 0.55 : 1 });
 	for (const fn of listeners) fn(id, on);
 	return on;
 }

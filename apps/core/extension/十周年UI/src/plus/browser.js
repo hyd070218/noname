@@ -7,7 +7,7 @@
  * - 两千多个武将只先画一屏，滚到底再接着画，立绘进了视野才读。
  */
 import { lib } from "noname";
-import { h, plain, setCharacterImage } from "./dom.js";
+import { h, plain, fadeCharacterImage } from "./dom.js";
 import { fillPrefixedName } from "./names.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 import { favoriteIds, favoriteStar, onFavoriteChange } from "./favorites.js";
@@ -19,6 +19,8 @@ import { isBanned } from "./scroll.js";
 const FACTION_ORDER = ["wei", "shu", "wu", "qun", "jin", "shen", "ming"];
 /** 每次往下接着画几张 */
 const PAGE = 72;
+/** 一屏大约看得见几张 */
+const FIRST_SCREEN = 36;
 const CARD_GEMS = 5;
 
 const FAVORITE = "收藏";
@@ -150,7 +152,7 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 		items => {
 			for (const { isIntersecting, target } of items) {
 				if (!isIntersecting) continue;
-				setCharacterImage(target.querySelector(".plus-card-img"), target.dataset.id);
+				fadeCharacterImage(target.querySelector(".plus-card-img"), target.dataset.id);
 				images.unobserve(target);
 			}
 		},
@@ -270,8 +272,11 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	function drawMore() {
 		if (drawn >= results.length) return;
 		const next = results.slice(drawn, drawn + PAGE);
+		const nodes = next.map(cardOf).filter(Boolean);
+		// 头一屏一张接一张落位；往下滚接着画的不再演
+		if (!drawn) for (const [i, node] of nodes.slice(0, FIRST_SCREEN).entries()) node.style.setProperty("--i", i);
 		drawn += next.length;
-		more.before(...next.map(cardOf).filter(Boolean));
+		more.before(...nodes);
 		// 画了一批还没出视野的话，下一帧接着画
 		if (drawn < results.length) {
 			tail.unobserve(more);

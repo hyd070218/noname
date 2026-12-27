@@ -15,7 +15,7 @@ import { adoptLobbySplash } from "./lobby/host.js";
 import { TOGGLES, setFxLevel, setToggle } from "./toggles.js";
 
 /** 预设版本：以后新增预设时 +1，老玩家只会补应用新增的部分 */
-const PRESET_VERSION = 6;
+const PRESET_VERSION = 7;
 
 /** 官方十周年牌桌是米黄色云纹石桌，本体自带的 ol_bg 最接近（image/background/ol_bg.jpg） */
 const DECADE_BACKGROUND = "ol_bg";
@@ -150,6 +150,16 @@ const presetEasterEggsOff = force => {
 };
 
 /**
+ * 第十期（v7）：
+ * - 选将时不再摆出“选择身份”一行，身份和座位随机，和官方一样；想自己挑的可以在「设置 → 模式与数据」里打开。
+ * - 开局送一张手气卡：起手牌不好可以整手换一次（本体自带，身份局和斗地主生效，智斗除外）。
+ */
+const presetOfficialStart = () => {
+	for (const mode of ["identity", "versus"]) game.saveConfig("change_identity", false, mode);
+	for (const mode of ["identity", "doudizhu"]) game.saveConfig("change_card", "once", mode);
+};
+
+/**
  * 应用十周年官方体验预设
  * @param {{ force?: boolean }} [options] - force 为 true 时无视版本记录，强制恢复全部预设
  */
@@ -178,6 +188,9 @@ export function applyPresets({ force = false } = {}) {
 	}
 	if (force || applied < 6) {
 		presetEasterEggsOff(force);
+	}
+	if (force || applied < 7) {
+		presetOfficialStart();
 	}
 	// 全新存档的斗地主默认走官方的抢地主；玩过的存档保留玩家上次选的玩法
 	if (!force && applied === 0) game.saveConfig("doudizhu_mode", "huanle", "doudizhu");

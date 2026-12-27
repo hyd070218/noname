@@ -5,6 +5,7 @@
  * （“本回合次数已用完”“距离不够”“最多选 2 张”……）。只读本体的合法性判断，不参与选择。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { playSound } from "./audio.js";
 import { askFirst, optionAt } from "./dialogs.js";
 import { plusOn } from "./keys.js";
 import { buttonFits, supposing } from "./selection.js";
@@ -100,6 +101,7 @@ function showDialogNote(dialog, text) {
 }
 
 function shake(node) {
+	playSound("deny");
 	node.classList.remove("plus-hand-refuse");
 	void node.offsetWidth;
 	node.classList.add("plus-hand-refuse");
@@ -123,7 +125,11 @@ export const explainCard = card =>
 	});
 
 /** 拖牌时用：指着不能选的人松了手 */
-export const explainTarget = seat => safely(() => showNote(seat, whyNotTarget(seat, _status.event) || "不能选这名角色"));
+export const explainTarget = seat =>
+	safely(() => {
+		playSound("deny");
+		showNote(seat, whyNotTarget(seat, _status.event) || "不能选这名角色");
+	});
 
 const pickable = node => node.classList.contains("selectable") || node.classList.contains("selected") || node.classList.contains("plus-switchable");
 
@@ -148,6 +154,7 @@ function onClick(e) {
 	const seat = e.target?.closest?.("#arena > .player");
 	if (!seat || seat === game.me || pickable(seat) || !event.filterTarget || !ui.selected.cards.length) return;
 	if (!game.players.some(player => pickable(player))) return;
+	playSound("deny");
 	showNote(seat, whyNotTarget(seat, event));
 }
 

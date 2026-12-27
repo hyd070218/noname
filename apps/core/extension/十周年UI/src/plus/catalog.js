@@ -71,6 +71,17 @@ function readText(entry) {
 		}));
 }
 
+/** 趁空闲把条目分批整理好，每批只占几毫秒 */
+export function warmCatalog() {
+	const ids = Object.keys(lib.character || {});
+	const idle = window.requestIdleCallback ?? (fn => setTimeout(() => fn({ timeRemaining: () => 6 }), 30));
+	const step = deadline => {
+		while (ids.length && deadline.timeRemaining() > 3) entryOf(ids.pop());
+		if (ids.length) idle(step);
+	};
+	idle(step);
+}
+
 const LATIN = /^[a-z]+$/;
 
 /** 一个词对得上哪里：数越小越贴切，-1 表示对不上 */

@@ -483,16 +483,6 @@ body.dui-plus-theme[data-style="on"]:not(.plus-choosing):not(.plus-over) #arena.
 	transition: none;
 }
 
-/* ===================== 6. 悬停看技能：底板再实一点，压在别人立绘上时字也看得清 ===================== */
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog > .plus-char-bg-layer {
-	opacity: 0.9;
-}
-
-#window > .popup-container.plus-hover-intro > .shizhounian-character-dialog.plus-compact-char-dialog.dialog2::before {
-	opacity: 0.88 !important;
-}
-
 /* ===================== 7. 战绩页：徽章四个一排，下面列常用武将；战报带头像 ===================== */
 
 .plus-panel-records .plus-badges {

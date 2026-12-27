@@ -6,7 +6,7 @@
  * - 顶栏左上角「← 武将图鉴 / ← 武将详情」斜切大牌匾 + 右上角 44px 稳态不跳位关闭键。
  */
 import { lib, game } from "noname";
-import { h, setCharacterImage, toast, fxRandom } from "../dom.js";
+import { h, fadeCharacterImage, toast, fxRandom } from "../dom.js";
 import { fillPrefixedName } from "../names.js";
 import { createBrowser } from "../browser.js";
 import { freeIds } from "../catalog.js";
@@ -132,7 +132,7 @@ export function openCodex(ctx) {
 				onclick: () => speak(),
 				title: "点击立绘 · 聆听台词",
 			},
-			[setCharacterImage(h("div.plus-dp-img"), info.id), h("div.plus-dp-strip", null, [factionEmblem(info.group, info.groupName, { size: 38 }), vname, h("span.plus-dp-fseal", { dataset: { group: info.group }, title: `${info.groupName || ""}势力`, text: (info.groupName || "群").slice(0, 1) })]), h("div.plus-dp-card-rarity", { dataset: { rarity: info.rarity } }, [rarityBadge(info.rarity, { size: 70 })]), h("div.plus-dp-card-hp", null, [detailCardHp(info)]), h("div.plus-dp-card-foot", { text: info.title ? `${info.title} · 经典形象` : "经典形象" }), corners()]
+			[fadeCharacterImage(h("div.plus-dp-img"), info.id), h("div.plus-dp-strip", null, [factionEmblem(info.group, info.groupName, { size: 38 }), vname, h("span.plus-dp-fseal", { dataset: { group: info.group }, title: `${info.groupName || ""}势力`, text: (info.groupName || "群").slice(0, 1) })]), h("div.plus-dp-card-rarity", { dataset: { rarity: info.rarity } }, [rarityBadge(info.rarity, { size: 70 })]), h("div.plus-dp-card-hp", null, [detailCardHp(info)]), h("div.plus-dp-card-foot", { text: info.title ? `${info.title} · 经典形象` : "经典形象" }), corners()]
 		);
 
 		const stage = h("div.plus-dp-stage", null, [heroCard, quote, h("div.plus-dp-stand", null, [plaque("聆听台词", () => speak())])]);
@@ -188,10 +188,6 @@ export function openCodex(ctx) {
 				contentArea,
 				h("div.plus-dp-actions", null, [
 					favoriteStar(info.id, { label: true }),
-					plaque("返回图鉴", () => {
-						playSound("tick");
-						showList();
-					}),
 					plaque(
 						featured ? "已是看板" : "设为看板",
 						() => {
@@ -214,6 +210,7 @@ export function openCodex(ctx) {
 						},
 						banned ? ".red" : ""
 					),
+					ctx.onSortie && !banned ? plaque("立即出战", () => ctx.onSortie(info.id), ".gold") : null,
 				]),
 			]),
 			bookmarks,
@@ -221,7 +218,8 @@ export function openCodex(ctx) {
 		page.replaceChildren(stage, sheet);
 	};
 
-	browser.render();
+	// 先让面板亮出来，下一帧再去整理两千多名武将，点下去不发愣
+	requestAnimationFrame(() => setTimeout(() => panel.root.isConnected && browser.render()));
 
 	panel.back = () => {
 		// 列表里搜着东西时，Esc 先清空搜索

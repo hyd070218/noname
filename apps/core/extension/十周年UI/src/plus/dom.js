@@ -3,6 +3,7 @@
  * @description 只做元素创建与转义，不依赖上游 ui.create，保证大厅在启动页阶段（尚未建牌桌）也能用。
  */
 import { lib } from "noname";
+import { playSound } from "./audio.js";
 
 /**
  * 创建元素
@@ -71,6 +72,29 @@ export function setCharacterImage(el, name) {
 	return el;
 }
 
+/** 已经读进来过的图 */
+const loaded = new Set();
+
+/** 同上，但图还没读到时先空着，读好了再淡进来，不露出本体的黑色人影占位图 */
+export function fadeCharacterImage(el, name) {
+	setCharacterImage(el, name);
+	const image = el.style.backgroundImage;
+	const url = /^url\("?([^")]+)"?\)/.exec(image)?.[1];
+	if (!url || loaded.has(url)) return el;
+	const img = new Image();
+	img.src = url;
+	el.style.backgroundImage = "none";
+	img.decode()
+		.then(() => loaded.add(url))
+		.catch(() => {})
+		.then(() => {
+			if (el.style.backgroundImage !== "none") return;
+			el.style.backgroundImage = image;
+			el.animate({ opacity: [0, 1] }, { duration: 240, easing: "ease-out" });
+		});
+	return el;
+}
+
 /** 数字千分位 */
 export const fmt = num => Math.round(Number(num) || 0).toLocaleString("zh-CN");
 
@@ -123,6 +147,10 @@ export function confirmBox(text, { ok = "确定", cancel = "取消" } = {}) {
 			setTimeout(() => mask.remove(), 250);
 			resolve(value);
 		};
+		const press = (value, sound) => () => {
+			playSound(sound);
+			done(value);
+		};
 		const mask = h(
 			"div.plus-confirm-mask",
 			{
@@ -130,7 +158,7 @@ export function confirmBox(text, { ok = "确定", cancel = "取消" } = {}) {
 					if (e.target === mask) done(false);
 				},
 			},
-			[h("div.plus-confirm", null, [h("div.plus-confirm-text", { html: text }), h("div.plus-confirm-btns", null, [h("button.plus-btn", { type: "button", text: cancel, onclick: () => done(false) }), h("button.plus-btn.gold", { type: "button", text: ok, onclick: () => done(true) })])])]
+			[h("div.plus-confirm", null, [h("div.plus-confirm-text", { html: text }), h("div.plus-confirm-btns", null, [h("button.plus-btn", { type: "button", text: cancel, onclick: press(false, "cancel") }), h("button.plus-btn.gold", { type: "button", text: ok, onclick: press(true, "confirm") })])])]
 		);
 		window.addEventListener("keydown", onKey, true);
 		document.body.appendChild(mask);
