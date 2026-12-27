@@ -178,7 +178,7 @@ export function openPauseOverlay() {
 		h("div.plus-pause-title", null, [h("span", { text: "对局已暂停" })]),
 		h("div.plus-pause-sub", { text: modeTitle() }),
 		h("div.plus-pause-actions", null, actions),
-		h("div.plus-pause-hint", { text: "按 Esc 或点击遮罩恢复对局" }),
+		h("div.plus-pause-hint", { text: lib.config.touchscreen ? "点一下空白处继续对局" : "按 Esc 或点击遮罩恢复对局" }),
 	]);
 
 	pauseLayer = h("div.plus-pause-layer", null, [card]);

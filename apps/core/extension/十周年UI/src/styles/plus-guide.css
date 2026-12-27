@@ -557,6 +557,11 @@ body.dui-plus-theme #arena.plus-me-out > :is(.skill-control, .skill-controlzuosh
 	transition: opacity 0.4s !important;
 }
 
+/* 托管到阵亡：没有可托管的了，“取消托管”大字会盖在观战的三个键上 */
+body.dui-plus-theme #arena.plus-me-out > #autonode {
+	display: none !important;
+}
+
 body.dui-plus-theme[data-style="on"] #arena.plus-me-out:not(.dui-mobile) > #dui-controls::before {
 	content: "你已阵亡，正在观战";
 	position: absolute;

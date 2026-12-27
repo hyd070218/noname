@@ -59,7 +59,7 @@ export function dressBidding(dialog, scroll) {
 	row?.append(...slots);
 
 	const hintNode = scroll.querySelector(".plus-choose-hint");
-	hintNode?.replaceChildren(h("div.plus-bid-perk", null, [h("strong", { text: "地主额外技能" }), ...landlordSkills(), h("em", { text: "悬停武将查看技能" })]));
+	hintNode?.replaceChildren(h("div.plus-bid-perk", null, [h("strong", { text: "地主额外技能" }), ...landlordSkills(), h("em", { text: `${lib.config.touchscreen ? "点选" : "悬停"}武将查看技能` })]));
 
 	const title = () => {
 		const caption = captionOf(dialog);
@@ -100,7 +100,7 @@ export function dressBidding(dialog, scroll) {
 		watcher.disconnect();
 		dialog.classList.remove("plus-bidding");
 		slots.forEach(slot => slot.remove());
-		if (hintNode?.isConnected) hintNode.innerHTML = "悬停或点选武将<br>查看技能卷轴";
+		if (hintNode?.isConnected) hintNode.innerHTML = `${lib.config.touchscreen ? "" : "悬停或"}点选武将<br>查看技能卷轴`;
 		bar.classList.add("gone");
 		setTimeout(() => bar.remove(), 240);
 	}
