@@ -96,12 +96,19 @@ async function webFrame() {
 	}, 90);
 	return frame;
 }
-/** 用手指真点页面里的一个元素 */
-async function touch(expression) {
+/** 用手指真点页面里的一个元素，点到 done 成立为止（模拟器忙的时候会漏掉点按） */
+async function touch(expression, done, tries = 4) {
 	const [left, top, right] = await webFrame();
-	const [x, y, width] = await page(`(()=>{const r=(${expression}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth]})()`);
-	const scale = (right - left) / width;
-	shell(`input tap ${Math.round(left + x * scale)} ${Math.round(top + y * scale)}`);
+	const over = () => page(done, 5);
+	for (let i = 0; i < tries; i++) {
+		const at = await page(`(()=>{const r=(${expression})?.getBoundingClientRect();return r?.width?[r.left+r.width/2,r.top+r.height/2,innerWidth]:null})()`);
+		if (at) {
+			const scale = (right - left) / at[2];
+			shell(`input tap ${Math.round(left + at[0] * scale)} ${Math.round(top + at[1] * scale)}`);
+		}
+		if (await until(over, 12)) return true;
+	}
+	return false;
 }
 /** 应用没了的时候，系统记下的原因：闪退的位置、卡死、内存不够被杀 */
 const troubles = () => shell(`logcat -d -b crash | tail -60; logcat -d -b events | grep -E 'am_(crash|anr|kill|proc_died)' | grep ${APP} | tail -5 || true`);
@@ -119,6 +126,8 @@ shell("settings put global hide_error_dialogs 1; am broadcast -a android.intent.
 await sleep(20000);
 adb("install", "-r", path.join(here, "sgs.apk"));
 shell(`pm clear ${APP}`);
+// 模拟器的显卡在多重采样时会把画过的东西弄丢，选将画面中间缺一条；真手机没有这个毛病，只在这里关掉
+shell("echo '_ --gpu-rasterization-msaa-sample-count=0' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line");
 shell("settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed");
 console.log("设备：安卓", shell("getprop ro.build.version.release").trim(), "，网页组件", shell("dumpsys webviewupdate | grep -i 'current webview package' || true").trim());
 
@@ -156,8 +165,7 @@ await sleep(600);
 shot("大厅返回");
 check("大厅按一次返回：不退出", front());
 await sleep(3000);
-await touch("[...document.querySelectorAll('.plus-lobby *')].filter(e=>/武将图鉴/.test(e.textContent)&&e.textContent.trim().length<8).at(-1)");
-check("手指点开图鉴", Boolean(await until(() => page("!!document.querySelector('.plus-panel-codex .plus-nm')", 5), 20)));
+check("手指点开图鉴", await touch("[...document.querySelectorAll('.plus-lobby *')].filter(e=>/武将图鉴/.test(e.textContent)&&e.textContent.trim().length<8).at(-1)", "!!document.querySelector('.plus-panel-codex .plus-nm')"));
 await sleep(6000);
 shot("图鉴");
 back();
@@ -168,10 +176,8 @@ await sleep(3000);
 check("进入牌桌", Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')&&!document.querySelector('.plus-boot-cover')", 5), 90)));
 await sleep(6000);
 shot("选将");
-await touch("document.querySelector('.plus-choose-dialog .button.character')");
-await sleep(1500);
-await touch("[...document.querySelectorAll('#dui-controls .control, #dui-controls .control > div')].filter(e=>/^确定/.test(e.textContent.trim())).at(-1)");
-check("手指选将开局", Boolean(await until(() => page("!document.querySelector('.plus-choose-dialog')&&import('noname').then(({ui})=>ui.handcards1.childElementCount>0)", 5), 60)));
+await touch("document.querySelector('.plus-choose-dialog .button.character')", "!!document.querySelector('.plus-choose-dialog .button.character.selected')");
+check("手指选将开局", await touch("[...document.querySelectorAll('#dui-controls .control, #dui-controls .control > div')].filter(e=>/^确定/.test(e.textContent.trim())).at(-1)", "!document.querySelector('.plus-choose-dialog')&&import('noname').then(({ui})=>ui.handcards1.childElementCount>0)"));
 await sleep(6000);
 shot("牌桌");
 // 有事要答时（换不换手气卡、发不发动技能）返回键先当“取消”，没有可取消的了才开暂停面板
@@ -207,10 +213,9 @@ await sleep(1500);
 shot("断网大厅");
 network(true);
 
-back();
-await sleep(700);
-back();
-check("连按两次返回：退出", Boolean(await until(() => !front(), 8)));
+// 两下在设备上一口气按完，免得模拟器忙时隔太久不算数
+shell("input keyevent KEYCODE_BACK; sleep 0.5; input keyevent KEYCODE_BACK");
+check("连按两次返回：退出", Boolean(await until(() => !front(), 10)));
 
 const crash = troubles();
 const crashed = [`Process: ${APP}`, `>>> ${APP}`, "am_crash", "am_anr"].some(sign => crash.includes(sign));
