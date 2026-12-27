@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
     check:
-        name: 安卓 API ${{ matrix.api }}
+        name: 安卓 API ${{ matrix.api }} ${{ matrix.args }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
         strategy:
@@ -26,7 +26,11 @@ jobs:
             matrix:
                 include:
                     # 安卓 11 自带的网页组件是 83 版，正好用来看“组件太旧”的说明
-                    - { api: 36, args: "" }
+                    - { api: 34, args: check.mjs }
+                    - { api: 36, args: probe.mjs }
+                    - { api: 36, args: "probe.mjs --force-gpu-mem-available-mb=1024" }
+                    - { api: 36, args: "probe.mjs --disable-partial-raster" }
+                    - { api: 36, args: "probe.mjs --disable-gpu-rasterization" }
         steps:
             - uses: actions/checkout@v6
               with:
@@ -53,12 +57,12 @@ jobs:
                   ram-size: 4096M
                   disk-size: 6G
                   emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
-                  script: node scripts/custom/android/probe.mjs
+                  script: node scripts/custom/android/${{ matrix.args }}
 
             - name: 留下截图
               if: always()
               uses: actions/upload-artifact@v4
               with:
-                  name: shots-${{ matrix.api }}
+                  name: shots-${{ matrix.api }}-${{ strategy.job-index }}
                   path: shots
                   retention-days: 7

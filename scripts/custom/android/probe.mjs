@@ -132,7 +132,7 @@ const layers = () => cdp(async (send, events) => {
 	}
 });
 shell("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null");
-await sleep(15000);
+await sleep(10000);
 adb("install", "-r", path.join(here, "sgs.apk"));
 shell("settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; setprop debug.hwui.renderer skiagl || true");
 const flags = text => shell(`echo '_ ${text}' > /data/local/tmp/webview-command-line; chmod 644 /data/local/tmp/webview-command-line`);
@@ -142,20 +142,15 @@ const enter = async () => {
 	return Boolean(await until(() => page("!!document.querySelector('.plus-choose-dialog .button.character')&&!document.querySelector('.plus-boot-cover')", 5), 90));
 };
 const logs = () => { console.log(shell("logcat -d -s chromium cr_AwContents cr_media | grep -v CONSOLE | tail -25 || true")); shell("logcat -c"); };
-flags("");
+flags(process.argv[2] ?? "");
 start();
-console.log("协议", await press("确定"));
+console.log("协议", Boolean(await until(() => button("确定"), 180)), await press("确定"));
 console.log("大厅", Boolean(await inLobby(150)));
+shot("大厅"); logs();
 console.log("选将", await enter());
-await sleep(5000); shot("原样5秒"); await sleep(8000); shot("原样13秒"); logs();
-await layers(); await sleep(1000); shot("看过图层后");
-await page("document.querySelector('.plus-choose-dialog').style.outline='1px solid red'"); await sleep(1500); shot("重画弹窗后");
-await page("document.body.style.opacity='.999'"); await sleep(1500); shot("整页动一下后");
-for (const [name, text] of [["内存1024", "--force-gpu-mem-available-mb=1024"], ["关部分重画", "--disable-partial-raster"], ["不延后解码", "--disable-checker-imaging"], ["关GPU光栅", "--disable-gpu-rasterization"]]) {
-	shell(`am force-stop ${APP}`);
-	flags(text);
-	await sleep(1500);
-	start();
-	console.log(name, "大厅", Boolean(await inLobby(90)), "选将", await enter().catch(e => e.message));
-	await sleep(6000); shot(name); logs();
+await sleep(5000); shot("原样5秒"); logs();
+if (!process.argv[2]) {
+	await layers(); await sleep(1000); shot("看过图层后");
+	await page("document.querySelector('.plus-choose-dialog').style.outline='1px solid red'"); await sleep(1500); shot("重画弹窗后");
+	await page("document.body.style.opacity='.999'"); await sleep(1500); shot("整页动一下后"); logs();
 }

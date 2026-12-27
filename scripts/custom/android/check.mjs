@@ -103,6 +103,12 @@ async function touch(expression) {
 	const scale = (right - left) / width;
 	shell(`input tap ${Math.round(left + x * scale)} ${Math.round(top + y * scale)}`);
 }
+/** 应用没了的时候，系统记下的原因：闪退的位置、卡死、内存不够被杀 */
+const troubles = () => shell(`logcat -d -b crash | tail -60; logcat -d -b events | grep -E 'am_(crash|anr|kill|proc_died)' | grep ${APP} | tail -5 || true`);
+process.on("uncaughtException", error => {
+	console.log(`${Math.round((Date.now() - begin) / 1000)}s ✖ 走不下去了　${error.message}\n${troubles()}`);
+	process.exit(1);
+});
 const LOBBY = "!!document.querySelector('.plus-lobby.shown')&&!document.querySelector('#web-splash')&&!document.querySelector('.plus-boot-cover')";
 const inLobby = seconds => until(() => page(LOBBY, 5), seconds);
 
@@ -206,6 +212,7 @@ await sleep(700);
 back();
 check("连按两次返回：退出", Boolean(await until(() => !front(), 8)));
 
-const crash = shell("logcat -d -b crash | tail -40 || true");
-check("没有闪退记录", !crash.includes(APP), crash.includes(APP) ? crash : "");
+const crash = troubles();
+const crashed = [`Process: ${APP}`, `>>> ${APP}`, "am_crash", "am_anr"].some(sign => crash.includes(sign));
+check("没有闪退记录", !crashed, crashed ? crash : "");
 process.exit(bad ? 1 : 0);
