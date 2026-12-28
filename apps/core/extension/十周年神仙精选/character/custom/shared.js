@@ -3,7 +3,7 @@
  *
  * 这些效果本体没有现成的写法，集中放在这里，三个武将的技能文件只管照着描述调用。
  */
-import { lib, game, get, _status } from "noname";
+import { lib, game, ui, get, _status } from "noname";
 
 export const EXT = "十周年神仙精选";
 /** 技能语音：audio/skill/<技能名>1.mp3、2.mp3 */
@@ -208,6 +208,22 @@ export async function takeEverything(player, target) {
 }
 
 /* ---------------- 胜负 ---------------- */
+
+/**
+ * 摸牌，但给后面的人留几张：本体把牌堆摸空会直接判平局，而【太康】【洪武】一次能摸上百张
+ * @param {Player} player
+ * @param {number} num
+ */
+export async function drawFromPile(player, num) {
+	const rest = ui.cardPile.childElementCount + ui.discardPile.childElementCount - 4 * game.countPlayer();
+	const real = Math.min(num, Math.max(0, rest));
+	if (real < num) {
+		game.log("牌堆快见底了，", player, `只摸${get.cnNumber(real)}张`);
+	}
+	if (real) {
+		await player.draw(real);
+	}
+}
 
 /**
  * 直接获得游戏胜利（同阵营一起赢）

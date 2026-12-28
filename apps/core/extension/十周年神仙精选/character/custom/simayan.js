@@ -4,7 +4,7 @@
  * “晋”标记可以由几个人共享（【封王】之后藩王与他共用一份），所以增减都走 addJin / spendJin，两边的数字才对得上。
  */
 import { lib, game, get, _status } from "noname";
-import { EXT, SHIELD, SKILL_AUDIO, canAffect, declareVictory, discardAll, owns, shieldOf, stripOneSkill, stripSkills, takeEverything, trueDamage, turnAndLink } from "./shared.js";
+import { EXT, SHIELD, SKILL_AUDIO, canAffect, declareVictory, discardAll, drawFromPile, owns, shieldOf, stripOneSkill, stripSkills, takeEverything, trueDamage, turnAndLink } from "./shared.js";
 import { chooseAllotment, chooseVictims } from "./allot.js";
 
 const JIN = "zc_jin";
@@ -83,7 +83,7 @@ const others = player => current => current !== player && canAffect(player, curr
 async function runEffect(player, index, num) {
 	switch (index) {
 		case 0:
-			await player.draw(num);
+			await drawFromPile(player, num);
 			await player.recover(num);
 			addJin(player, num);
 			break;
@@ -199,7 +199,7 @@ export const skill = {
 		marktext: "晋",
 		intro: {
 			name: "晋",
-			content: `共有#枚“晋”（达到${WIN_AT}枚时直接获得游戏胜利）`,
+			content: `共有#枚“晋”（自己的回合结束时达到${WIN_AT}枚，直接获得游戏胜利）`,
 		},
 	},
 
@@ -256,14 +256,15 @@ export const skill = {
 					phase.phaseList.splice(phase.num + 1, 0, "phaseUse|zc_shoushan");
 				},
 			},
+			// 标记满了不会立刻获胜，要打完自己的回合（返还的标记也算在内）
 			win: {
-				trigger: { player: "addMark" },
+				trigger: { player: "phaseAfter" },
 				persevereSkill: true,
 				charlotte: true,
 				forced: true,
 				popup: false,
 				filter(event, player) {
-					return event.markName === JIN && player.countMark(JIN) >= WIN_AT && !player.storage.zc_jin_hold;
+					return player.countMark(JIN) >= WIN_AT;
 				},
 				async content(event, trigger, player) {
 					await declareVictory(player, "天命归晋");
@@ -439,7 +440,7 @@ export const skill = {
 			player.awakenSkill("zc_fengwang");
 			await player.recoverTo(player.maxHp);
 			await player.draw(20);
-			// 藩王和技能都安排完，再一次给足标记（给到 20 枚就直接获胜了）
+			// 藩王和技能都安排完，再一次给足标记
 			const friends = player.getFriends();
 			const foes = game.filterPlayer(current => current !== player && !friends.includes(current));
 			player.storage.zc_jin_pool ??= get.id();
@@ -582,7 +583,7 @@ export const translate = {
 	zc_jin: "晋",
 
 	zc_shoushan: "受禅",
-	zc_shoushan_info: "锁定技。①游戏开始时，你获得10枚“晋”；每名角色的回合结束时，你获得2枚“晋”。②你免疫所有伤害和体力流失，其他角色指定你为目标的牌和技能对你无效。③所有非晋势力角色手牌上限-7，摸牌阶段少摸两张牌，出牌阶段只能使用一张牌；所有晋势力角色手牌上限+5，摸牌阶段多摸两张牌，使用牌无次数限制。④你的“晋”不少于：5，跳过弃牌阶段；10，跳过判定和摸牌阶段；15，拥有两个出牌阶段；20，直接获得游戏胜利。",
+	zc_shoushan_info: "锁定技。①游戏开始时，你获得10枚“晋”；每名角色的回合结束时，你获得2枚“晋”。②你免疫所有伤害和体力流失，其他角色指定你为目标的牌和技能对你无效。③所有非晋势力角色手牌上限-7，摸牌阶段少摸两张牌，出牌阶段只能使用一张牌；所有晋势力角色手牌上限+5，摸牌阶段多摸两张牌，使用牌无次数限制。④你的“晋”不少于：5，跳过弃牌阶段；10，跳过判定和摸牌阶段；15，拥有两个出牌阶段。⑤你的回合结束时，若你的“晋”不少于20，你直接获得游戏胜利。",
 
 	zc_taikang: "太康",
 	zc_taikang_info: "出牌阶段限五次，你可以消耗任意枚“晋”，执行等量的效果（可重复选择，X为此效果被选择的次数）：1.摸X张牌，回复X点体力，获得X枚“晋”；2.对至多X名角色各造成3点雷电伤害，且不能被防止或转移；3.获得至多X名角色的所有牌和标记；4.令至多X名角色失去所有技能，直到你主动解除；5.令至多X名角色翻面并横置，然后弃置所有牌；6.你可以移动X次，每次可以移动到任意位置；7.令所有其他角色依次交给你一张牌，否则失去1点体力和一个技能；8.你使用的下X张牌不能被任何牌或技能响应。本回合结束时，你以此法消耗的“晋”全部返还。",
