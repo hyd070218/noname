@@ -270,7 +270,7 @@ export const skill = {
 					position: "he",
 					chooseonly: true,
 					allowChooseAll: true,
-					prompt: `直谏：弃置任意张牌，令${get.translation(trigger.player)}的【${get.translation(card)}】无效？`,
+					prompt: `直谏：弃置任意张牌，令${get.translation(trigger.player)}的${get.translation(card)}无效？`,
 					prompt2: `目标是${get.translation(targets)}。弃几张，就获得几枚“怨”`,
 				})
 				.set("harm", harm)
