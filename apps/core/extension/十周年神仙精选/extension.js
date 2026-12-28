@@ -1,8 +1,16 @@
 import { lib, game, ui, get, ai, _status } from "noname";
-import { POOL, SERIES } from "./main/pool.js";
+import { CUSTOM, POOL, SERIES } from "./main/pool.js";
 import * as mingZhaoyun from "./character/ming_zhaoyun.js";
+import * as shixu from "./character/custom/shixu.js";
+import * as simayan from "./character/custom/simayan.js";
+import * as zhuyuanzhang from "./character/custom/zhuyuanzhang.js";
+import { installTargetGuard, sharedSkill } from "./character/custom/shared.js";
 
 const EXT = "十周年神仙精选";
+
+/** 本扩展提供的武将 */
+const HEROES = [mingZhaoyun, shixu, simayan, zhuyuanzhang];
+const collect = key => Object.assign({}, ...HEROES.map(hero => hero[key]));
 
 /** 将池在这些模式下生效 */
 const POOL_MODES = {
@@ -124,24 +132,61 @@ function installZhidouPool() {
 	game.chooseCharacterZhidou = wrapped;
 }
 
-function registerMingGroup() {
-	if (lib.group.includes("ming")) {
-		return;
-	}
-	// 暗紫色势力光晕
-	game.addGroup("ming", "冥", "冥", {
+/** 本体没有的势力：四个颜色依次是势力字从亮到暗的光晕 */
+const GROUPS = {
+	ming: {
+		name: "冥",
 		color: [
 			[160, 90, 255, 1],
 			[120, 50, 220, 1],
 			[90, 30, 180, 1],
 			[60, 10, 140, 1],
 		],
-	});
-	lib.translate.group_ming = "冥势力";
+	},
+	// 大明。“ming”已经给了冥势力，这里另起一个 ID
+	daming: {
+		name: "明",
+		color: [
+			[255, 190, 60, 1],
+			[230, 120, 30, 1],
+			[190, 60, 20, 1],
+			[130, 20, 10, 1],
+		],
+	},
+};
+
+function registerGroups() {
+	for (const [id, { name, color }] of Object.entries(GROUPS)) {
+		if (!lib.group.includes(id)) {
+			game.addGroup(id, name, name, { color });
+			lib.translate[`group_${id}`] = `${name}势力`;
+		}
+	}
+	// 局内武将牌左上角的势力字，十周年UI 按“势力牌”的图来找
+	lib.card.group_daming ??= { fullimage: true, image: `ext:${EXT}/image/group/daming.png` };
 	lib.characterTitle ??= {};
-	Object.assign(lib.characterTitle, mingZhaoyun.characterTitle);
+	Object.assign(lib.characterTitle, collect("characterTitle"));
 	lib.characterIntro ??= {};
-	Object.assign(lib.characterIntro, mingZhaoyun.characterIntro);
+	Object.assign(lib.characterIntro, collect("characterIntro"));
+}
+
+/** 自创武将的品质按最高一档算（图鉴、资料卡上的 SSS） */
+function rateCustomHeroes() {
+	const legend = lib.rank?.rarity?.legend;
+	legend?.addArray(CUSTOM.filter(name => lib.character[name]));
+}
+
+/**
+ * 十周年UI 开着「势力优化」时，把 lib.group 锁成魏蜀吴群晋，别的势力开局会被要求改选一个。
+ * 朱元璋是大明，不改投别家。
+ */
+function keepOwnGroup() {
+	const skill = lib.skill._slyh;
+	if (skill?.filter && !skill._zcKept) {
+		const { filter } = skill;
+		skill._zcKept = true;
+		skill.filter = (event, player, ...args) => player.group !== "daming" && filter(event, player, ...args);
+	}
 }
 
 function poolHelp() {
@@ -151,7 +196,7 @@ function poolHelp() {
 }
 
 /**
- * 把将池名单登记到十周年UI「体验增强」的武将图鉴（武庙/冥/谋/威/乐/神将标签）。
+ * 把将池名单登记到十周年UI「体验增强」的武将图鉴（武庙/冥/谋/威/乐/神将/自创标签）。
  * 十周年UI 在本扩展之前加载时直接登记；否则放进队列，由十周年UI 加载后读取。
  */
 function registerCodexRoster() {
@@ -175,7 +220,8 @@ export default async function () {
 		editable: false,
 		connect: false,
 		precontent() {
-			registerMingGroup();
+			registerGroups();
+			lib.init.css(`${lib.assetURL}extension/${EXT}`, "style");
 			installPoolFilter();
 		},
 		content() {
@@ -183,6 +229,10 @@ export default async function () {
 			window.decadeModule?.prefixMark?.registerPrefix?.("冥", "shen");
 			// 模式已加载：斗地主「智斗三国」的选将也走精选将池
 			installZhidouPool();
+			// 选目标时排除打不动的人
+			installTargetGuard();
+			lib.arenaReady.push(keepOwnGroup);
+			rateCustomHeroes();
 		},
 		config: {
 			pool: {
@@ -219,21 +269,19 @@ export default async function () {
 			[EXT]: `<ul>
 				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局的生效范围。
 				<li>名单在 extension/${EXT}/main/pool.js，改完刷新即可。
+				<li>【自创武将】师勖（魏）、威司马炎（晋）、武朱元璋（明）。师勖会随机发到；司马炎和朱元璋太强，只能在「自由选将」或武将图鉴里自己点。
 				<li>【冥赵云】冥势力，5 体力：惩魄（领域3）、冥袭、黯击。立绘与语音目前为神赵云占位，替换方法见 extension/${EXT}/README.md。
 			</ul>`,
 		},
 		package: {
 			...otherInfo,
 			character: {
-				character: mingZhaoyun.character,
-				translate: {
-					ming_zhaoyun: mingZhaoyun.translate.ming_zhaoyun,
-					ming_zhaoyun_prefix: mingZhaoyun.translate.ming_zhaoyun_prefix,
-				},
+				character: collect("character"),
+				translate: Object.fromEntries(Object.entries(collect("translate")).filter(([key]) => key.replace(/_prefix$/, "") in collect("character"))),
 			},
 			skill: {
-				skill: mingZhaoyun.skill,
-				translate: mingZhaoyun.translate,
+				skill: { ...sharedSkill, ...collect("skill") },
+				translate: collect("translate"),
 			},
 		},
 		files: { character: [], card: [], skill: [], audio: [] },
