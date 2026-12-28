@@ -8,7 +8,8 @@ import { game, ui, get, _status } from "noname";
 
 const STYLE_ID = "zc-allot-style";
 const CSS = `
-.zc-allot-layer { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(12,7,4,.45), rgba(6,3,2,.82)); animation: zc-allot-in .18s ease-out; }
+.zc-allot-layer { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; animation: zc-allot-in .18s ease-out; }
+.zc-allot-layer::before { content: ""; position: absolute; inset: -200px 0; z-index: -1; background: radial-gradient(ellipse at center, rgba(12,7,4,.45), rgba(6,3,2,.82)); }
 @keyframes zc-allot-in { from { opacity: 0; } }
 .zc-allot-layer :is(div, span, b, i, button, p) { position: static; transition: none; animation: none; box-sizing: border-box; font-style: normal; }
 .zc-allot { display: flex; flex-direction: column; width: min(880px, 94%); max-height: 94%; border-radius: 10px; color: #f4e6c4; border: 2px solid #b98a3e; outline: 1px solid rgba(255,224,150,.35); outline-offset: -7px; box-shadow: 0 18px 50px rgba(0,0,0,.75), inset 0 0 60px rgba(0,0,0,.55); background: linear-gradient(160deg, var(--zc-a), var(--zc-b)); font-family: var(--plus-serif, "Noto Serif SC", serif); text-shadow: 0 1px 2px rgba(0,0,0,.8); overflow: hidden; }
