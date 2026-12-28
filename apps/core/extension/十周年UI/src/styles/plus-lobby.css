@@ -760,44 +760,33 @@
 /* 图鉴列表页、详情页、势力徽记、技能卷轴、体力勾玉见 plus-codex.css */
 
 /* 暗金细滚动条。本体用 :not(select) 把所有滚动条都隐藏了（scrollbar-width: none + ::-webkit-scrollbar display: none），
-   这里在需要滚动的容器上恢复：新版 Chrome 认 scrollbar-width/scrollbar-color，旧版认 ::-webkit-scrollbar */
-.plus-scroll-gold,
-.plus-codex-grid,
-.plus-dp-skills,
-.plus-dp-voices,
-.plus-choose-scroll,
-.plus-rec-col,
-.plus-panel-body,
-body.dui-plus-hud .popupContainer.deckMonitor .contentContainer,
-body.dui-plus-hud .popupContainer.deckMonitor .itemContainer {
+   这里在需要滚动的容器上恢复。能自己画的浏览器（Chrome、Safari）走 ::-webkit-scrollbar：标准属性画出来的在安卓、Windows 上
+   带上下箭头，又宽又旧；只有认不得它的（Firefox）才用 scrollbar-width / scrollbar-color */
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer) {
+	--sb-thumb: linear-gradient(180deg, #f2d48a, #b8862e);
+	--sb-track: rgba(18, 10, 5, 0.75);
 	scrollbar-width: thin;
 	scrollbar-color: #c9a052 rgba(18, 10, 5, 0.75);
 }
-.plus-scroll-gold::-webkit-scrollbar,
-.plus-codex-grid::-webkit-scrollbar,
-.plus-dp-skills::-webkit-scrollbar,
-.plus-dp-voices::-webkit-scrollbar,
-.plus-choose-scroll::-webkit-scrollbar,
-.plus-rec-col::-webkit-scrollbar,
-.plus-panel-body::-webkit-scrollbar,
-body.dui-plus-hud .popupContainer.deckMonitor .contentContainer::-webkit-scrollbar,
-body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar {
+.plus-sys-page {
+	--sb-thumb: #a8743a;
+	--sb-track: rgba(120, 76, 28, 0.16);
+}
+@supports selector(::-webkit-scrollbar) {
+	body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer) {
+		scrollbar-width: auto;
+		scrollbar-color: auto;
+	}
+}
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer)::-webkit-scrollbar {
 	display: block;
 	width: 7px;
 	height: 7px;
-	background: rgba(18, 10, 5, 0.75);
+	background: var(--sb-track);
 	border-radius: 4px;
 }
-.plus-scroll-gold::-webkit-scrollbar-thumb,
-.plus-codex-grid::-webkit-scrollbar-thumb,
-.plus-dp-skills::-webkit-scrollbar-thumb,
-.plus-dp-voices::-webkit-scrollbar-thumb,
-.plus-choose-scroll::-webkit-scrollbar-thumb,
-.plus-rec-col::-webkit-scrollbar-thumb,
-.plus-panel-body::-webkit-scrollbar-thumb,
-body.dui-plus-hud .popupContainer.deckMonitor .contentContainer::-webkit-scrollbar-thumb,
-body.dui-plus-hud .popupContainer.deckMonitor .itemContainer::-webkit-scrollbar-thumb {
-	background: linear-gradient(180deg, #f2d48a, #b8862e);
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer)::-webkit-scrollbar-thumb {
+	background: var(--sb-thumb);
 	border-radius: 4px;
 }
 .plus-kw {

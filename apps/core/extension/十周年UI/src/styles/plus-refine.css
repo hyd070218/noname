@@ -2018,23 +2018,11 @@ body.dui-plus-theme[data-style="on"] #arena.decadeUI > .dialog:not(.prompt):not(
 
 /* 5.2 战绩表：表头横幅、逐行入场、斑马纹、伤害与击杀高亮；八人局自动收紧不裁切 */
 .plus-res-table {
-	max-height: min(440px, calc(100vh - 286px)) !important;
+	max-height: 440px !important;
 	border: 1px solid transparent !important;
 	background:
 		linear-gradient(180deg, rgba(14, 9, 6, 0.82), rgba(8, 5, 3, 0.86)) padding-box,
 		linear-gradient(180deg, rgba(240, 206, 136, 0.8), rgba(130, 88, 36, 0.45) 50%, rgba(240, 206, 136, 0.6)) border-box !important;
-	scrollbar-width: thin;
-	scrollbar-color: #c9a052 rgba(18, 10, 5, 0.75);
-}
-
-.plus-res-table::-webkit-scrollbar {
-	display: block;
-	width: 6px;
-}
-
-.plus-res-table::-webkit-scrollbar-thumb {
-	border-radius: 3px;
-	background: #c9a052;
 }
 
 .plus-res-row.head {

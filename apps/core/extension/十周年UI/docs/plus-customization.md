@@ -36,6 +36,7 @@
 | `src/plus/heroCard.js`、`seatHover.js` | 新增（第十期重写） | 牌桌上唯一的武将资料卡：悬停看一眼；右键、双击、触屏长按打开细看并暂停 |
 | `src/plus/luckyCard.js`、`trim.js` | 新增（第十期） | 手气卡那一问的说明与按钮字；收走原版留在牌桌上的老入口（右键灰屏暂停、滑动手势、强刷清档） |
 | `src/plus/fit.js` | 新增（第九期） | 整屏等比适配：以 1280×720 为设计稿，窗口越大整个界面跟着放越大（见第 11 节） |
+| `src/plus/deck.js` | 新增 | 自己这一片（手牌、技能键、「整理」、手牌数、装备栏、按钮条）的大小和位置，手机、平板、电脑同一套算法（见第 15 节） |
 | `src/plus/seat.js` | 新增（第九期） | 座位：大小与 7/8 人局排布、行动者与思考者的亮光、“某某思考中”、“三号位”、手牌超上限时手牌数变红 |
 | `src/plus/bidding.js` | 新增（第九期） | 抢地主版式：地主专属候选位、当前倍率、上家/我/下家叫了几分、地主额外技能 |
 | `src/plus/hand/*` | 新增（第七期） | 涟漪手牌：`motion.js`（临界阻尼弹簧轨迹，采样成 Web Animations）、`ripple.js`（排布与让位的纯计算，不碰 DOM）、`hand.js`（接管手牌布局、悬停让位、点击提牌、摸牌飞入）、`drag.js`（横拖整理、横滑连选）、`aim.js`（拖到目标出牌与鎏金指向线）、`preview.js`（悬停看大牌） |
@@ -48,7 +49,7 @@
 | `src/plus/perf.js` | 新增（第七期） | 帧率护航：运行时处理录性能轨迹找到的几处耗时（见第 9 节） |
 | `src/plus/assets/cardback.webp` | 新增（第七期） | 自绘的朱漆鎏金卡背 |
 | `src/styles/plus-fonts/*` | 新增 | 两款 SIL OFL 开源字体的子集（思源宋体 SemiBold、马善政毛笔楷书）及许可证，说明见该目录 `README.md` |
-| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-combo.css`、`plus-seat.css`、`plus-polish.css`、`plus-name.css`、`plus-motion.css`、`plus-hero.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-combo.css` 是连招技键与全屏特写；`plus-seat.css`、`plus-polish.css` 是第九期的武将牌与其余精修；`plus-name.css` 是全应用的武将名竖框（见第 14 节）；`plus-motion.css`、`plus-hero.css` 是第十期的动画与武将资料卡；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
+| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-combo.css`、`plus-seat.css`、`plus-polish.css`、`plus-name.css`、`plus-motion.css`、`plus-hero.css`、`plus-deck.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-combo.css` 是连招技键与全屏特写；`plus-seat.css`、`plus-polish.css` 是第九期的武将牌与其余精修；`plus-name.css` 是全应用的武将名竖框（见第 14 节）；`plus-motion.css`、`plus-hero.css` 是第十期的动画与武将资料卡；`plus-deck.css` 是手牌区与矮屏弹窗（见第 15 节）；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
 上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。第六期另外接了：`lib.hooks.checkEnd` / `lib.hooks.uncheckEnd`（同步取消键与分支选项）、`Player.prototype.$dieflip`（开 HUD 时不再翻转）、`Player.prototype.tryCardAnimate` 与 `popup`（出牌期间不弹牌名，“判定生效”等状态字照常）、十周年UI 的 `ui.cardDialog` 提示条（选项事件时换成“请点选上方的一个选项”），并且不再包装 `game.playAudio`（技能横幅去掉了台词字幕）。第七期另外接了：`decadeUI.layout.updateHand` 与 `decadeUI.layoutHandDraws`（手牌布局与摸牌飞入）、`Player.prototype` 的 `$throw` / `$give` / `$compare` / `$compareMultiple`、`lib.element.card.updateTransform`、`ui.click.cardmouseenter` / `cardmouseleave`、本体的拖拽状态 `_status.mousedragging` 等（拖牌出牌时在本体处理之前先校正）、`lib.hooks.checkEnd` 里的 `_decadeUI_autoSelect`（没点牌之前不替玩家提牌）、`game.linexy`、`skillButtonTooltip` 的 `positionTooltip` / `show` / `hide`、`decadeUI.APNode.prototype.update`、`lib.updateCanvas`、`ui.arena` 的 `offsetWidth` / `offsetHeight`、观星、分牌弹窗换位时的 `game.$elementGoto` / `game.$swapElement`、一格里的牌怎么叠 `lib.hooks.checkOverflow`、双击武将看资料的 `ui.click.avatar` / `avatar2`（选目标时不弹）、弹窗里牌的 `_hoverfunc` / `_nointro`（说明改写在弹窗底部）。第八期另外接了：`Player.prototype.trySkillAnimate`（分清弹出来的是技能名还是别的字）、`ui.create.characterDialog` 与 `ui.cheat2`（自由选将）、`lib.config.favouriteCharacter` / `recentCharacter`（收藏与最近，和本体共用）、`player.node.equips` 里的装备牌与 `_equipSkills`、“是否发动”那一问的 `_trigger`（完整清单见 noname 仓库 `CLAUDE.md` 第 6.4 节）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
@@ -310,6 +311,22 @@ noname 仓库把整个游戏发布成网页版（见它的 `scripts/custom/web/`
 4. **本体会改写名牌**：变身、易主、选将途中本体直接改 `player.node.name` / `name2`，`names.js` 盯着这两个节点，改完自动重排。弹窗里的武将按钮在 `ui.create.buttonPresets.character` 出口处统一换装（包装在 `choose.js`），点「切换」换成同名武将后也会重排。
 5. 牌桌势力条的框线图（`image/styles/decade/border_camp*.png`，52×181）里能写字的是 x 14–37、y 62–157，再往下是箭头花饰；上游换图时按新图改 `.avatar-name` 的四边。
 
+### 15. 手牌区、武将卡与矮屏（`deck.js` + `plus-deck.css`）
+
+起因是真机反馈：手机上手牌小、技能键大、「整理」键难看；自由选将里换一栏，武将卡就忽宽忽窄。
+
+1. **自己这一片只有一套算法**：`deck.js` 的 `deckGeometry()` 按画布高度和座位大小算出手牌高（画布高 500 时约 120，高 720 时约 138）、技能列宽、装备栏宽、按钮条和倒计时的位置，写成 `#arena` 上的 `--deck-*` 变量，`plus-deck.css` 照着摆。要调大小改 `deckGeometry()` 里的数，不要在别的样式里另写。
+    - 手牌高通过包装 `decadeUI.boundsCaches.hand.updateBefore` 只改手牌那一份；弹窗里的牌、打出去的牌仍按十周年UI 的比例。十周年UI 菜单里的「手牌大小」玩家改过照样算数。
+    - 「官方牌桌风格」和「局内十周年 HUD」都开着、布局是 nova 时才接管（`body.plus-deck`）；切换这两个开关马上生效，关掉就回到十周年UI 原来的摆法。
+    - 打出去的牌、技能播报跟着提示条往上让（`up`），不盖到顶排武将。
+2. **「整理」键**：十周年UI 挂在 body 下的 `uibutton/zhengli*.png` 贴图隐藏，换成技能列底行左半的 `.plus-sort`，右半是手牌数。点一下立刻排好（`interact.js` 的 `sortHandNow`），不影响已经选中的牌；手牌不到两张时变暗。
+3. **技能键**：两个一排，单数时最后一个占满一行，别人给的技能键接在上面。
+4. **武将卡**：图鉴与自由选将的 `.plus-codex-grid` 每栏固定列数，卡片按 8:11 定高（`aspect-ratio`），滚动条的位置一直留着（`scrollbar-gutter: stable`），这样只有几名武将的栏目和两千多名的栏目，卡片一样大。`grid-auto-rows` 要写 `max-content`，写 `auto` 行高会塌，卡片叠成一摞。
+5. **矮屏（画布高不到 600，即手机横屏）**：`#arena.plus-short`。弹窗里的牌从 0.8 倍起步，放不下时先让说明栏少写几行，再缩牌；拆牌、顺牌弹窗不加说明栏，标题和边距收紧。弹窗下沿总要让开倒计时条，改边距时同步改 `zones.js` 的 `FRAME_SHORT`。
+6. **结算页、设置窗口、记牌器**：结算页放不下时战绩表和右栏自己滚，标题和四个键永远在屏幕里；设置窗口按屏幕留边占满；返回键、Esc 能收起记牌器。
+7. **不要在 body 里用 `vh` / `vw` 算大小**：整屏适配给 body 加了 `zoom`，这两个单位还是缩放前的窗口尺寸，手机上会小一截、大屏上会溢出。用百分比、flex，或者 `deck.js` 写好的变量。
+8. **滚动条只有一处样式**（`plus-lobby.css` 的 `body :is(...)`），新加能滚的区域把选择器补进去。安卓的网页组件会给滚动条留宽度，Playwright 默认把它藏起来，测不出来：要加 `ignoreDefaultArgs: ["--hide-scrollbars"]`，并且 `isMobile: false`。
+
 ## 三、从原作者拉取更新
 
 第一次设置（只做一次）：
@@ -341,7 +358,8 @@ import "./src/plus/index.js"; // 定制层「十周年体验增强」唯一挂�
 1. 打开游戏，先出现十周年主大厅（中间不闪原版模式选择页），在大厅停留 10 秒以上也不会弹“游戏似乎未正常载入”；扩展菜单最下面能看到「十周年体验增强」分组。
 2. 全新存档第一次进牌局直接开始，不弹新手向导和更新日志（`presets.js` 的 `quietStart`；向导可在「选项 → 其它」里重置后重看）。
 3. 鼠标划过手牌时两侧的牌一张张让开、不上提，点一下才提起；选中一张【杀】后提示条写“对 某某 使用【杀】”。
-4. 如果上游新增了同名配置项，`src/plus/keys.js` 里的 `plus` 前缀可以避免撞名。
+4. 图鉴、自由选将换几栏看，武将卡一样大；手机横屏进牌局，手牌比技能键高得多，「整理」和手牌数并排在技能列最下面。
+5. 如果上游新增了同名配置项，`src/plus/keys.js` 里的 `plus` 前缀可以避免撞名。
 
 ## 四、给 noname 整合包同步
 

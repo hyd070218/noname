@@ -137,10 +137,15 @@ function fitCards(dialog, arenaW, arenaH) {
 }
 
 const PAIR_GAP = 16;
+/** 技能卷轴比选将窗高时最多这么高；上下离牌桌顶、离底部按钮各留多少 */
+const PANEL_MAX = 460;
+const PANEL_TOP = 8;
+const PANEL_BOTTOM = { short: 72, tall: 104 };
 
 /**
  * 把选将窗和右侧技能卷轴当成一个整体，在牌桌区域内水平、垂直居中。
- * 选将窗仍由本体定位（水平居中），这里只给它一个 translate 偏移；卷轴紧贴选将窗右侧、与其顶端对齐、最高不超过选将窗。
+ * 选将窗仍由本体定位（水平居中），这里只给它一个 translate 偏移；卷轴紧贴选将窗右侧，技能短就和它顶端对齐；
+ * 技能长、选将窗又矮（手机、平板上只有一排牌），卷轴往上下多伸一截，少滚几下。
  * 只在尺寸变化时读一次尺寸，不逐帧读取布局。
  */
 function placePair(dialog, scroll) {
@@ -179,9 +184,12 @@ function placePair(dialog, scroll) {
 	const desiredLeft = Math.round(centerX + dialogW / 2 + PAIR_GAP);
 	scroll.style.left = `${Math.min(maxLeft, Math.max(margin, desiredLeft))}px`;
 	scroll.style.right = "auto";
-	const top = Math.max(46, Math.round(centerY - dialogH / 2));
-	scroll.style.top = `${top}px`;
-	scroll.style.maxHeight = `${Math.max(180, Math.min(Math.round(dialogH), Math.round(arenaH - (arenaH < SHORT ? 72 : 104))))}px`;
+	const roof = arena.top / zoom + PANEL_TOP;
+	const room = arenaH - PANEL_TOP - (arenaH < SHORT ? PANEL_BOTTOM.short : PANEL_BOTTOM.tall);
+	scroll.style.maxHeight = `${Math.round(Math.max(180, Math.min(room, Math.max(dialogH, PANEL_MAX))))}px`;
+	const panelH = scroll.offsetHeight;
+	const beside = centerY - Math.max(dialogH, panelH) / 2;
+	scroll.style.top = `${Math.round(Math.max(roof, Math.min(beside, roof + room - panelH)))}px`;
 }
 
 /** 选将窗整体上移的距离，给底部「确定出战」一排按钮留位置（CSS 里的 --plus-choose-lift，抢地主在矮屏上会抬得更高；这里是读不到时的默认值） */
@@ -253,6 +261,7 @@ function attach(dialog) {
 	const place = () => placePair(dialog, scroll);
 	const resizer = typeof ResizeObserver === "function" ? new ResizeObserver(schedulePlace) : null;
 	resizer?.observe(dialog);
+	resizer?.observe(scroll);
 	if (dialog.content) resizer?.observe(dialog.content);
 	window.addEventListener("resize", schedulePlace);
 	schedulePlace();

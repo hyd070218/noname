@@ -11,6 +11,7 @@
  * 位置只在出现那一刻读一次；动画只动 translate / scale / opacity。
  */
 import { lib, game, ui, get } from "noname";
+import { deck } from "../deck.js";
 import { h, plain, setCharacterImage } from "../dom.js";
 import { plusOn } from "../keys.js";
 
@@ -58,7 +59,10 @@ export function settleCast() {
 	const zoom = game.documentZoom || 1;
 	const arena = ui.arena.getBoundingClientRect();
 	const base = arena.top;
-	let bottom = arena.height / zoom / 2 - ABOVE_CENTER;
+	const plan = deck();
+	const center = arena.height / zoom / 2 - (plan?.up ?? 0);
+	// 手机横屏上牌和顶排武将之间没有空，改成盖在牌的下半截（那里只有画）：牌名点数看得见，也不压武将
+	let bottom = plan?.short ? center + plan.thrown : center - ABOVE_CENTER;
 	for (const dialog of document.querySelectorAll("#arena > .dialog:not(.hidden):not(.removing):not(.prompt)")) {
 		const rect = dialog.getBoundingClientRect();
 		if (!rect.height) continue;
@@ -113,7 +117,7 @@ export function announce(player, text, { grand = false } = {}) {
 	const node = h(`div.plus-cast-row${grand ? ".grand" : ""}${mine ? ".mine" : ""}`, { dataset: { group: player.group || "" } }, [h("div.plus-cast-ink"), grand ? setCharacterImage(h("div.plus-cast-img"), player.name1 || player.name) : null, line]);
 	const row = { node, key, grand, timer: 0, times: 1 };
 	// 大条幅占两行高，出来时把旧的都收掉
-	while (rows.length >= (grand ? 1 : MAX_ROWS)) dropRow(rows[0]);
+	while (rows.length >= (grand || deck()?.short ? 1 : MAX_ROWS)) dropRow(rows[0]);
 	rows.push(row);
 	layout();
 	box.appendChild(node);

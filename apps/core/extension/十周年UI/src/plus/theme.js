@@ -12,6 +12,7 @@
  * 都是在原方法调用之后追加，原逻辑一行不动；关掉开关后只剩几个无样式的类名。
  */
 import { lib, game, ui, _status } from "noname";
+import { deck, layoutDeck } from "./deck.js";
 import { plusOn } from "./keys.js";
 
 const COUNTDOWN_ID = "jindutiaopl";
@@ -20,6 +21,7 @@ let installed = false;
 /** 菜单开关「官方牌桌风格」 */
 export function setThemeEnabled(bool) {
 	document.body.classList.toggle("dui-plus-theme", bool);
+	layoutDeck();
 }
 
 const handTips = () => {
@@ -290,11 +292,12 @@ const measureControlBar = () => {
 	}
 	// 没有按钮时沿用上一次的位置：这两个变量挂在牌桌上，改一次全桌元素都要重算样式，不要随按钮出没来回改
 	if (!topFromBottom) return;
-	const base = Math.round((arenaRect.height / zoom) * 0.2 + 82);
-	const bottom = Math.max(base, Math.round(topFromBottom + 10));
+	const plan = deck();
+	const base = plan?.countdown ?? Math.round((arenaRect.height / zoom) * 0.2 + 82);
+	const bottom = Math.max(base, Math.round(topFromBottom + (plan?.short ? 8 : 10)));
 	if (arena.style.getPropertyValue("--plus-countdown-bottom") === `${bottom}px`) return;
 	arena.style.setProperty("--plus-countdown-bottom", `${bottom}px`);
-	arena.style.setProperty("--plus-bar-bottom", `${bottom + 12}px`);
+	arena.style.setProperty("--plus-bar-bottom", `${bottom + (plan?.short ? 10 : 12)}px`);
 };
 
 /**
@@ -304,6 +307,12 @@ const measureControlBar = () => {
  */
 const syncControlBarClearance = () => {
 	if (!barFrame) barFrame = requestAnimationFrame(measureControlBar);
+};
+
+/** 自己这一片重排过（deck.js），按钮条挪了位置：重新量 */
+export const remeasureControlBar = () => {
+	barKey = "";
+	syncControlBarClearance();
 };
 
 /** 弹窗留距（controls.js）要用提示条的位置：还没量的话先量 */

@@ -24,10 +24,11 @@ import { setupPicker } from "./picker.js";
 import { setupResults } from "./results.js";
 import { setupFx } from "./fx/hooks.js";
 import { setupCombo } from "./combo.js";
+import { setupDeck } from "./deck.js";
 import { setupTheme } from "./theme.js";
 import { setupNames } from "./names.js";
 import { setupHandFeel } from "./hand/index.js";
-import { setupInteract } from "./interact.js";
+import { setupInteract, sortHandNow } from "./interact.js";
 import { setupSeatHover } from "./seatHover.js";
 import { setupSkillDress } from "./skillDress.js";
 import { setupSkillKeys } from "./skillKeys.js";
@@ -52,7 +53,7 @@ import { setupClicks, setupTableClicks } from "./clicks.js";
 import { setupTableSounds } from "./fx/tableSounds.js";
 
 const EXTENSION_NAME = "十周年UI";
-const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-name", "plus-motion", "plus-hero", "plus-perf"];
+const STYLES = ["plus-theme", "plus", "plus-lobby", "plus-codex", "plus-game", "plus-fx", "plus-official", "plus-refine", "plus-system", "plus-tune", "plus-hand", "plus-guide", "plus-dialogs", "plus-cast", "plus-equip", "plus-picker", "plus-combo", "plus-seat", "plus-polish", "plus-deck", "plus-name", "plus-motion", "plus-hero", "plus-perf"];
 let started = false;
 
 const loadStyles = () => {
@@ -106,6 +107,7 @@ const start = () => {
 	step("鎏金指向线", setupAimLine);
 	step("阵亡端正与出牌弹字", setupTable);
 	step("局内 HUD", setupHud);
+	step("手牌区与技能键排布", () => setupDeck({ onSort: sortHandNow }));
 	step("点按发声", setupTableClicks);
 	step("牌桌动作音", setupTableSounds);
 	step("龙纹选将", setupChoose);
