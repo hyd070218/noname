@@ -1,15 +1,16 @@
-# 定制版新增：安卓应用外壳（scripts/custom/android/）或网页版外壳（scripts/custom/web/）改动后，
-# 在模拟器里真装一遍、走一遍，截图留在运行结果里。只改游戏不会触发它。
-# 推送时检查的是这个分支里的网页版；在 Actions 页面手动点 Run workflow，检查的是已经上线的网页版和正式的 sgs.apk。
+# 定制版新增：在安卓模拟器里真装一遍、走一遍，截图留在运行结果里。
+# 只能手动运行，推送不会触发：一次要开 4 台模拟器，2026-12-28 连着跑了 14 次之后，GitHub 停掉了这个仓库的 Actions。
+# 平时先在本机测；安卓外壳或网页版外壳有改动时，合并前选「分支」跑一次，上线后选「线上」跑一次。
 name: 检查安卓应用
 
 on:
-    push:
-        paths:
-            - "scripts/custom/android/**"
-            - "scripts/custom/web/**"
-            - ".github/workflows/android-app.yml"
     workflow_dispatch:
+        inputs:
+            site:
+                description: 查哪一份网页版（线上 = 已发布的网页版和正式的 sgs.apk；分支 = 现打包这个分支的）
+                type: choice
+                options: [线上, 分支]
+                default: 线上
 
 permissions:
     contents: read
@@ -21,7 +22,7 @@ concurrency:
 jobs:
     site:
         name: 打包这个分支的网页版
-        if: github.event_name == 'push'
+        if: inputs.site == '分支'
         runs-on: ubuntu-latest
         timeout-minutes: 20
         env:

@@ -154,7 +154,7 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 
 | 文件 | 作用 |
 | --- | --- |
-| `build.mjs` | 挑文件、压图片（JPEG q85）和语音（单声道 56k）、裁字体；生成清单 `web/files.json`（每个文件一个内容哈希）和首次下载的整包 `web/core.pack`。压缩结果缓存在 `node_modules/.cache/web-media` |
+| `build.mjs` | 挑文件、压图片（JPEG q85）和语音（单声道 56k）、裁字体；生成清单 `web/files.json`（每个文件一个内容哈希）和首次下载的整包（分段放在 `web/core.pack.0`、`.1`……）；产物里的 `node_modules` 改名 `vendor`。压缩结果缓存在 `node_modules/.cache/web-media` |
 | `index.html` + `boot.js` | 启动壳：装缓存、对比版本、只下载变过的文件，然后注入 importmap 载入本体。本体启动时要用开发服务器的 `/checkFile`、`/readFile`、`/getFileList` 等接口，这里包装 `window.fetch` 按清单回答（只读） |
 | `sw.js` | 本机缓存。清单里没有的文件直接回答 404；音频支持分段；断网时用留底的页面和文件 |
 | `sound.js` | 只在苹果触屏设备生效：短音效和语音改走 WebAudio（苹果不许没点过的 `<audio>` 出声）。在电脑上试：控制台 `localStorage["web-sound"]="apple"` 后刷新 |
@@ -164,6 +164,8 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 字体按“游戏里出现过的字 + 常用字”裁剪，新加的文字会自动算进去，不用手动维护。
 - 本机试网页版：`pnpm build && node scripts/custom/web/build.mjs --no-media`，再用任意静态服务器托管 `dist-web/`（`localhost` 或 HTTPS 才有缓存能力）。不要用 `pnpm serve` 测，它带文件接口，测不出问题。
 - 断网能玩靠 `sw.js`，但它管不到空白 iframe：本体的沙盒脚本（`noname/util/sandbox/`）在空白 iframe 里载入，所以 `build.mjs` 把产物里 `initRealms.js` 的 `script.src = TARGET_URL` 换成问 `boot.js` 的 `webRealmScript` 要。本机试断网时要先清掉浏览器缓存（用户目录下的 `Default/Cache`），不然 10 分钟的临时缓存会把缺文件的毛病盖住。
+- `build.mjs` 顺着 Cloudflare Pages 的限制做：单个文件不超过 25 MB、总数不超过 20000 个（现在约 18900，超了会报错停止）、不能有叫 `node_modules` 的文件夹、要有 `404.html`。这样哪天要换托管，产物直接能用。
+- 开屏页面上的图片、样式必须在本机缓存里：网络半通不通时，只要有一个取不到，页面就算没载完，本体会一直等着，卡在“宫门开启中”。
 - 本体升级后网页版打不开时，先看 `dist/index.html` 里的 importmap 和本体启动时请求了哪些 `/xxx` 接口，对照 `boot.js` 的 `installFileApi`。
 
 ## 8. 安卓应用（APK）
@@ -174,5 +176,5 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 外壳只做网页做不到的事：隐藏系统栏、屏幕常亮、返回键当 Esc 交给游戏（大厅里没东西可收时连按两次退出）、切到后台时停住、把导出的存档交给系统“另存为”、选文件、网页组件太旧或没网时给说明。能写在网页里的都写在 `web/boot.js`（页面里有 `window.SgsApp` 就是在应用里）。
 - 签好名的 `sgs.apk` 直接入库，`web/build.mjs` 把它放进网页版，下载地址 https://hyd070218.github.io/noname/sgs.apk 。
 - 改了外壳：`AndroidManifest.xml` 的 `versionCode` 加 1 → 用**原来那把签名钥匙**运行 `build.mjs`（用法写在文件开头）→ 连同新的 `sgs.apk` 一起提交。钥匙不入库（仓库是公开的），在 Claude 项目文件夹 `android/sgs-release.jks`，密码在旁边的 `sgs-release.pass.txt`；换了钥匙，手机会要求先卸载旧应用，存档就没了。手上没有钥匙时停下来问用户要。
-- 安卓外壳或 `scripts/custom/web/` 有改动时，`.github/workflows/android-app.yml` 会在安卓模拟器里真装一遍、走一遍（`check.mjs`），截图在运行结果的 Artifacts 里。推送时查的是分支里打出来的网页版（另打一个打开 `localhost` 的试装包）；合并上线后在 Actions 页面手动运行，查的是线上的网页版和正式的 `sgs.apk`。
+- `.github/workflows/android-app.yml`（「检查安卓应用」）在安卓模拟器里真装一遍、走一遍（`check.mjs`），截图在运行结果的 Artifacts 里。它**只能手动运行**：选「分支」查这个分支里打出来的网页版（另打一个打开 `localhost` 的试装包），选「线上」查已发布的网页版和正式的 `sgs.apk`。外壳有改动时，合并前后各跑一次就够，平时在本机测。2026-12-28 一晚上推送触发了 14 次，GitHub 就把这个 fork 的 Actions 停了（Actions 页面黄条 “Workflows are not currently being run on this fork due to the scale of GitHub Actions usage”，只有仓库主人登录后能在那个页面上重新启用，接口不行），停了就发布不了网页版。
 - `targetSdkVersion` 停在 34：再高系统会强制铺进刘海区，还会在大屏上忽略横屏设置。
