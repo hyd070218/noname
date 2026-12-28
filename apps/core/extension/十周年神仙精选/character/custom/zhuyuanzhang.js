@@ -4,7 +4,7 @@
  * 唯一的破绽是太子：太子在，他打不动（规则在 shared.js 的 zc_shield）；太子死，storage.zc_taizi_dead 记下来，护身全部失效。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { EXT, SHIELD, SKILL_AUDIO, canAffect, causerOf, clearMarks, declareVictory, discardAll, realSkills, shieldOf, stripOneSkill, stripSkills, takeMarks, trueDamage, turnAndLink } from "./shared.js";
+import { EXT, SHIELD, SKILL_AUDIO, canAffect, causerOf, clearMarks, declareVictory, discardAll, drawFromPile, realSkills, shieldOf, stripOneSkill, stripSkills, takeMarks, trueDamage, turnAndLink } from "./shared.js";
 import { chooseAllotment, chooseVictims } from "./allot.js";
 
 const HONGWU = "zc_hongwu";
@@ -68,7 +68,7 @@ async function runEffect(chooser, player, index, num) {
 		);
 	switch (index) {
 		case 0:
-			await player.draw(num);
+			await drawFromPile(player, num);
 			await player.recover(num);
 			addHongwu(player, 2 * num);
 			break;
@@ -432,7 +432,7 @@ export const skill = {
 		marktext: "武",
 		intro: {
 			name: "洪武",
-			content: `共有#枚“洪武”（达到${WIN_AT}枚时直接获得游戏胜利）`,
+			content: `共有#枚“洪武”（自己的回合结束时达到${WIN_AT}枚，直接获得游戏胜利）`,
 		},
 		async content(event, trigger, player) {
 			if (!(await useHongwu(player, player)) && !event.isMine()) {
@@ -844,11 +844,12 @@ export const skill = {
 	zc_kaitian: {
 		audio: SKILL_AUDIO,
 		persevereSkill: true,
-		trigger: { player: "addMark" },
+		// 标记满了不会立刻获胜，要打完自己的回合（返还的标记也算在内）
+		trigger: { player: "phaseAfter" },
 		forced: true,
 		priority: 100,
 		filter(event, player) {
-			return event.markName === HONGWU && player.countMark(HONGWU) >= WIN_AT;
+			return player.countMark(HONGWU) >= WIN_AT;
 		},
 		async content(event, trigger, player) {
 			await declareVictory(player, "日月重开大明天");
@@ -886,7 +887,7 @@ export const translate = {
 	zc_yizhao_info: "锁定技。当你死亡时，所有其他角色失去所有技能、标记和牌，杀死你的角色立即死亡。若太子已死，你选择一名队友，将其武将牌替换为朱允炆（体力上限为7，体力回满），其拥有你的所有技能，并获得你的所有“洪武”。",
 
 	zc_kaitian: "开天",
-	zc_kaitian_info: "锁定技。当你的“洪武”不少于30时，你直接获得游戏胜利。",
+	zc_kaitian_info: "锁定技。你的回合结束时，若你的“洪武”不少于30，你直接获得游戏胜利。",
 
 	[`#ext:${EXT}/audio/skill/zc_qiwei1`]: "朕本淮右布衣！",
 	[`#ext:${EXT}/audio/skill/zc_qiwei2`]: "天下于我何加焉！",
