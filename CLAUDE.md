@@ -154,7 +154,7 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 
 | 文件 | 作用 |
 | --- | --- |
-| `build.mjs` | 挑文件、压图片（JPEG q85）和语音（单声道 56k）、裁字体；生成清单 `web/files.json`（每个文件一个内容哈希）和首次下载的整包 `web/core.pack`。压缩结果缓存在 `node_modules/.cache/web-media` |
+| `build.mjs` | 挑文件、压图片（JPEG q85）和语音（单声道 56k）、裁字体；生成清单 `web/files.json`（每个文件一个内容哈希）和首次下载的整包（分段放在 `web/core.pack.0`、`.1`……）；产物里的 `node_modules` 改名 `vendor`。压缩结果缓存在 `node_modules/.cache/web-media` |
 | `index.html` + `boot.js` | 启动壳：装缓存、对比版本、只下载变过的文件，然后注入 importmap 载入本体。本体启动时要用开发服务器的 `/checkFile`、`/readFile`、`/getFileList` 等接口，这里包装 `window.fetch` 按清单回答（只读） |
 | `sw.js` | 本机缓存。清单里没有的文件直接回答 404；音频支持分段；断网时用留底的页面和文件 |
 | `sound.js` | 只在苹果触屏设备生效：短音效和语音改走 WebAudio（苹果不许没点过的 `<audio>` 出声）。在电脑上试：控制台 `localStorage["web-sound"]="apple"` 后刷新 |
@@ -164,6 +164,8 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 - 字体按“游戏里出现过的字 + 常用字”裁剪，新加的文字会自动算进去，不用手动维护。
 - 本机试网页版：`pnpm build && node scripts/custom/web/build.mjs --no-media`，再用任意静态服务器托管 `dist-web/`（`localhost` 或 HTTPS 才有缓存能力）。不要用 `pnpm serve` 测，它带文件接口，测不出问题。
 - 断网能玩靠 `sw.js`，但它管不到空白 iframe：本体的沙盒脚本（`noname/util/sandbox/`）在空白 iframe 里载入，所以 `build.mjs` 把产物里 `initRealms.js` 的 `script.src = TARGET_URL` 换成问 `boot.js` 的 `webRealmScript` 要。本机试断网时要先清掉浏览器缓存（用户目录下的 `Default/Cache`），不然 10 分钟的临时缓存会把缺文件的毛病盖住。
+- `build.mjs` 顺着 Cloudflare Pages 的限制做：单个文件不超过 25 MB、总数不超过 20000 个（现在约 18900，超了会报错停止）、不能有叫 `node_modules` 的文件夹、要有 `404.html`。这样哪天要换托管，产物直接能用。
+- 开屏页面上的图片、样式必须在本机缓存里：网络半通不通时，只要有一个取不到，页面就算没载完，本体会一直等着，卡在“宫门开启中”。
 - 本体升级后网页版打不开时，先看 `dist/index.html` 里的 importmap 和本体启动时请求了哪些 `/xxx` 接口，对照 `boot.js` 的 `installFileApi`。
 
 ## 8. 安卓应用（APK）

@@ -11,7 +11,7 @@
 (() => {
 	"use strict";
 
-	/** 由 build.mjs 填写：version 版本号、built 发布时间、pack 整包字节数 */
+	/** 由 build.mjs 填写：version 版本号、pack 整包字节数、parts 整包分成几段 */
 	const RELEASE = __RELEASE__;
 	const BASE = new URL("./", location.href.split(/[?#]/)[0]).href;
 	const META_CACHE = "sgs-meta";
@@ -170,17 +170,29 @@
 
 	/** 下载整包，边下边拆：开头 4 字节是目录长度，接着是目录（路径、哈希、大小），后面是各文件首尾相接 */
 	async function fetchPack(cache, version, onProgress) {
-		const response = await fetch(`${BASE}web/core.pack?h=${version}`, { cache: "no-store" });
-		if (!response.ok || !response.body) throw new Error(`整包：HTTP ${response.status}`);
 		let received = 0;
-		const counter = new TransformStream({
-			transform(chunk, controller) {
-				received += chunk.byteLength;
-				onProgress(received / RELEASE.pack);
-				controller.enqueue(chunk);
+		let part = 0;
+		let current = null;
+		const packed = new ReadableStream({
+			async pull(controller) {
+				for (;;) {
+					if (!current) {
+						if (part === RELEASE.parts) return controller.close();
+						const response = await fetch(`${BASE}web/core.pack.${part++}?h=${version}`, { cache: "no-store" });
+						if (!response.ok || !response.body) throw new Error(`整包：HTTP ${response.status}`);
+						current = response.body.getReader();
+					}
+					const { value, done } = await current.read();
+					if (!done) {
+						received += value.byteLength;
+						onProgress(received / RELEASE.pack);
+						return controller.enqueue(value);
+					}
+					current = null;
+				}
 			},
 		});
-		const reader = response.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip")).getReader();
+		const reader = packed.pipeThrough(new DecompressionStream("gzip")).getReader();
 		let chunks = [];
 		let buffered = 0;
 		const take = async size => {

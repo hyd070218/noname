@@ -116,6 +116,6 @@ self.addEventListener("fetch", event => {
 	}
 	// boot.js 下载更新时自己带着哈希，直接去服务器取
 	if (url.searchParams.has("h") || path === "sw.js") return;
-	if (path.startsWith("web/") && path !== "web/engine.json") return;
+	if (path.startsWith("web/") && !["web/engine.json", "web/icon-192.png"].includes(path)) return;
 	event.respondWith(asset(event, path));
 });

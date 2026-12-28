@@ -9,7 +9,7 @@
  * 做的事：
  * - 挑出游戏运行要用的文件，图片和语音压小（全量约 1.5 GB → 800 MB 以内，GitHub Pages 上限 1 GB）；
  * - 字体只留游戏里用得到的字和常用字（24 MB → 7 MB），手机第一次打开少下一大截；
- * - 生成文件清单 web/files.json（每个文件一个内容哈希，只更新变过的）和首次下载用的整包 web/core.pack；
+ * - 生成文件清单 web/files.json（每个文件一个内容哈希，只更新变过的）和首次下载用的整包 web/core.pack.0、.1……；
  * - 沙盒脚本换成从本机缓存载入（见 boot.js 的 webRealmScript），断网才打得开；
  * - 写入启动壳：index.html（含 boot.js、sound.js）、sw.js、preload.js、图标。
  *
@@ -37,6 +37,9 @@ const compress = !process.argv.includes("--no-media");
 
 /** GitHub Pages 的站点上限是 1 GB，留点余量，超了就停下来别发布 */
 const MAX_SITE_BYTES = 950e6;
+/** Cloudflare Pages 免费版一个站点最多 20000 个文件 */
+const MAX_SITE_FILES = 19900;
+const PACK_PART_BYTES = 20e6;
 /** 压缩参数写进缓存文件名，改参数会自动重压 */
 const JPEG_QUALITY = 85;
 const VOICE_KBPS = 56;
@@ -79,6 +82,8 @@ function listFiles(root) {
 const all = listFiles(source);
 const siblings = new Set(all);
 const files = all.filter(rel => !isUnused(rel, siblings));
+/** 有的托管（例如 Cloudflare Pages）不收名叫 node_modules 的文件夹，发布时改叫 vendor；只改名、不改层数，文件之间的相对路径才对得上 */
+const webPath = rel => rel.replaceAll("node_modules/.pnpm/", "vendor/pnpm/").replaceAll("node_modules/", "vendor/");
 
 /* ---------------- 2. 压缩图片、语音和字体 ---------------- */
 
@@ -185,9 +190,11 @@ const usedMedia = new Set([path.basename(glyphs.file)]);
 await pool(files, os.availableParallelism(), async rel => {
 	const from = await shrink(rel);
 	if (from.startsWith(mediaCache)) usedMedia.add(path.basename(from));
-	const to = path.join(target, rel);
+	const to = path.join(target, webPath(rel));
 	fs.mkdirSync(path.dirname(to), { recursive: true });
-	fs.copyFileSync(from, to);
+	const code = rel.endsWith(".js") ? fs.readFileSync(from, "utf8") : "";
+	if (code.includes("node_modules/")) fs.writeFileSync(to, code.replace(/(["'])[^"'\s]*node_modules\/[^"'\s]*\1/g, webPath));
+	else fs.copyFileSync(from, to);
 });
 if (untouched.length) console.log(`  ${untouched.length} 个素材压不了，用了原件，例如 ${untouched[0]}`);
 // 素材换过以后，旧的压缩结果不再留着，免得缓存越滚越大
@@ -195,7 +202,7 @@ if (compress) for (const name of fs.readdirSync(mediaCache)) if (!usedMedia.has(
 
 /* ---------------- 3. 从 dist/index.html 取出启动信息 ---------------- */
 
-const html = fs.readFileSync(path.join(source, "index.html"), "utf8");
+const html = webPath(fs.readFileSync(path.join(source, "index.html"), "utf8"));
 const importmap = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? fail("dist/index.html 里没有 importmap，本体的打包方式变了"));
 const errorScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(([, body]) => body.includes("window.onerror"))?.[0] ?? "";
 const exists = href => fs.existsSync(path.join(target, href));
@@ -232,7 +239,8 @@ const DECADE = "extension/十周年UI/";
 const CORE_DIRS = ["theme/style/hp/image/", "extension/十周年神仙精选/", ...["src/", "audio/", "assets/animation/", "image/ui/", "image/styles/decade/", "image/styles/online/", "image/card-skins/online/", "ui/assets/lbtn/", "ui/assets/skill/shizhounian/"].map(dir => DECADE + dir)];
 /** 上面这些目录里也有个别大图平时用不到，超过这个大小的不进整包（动画贴图和字体除外） */
 const CORE_IMAGE_BYTES = 120e3;
-const CORE_FILES = /^(font\/(xinwei|yuanli|xingkai|huangcao|suits)\.woff2|image\/background\/(xinsha_bg|ol_bg)\.jpg|image\/character\/default_silhouette_\w+\.jpg|audio\/card\/(fe)?male\/[a-z]+\.mp3)$/;
+// 开屏上的图标也要在本机：它没取到之前页面算没载完，本体会一直等
+const CORE_FILES = /^(web\/icon-192\.png|font\/(xinwei|yuanli|xingkai|huangcao|suits)\.woff2|image\/background\/(xinsha_bg|ol_bg)\.jpg|image\/character\/default_silhouette_\w+\.jpg|audio\/card\/(fe)?male\/[a-z]+\.mp3)$/;
 /** 只有打开代码编辑器、调试台时才用的大块脚本 */
 const RARE_SCRIPTS = /eslint-linter-browserify|@codemirror|@lezer|codemirror@|\/eruda\.js$|noname\/init\/(node|cordova)\.js$/;
 
@@ -243,7 +251,7 @@ function isCore(rel, bytes) {
 	return bytes <= CORE_IMAGE_BYTES || /\/assets\/animation\/|\.woff2$/.test(rel);
 }
 
-const published = [...files, "preload.js", "web/engine.json"].sort();
+const published = [...files.map(webPath), "preload.js", "web/engine.json", "web/icon-192.png"].sort();
 const dirs = {};
 const core = [];
 let siteBytes = 0;
@@ -265,12 +273,14 @@ const header = Buffer.from(JSON.stringify(core.map(([rel, hash, data]) => [rel, 
 const size = Buffer.alloc(4);
 size.writeUInt32BE(header.length);
 const pack = zlib.gzipSync(Buffer.concat([size, header, ...core.map(item => item[2])]), { level: 9 });
-fs.writeFileSync(path.join(target, "web/core.pack"), pack);
+// 分成几段放：Cloudflare Pages 单个文件不能超过 25 MB
+const parts = Math.ceil(pack.length / PACK_PART_BYTES);
+for (let i = 0; i < parts; i++) fs.writeFileSync(path.join(target, `web/core.pack.${i}`), pack.subarray(i * PACK_PART_BYTES, (i + 1) * PACK_PART_BYTES));
 
 /* ---------------- 5. 首页 ---------------- */
 
 const built = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
-const release = JSON.stringify({ version, pack: pack.length });
+const release = JSON.stringify({ version, pack: pack.length, parts });
 const boot = fs.readFileSync(path.join(here, "boot.js"), "utf8").replace("__RELEASE__", () => release);
 const page = fs
 	.readFileSync(path.join(here, "index.html"), "utf8")
@@ -279,7 +289,11 @@ const page = fs
 	.replace("__SOUND__;", () => fs.readFileSync(path.join(here, "sound.js"), "utf8"))
 	.replace("__BOOT__;", () => boot);
 fs.writeFileSync(path.join(target, "index.html"), page);
+// 没有这一页的话，有的托管会拿首页顶替不存在的文件，还说一切正常
+fs.writeFileSync(path.join(target, "404.html"), '<!doctype html><meta charset="utf-8"><title>没有这一页</title><p>没有这一页，<a href="./">回到游戏</a></p>\n');
 
 siteBytes += pack.length + manifest.length;
 console.log(`✔ dist-web/ 共 ${published.length} 个文件，${mb(siteBytes)}；首次下载 ${mb(pack.length)}（${core.length} 个文件，解开 ${mb(core.reduce((sum, item) => sum + item[2].length, 0))}）；版本 ${version}`);
+const siteFiles = listFiles(target).length;
+if (siteFiles > MAX_SITE_FILES) fail(`网页版有 ${siteFiles} 个文件，超过 Cloudflare Pages 的 20000 个上限，需要删减素材`);
 if (siteBytes > MAX_SITE_BYTES && compress) fail(`网页版有 ${mb(siteBytes)}，超过 GitHub Pages 的 1 GB 上限，需要删减素材`);
