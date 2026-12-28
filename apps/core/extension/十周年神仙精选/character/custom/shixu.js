@@ -12,7 +12,7 @@ const TUNES = {
 	zheng: { name: "正声", info: "其本回合只能使用或打出你指定颜色的牌" },
 	luan: { name: "乱音", info: "其本回合非锁定技失效" },
 	ai: { name: "哀调", info: "你获得其一张牌" },
-	ji: { name: "吉乐", info: "其回复1点体力，摸一张牌，且本回合使用【杀】的次数上限+1" },
+	ji: { name: "吉乐", info: "其摸一张牌、可多用一张【杀】，体力为全场最低则回复1点" },
 };
 const TUNE_KEYS = Object.keys(TUNES);
 
@@ -24,11 +24,11 @@ const TUNE_KEYS = Object.keys(TUNES);
 function pickTune(player, target) {
 	const marks = player.countMark(YIN);
 	if (target === player) {
-		return player.isDamaged() || marks > 2 ? "ji" : null;
+		return (player.isDamaged() && player.isMinHp()) || marks > 2 ? "ji" : null;
 	}
 	const att = get.attitude(player, target);
 	if (att > 0) {
-		return target.isDamaged() && marks > 2 ? "ji" : null;
+		return target.isDamaged() && target.isMinHp() && marks > 1 ? "ji" : null;
 	}
 	if (att === 0) {
 		return null;
@@ -123,8 +123,10 @@ export const skill = {
 					break;
 				case "ji":
 					target.addTempSkill("zc_yalv_ji");
-					await target.recover({ num: 1, source: player });
 					await target.draw();
+					if (target.isMinHp()) {
+						await target.recover({ num: 1, source: player });
+					}
 					break;
 			}
 		},
@@ -197,7 +199,7 @@ export const skill = {
 		usable: 1,
 		trigger: { global: "useCardToPlayered" },
 		filter(event, player) {
-			return event.isFirstTarget && event.player !== player && ["basic", "trick"].includes(get.type(event.card)) && event.targets.length > 0 && !event.getParent().all_excluded && player.countDiscardableCards(player, "he") > 0;
+			return event.isFirstTarget && event.player !== player && ["basic", "trick"].includes(get.type(event.card)) && event.targets.length > 0 && !event.getParent().all_excluded && player.hasCard(card => sameColor(card, event.card, player), "he");
 		},
 		async cost(event, trigger, player) {
 			const { card, targets } = trigger;
@@ -207,7 +209,10 @@ export const skill = {
 				.chooseToDiscard({
 					position: "he",
 					chooseonly: true,
-					prompt: `直谏：弃置一张牌，令${get.translation(trigger.player)}的${get.translation(card)}无效？`,
+					filterCard(discard, player) {
+						return sameColor(discard, get.event().getTrigger().card, player);
+					},
+					prompt: `直谏：弃置一张${get.translation(get.color(card))}牌，令${get.translation(trigger.player)}的${get.translation(card)}无效？`,
 					prompt2: `目标是${get.translation(targets)}。成功后你获得1枚“怨”，每回合限一次`,
 				})
 				.set("harm", harm)
@@ -238,19 +243,19 @@ export const skill = {
 				audio: "zc_zhijian",
 				trigger: { player: "damageBegin3" },
 				filter(event, player) {
-					return player.countMark("zc_yuan") > 1 && game.hasPlayer(target => target !== player);
+					return player.countMark("zc_yuan") > 2 && game.hasPlayer(target => target !== player);
 				},
 				async cost(event, trigger, player) {
 					event.result = await player
 						.chooseTarget({
-							prompt: `直谏：移去2枚“怨”，将${trigger.num}点伤害转移给一名其他角色？`,
+							prompt: `直谏：移去3枚“怨”，将${trigger.num}点伤害转移给一名其他角色？`,
 							filterTarget: lib.filter.notMe,
 						})
 						.set("ai", target => shiftValue(get.player(), target, get.event().getTrigger().num))
 						.forResult();
 				},
 				async content(event, trigger, player) {
-					player.removeMark("zc_yuan", 2);
+					player.removeMark("zc_yuan", 3);
 					await shiftDamage(trigger, event.targets[0]);
 				},
 			},
@@ -313,6 +318,11 @@ export const skill = {
 	},
 };
 
+/** 【直谏】要弃的牌：与被拦的牌颜色相同 */
+function sameColor(discard, card, player) {
+	return lib.filter.cardDiscardable(discard, player) && get.color(discard, player) === get.color(card);
+}
+
 /** 【正声】只留一种颜色：无色牌、另一种颜色的牌都不能用 */
 function onlyOneColor(card, player) {
 	const color = get.color(card, player);
@@ -325,12 +335,12 @@ export const translate = {
 	zc_shixu: "师勖",
 
 	zc_yalv: "雅律",
-	zc_yalv_info: "①游戏开始时，你获得2枚“音”；准备阶段或当你受到1点伤害后，你获得1枚“音”（至多拥有4枚）。②一名角色的回合开始时，你可以移去1枚“音”，选择一项：1.正声，其本回合只能使用或打出你指定颜色的牌；2.乱音，其本回合非锁定技失效；3.哀调，你获得其一张牌；4.吉乐，其回复1点体力，摸一张牌，且本回合使用【杀】的次数上限+1。",
+	zc_yalv_info: "①游戏开始时，你获得2枚“音”；准备阶段或当你受到1点伤害后，你获得1枚“音”（至多拥有4枚）。②一名角色的回合开始时，你可以移去1枚“音”，选择一项：1.正声，其本回合只能使用或打出你指定颜色的牌；2.乱音，其本回合非锁定技失效；3.哀调，你获得其一张牌；4.吉乐，其摸一张牌，本回合使用【杀】的次数上限+1，若其体力值为全场最低，其回复1点体力。",
 	zc_yalv_zheng: "正声",
 	zc_yalv_ji: "吉乐",
 
 	zc_zhijian: "直谏",
-	zc_zhijian_info: "①每回合限一次，当其他角色使用基本牌或普通锦囊牌指定目标后，你可以弃置一张牌，令此牌无效，然后你获得1枚“怨”。②当你受到伤害时，你可以移去2枚“怨”，将此伤害转移给一名其他角色。",
+	zc_zhijian_info: "①每回合限一次，当其他角色使用基本牌或普通锦囊牌指定目标后，你可以弃置一张与之颜色相同的牌，令此牌无效，然后你获得1枚“怨”。②当你受到伤害时，你可以移去3枚“怨”，将此伤害转移给一名其他角色。",
 	zc_zhijian_shift: "直谏",
 	zc_yuan: "怨",
 

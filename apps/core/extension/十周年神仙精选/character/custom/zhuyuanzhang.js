@@ -290,7 +290,7 @@ export const skill = {
 			return event.name !== "phase" || game.phaseNumber === 0;
 		},
 		async content(event, trigger, player) {
-			addHongwu(player, 4);
+			addHongwu(player, 5);
 		},
 		mod: {
 			targetEnabled(card, player, target) {
@@ -645,7 +645,7 @@ export const translate = {
 	zc_zhuyunwen: "朱允炆",
 
 	zc_qiwei: "起微",
-	zc_qiwei_info: "锁定技。①你没有起始手牌；游戏开始时，你获得4枚“洪武”。②若你没有手牌，你不能成为【杀】和【决斗】的目标。",
+	zc_qiwei_info: "锁定技。①你没有起始手牌；游戏开始时，你获得5枚“洪武”。②若你没有手牌，你不能成为【杀】和【决斗】的目标。",
 
 	zc_hongwu: "洪武",
 	zc_hongwu_info: "①准备阶段，你获得2枚“洪武”（至多拥有12枚）。②每回合限一次，你可以在任何时候消耗任意枚“洪武”，选择任意项（可重复选择，X为此项被选择的次数）：消耗1枚，1.摸X张牌，2.本回合你使用的下X张牌无距离和次数限制且不能被响应；消耗2枚，3.对至多X名其他角色各造成1点真实伤害（不能被防止、减少或转移）；消耗3枚，4.获得一名其他角色的一个技能，直到你的下个回合开始（限一次）；消耗5枚，5.令一名角色翻面（限一次）；消耗6枚，6.本回合结束后，你执行一个额外的回合（限一次）。",

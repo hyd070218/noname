@@ -30,6 +30,7 @@ const CSS = `
 .zc-allot-text em { font-style: normal; color: #ffd66e; font-weight: bold; }
 .zc-allot-step { display: flex; align-items: center; gap: 4px; }
 .zc-allot-num { width: 30px; text-align: center; font-size: 20px; line-height: 32px; font-weight: bold; }
+.zc-allot button[hidden] { display: block; visibility: hidden; }
 .zc-allot button { cursor: pointer; font-family: inherit; color: #fff1cf; border: 1px solid #c79a4b; background: linear-gradient(#7a4a22, #42220d); border-radius: 6px; padding: 0; text-shadow: inherit; touch-action: manipulation; }
 .zc-allot button:not(:disabled):hover { filter: brightness(1.2); }
 .zc-allot button:not(:disabled):active { transform: scale(.94); }
@@ -114,6 +115,7 @@ function openPanel(event) {
 		const more = make("button", "", step, "＋");
 		const all = make("button", "all", step, "全");
 		all.title = "剩下的都花在这一项";
+		all.hidden = max === 1;
 		const add = amount => () => {
 			counts[index] = Math.max(0, Math.min(max, counts[index] + Math.min(amount, Math.floor((marks - used()) / cost))));
 			update();

@@ -8,7 +8,7 @@ import { EXT, SKILL_AUDIO, addCapped, makeUnstoppable, notSelf, shiftDamage } fr
 import { chooseAllotment, chooseVictims, costOf } from "./allot.js";
 
 const JIN = "zc_jin";
-const JIN_MAX = 12;
+const JIN_MAX = 10;
 
 const addJin = (player, num) => addCapped(player, JIN, num, JIN_MAX);
 
@@ -154,7 +154,7 @@ export const skill = {
 			return player.countMark(JIN) < JIN_MAX && (event.name !== "phase" || game.phaseNumber === 0);
 		},
 		async content(event, trigger, player) {
-			addJin(player, 3);
+			addJin(player, event.triggername === "phaseZhunbeiBegin" ? 2 : 3);
 		},
 		mod: {
 			maxHandcard(player, num) {
@@ -163,7 +163,7 @@ export const skill = {
 				}
 			},
 			cardUsable(card, player, num) {
-				if (card.name === "sha" && player.countMark(JIN) >= 9) {
+				if (card.name === "sha" && player.countMark(JIN) >= 8) {
 					return num + 1;
 				}
 			},
@@ -179,7 +179,7 @@ export const skill = {
 				locked: false,
 				popup: false,
 				filter(event, player) {
-					return !event.numFixed && player.countMark(JIN) >= 6;
+					return !event.numFixed && player.countMark(JIN) >= 5;
 				},
 				async content(event, trigger, player) {
 					trigger.num++;
@@ -262,7 +262,6 @@ export const skill = {
 		async content(event, trigger, player) {
 			player.awakenSkill(event.name);
 			await player.recoverTo(2);
-			addJin(player, 3);
 			const result = await player
 				.chooseTarget({
 					prompt: "封王：令至多两名其他角色成为“藩王”",
@@ -384,13 +383,13 @@ export const translate = {
 	zc_jin: "晋",
 
 	zc_shoushan: "受禅",
-	zc_shoushan_info: "①游戏开始时和准备阶段，你获得3枚“晋”（至多拥有12枚）。②若你的“晋”不少于：3，你的手牌上限+3；6，你于摸牌阶段多摸一张牌；9，你使用【杀】的次数上限+1。③每回合限一次，当你受到伤害时，你可以移去2枚“晋”，令此伤害-1。",
+	zc_shoushan_info: "①游戏开始时，你获得3枚“晋”；准备阶段，你获得2枚“晋”（至多拥有10枚）。②若你的“晋”不少于：3，你的手牌上限+3；5，你于摸牌阶段多摸一张牌；8，你使用【杀】的次数上限+1。③每回合限一次，当你受到伤害时，你可以移去2枚“晋”，令此伤害-1。",
 
 	zc_taikang: "太康",
 	zc_taikang_info: "出牌阶段限一次，你可以消耗任意枚“晋”，选择任意项（可重复选择，X为此项被选择的次数）：消耗1枚，1.摸X张牌，2.获得至多X名其他角色各一张牌，3.本回合你使用的下X张牌无距离和次数限制且不能被响应；消耗2枚，4.对至多X名其他角色各造成1点雷电伤害，5.令至多X名其他角色非锁定技失效，直到其下个回合结束；消耗3枚，6.令手牌数不小于你的其他角色依次交给你一张牌，否则失去1点体力（限一次）。",
 
 	zc_fengwang: "封王",
-	zc_fengwang_info: "限定技。当你进入濒死状态时，你可以将体力回复至2点并获得3枚“晋”，然后令至多两名其他角色成为“藩王”：其于摸牌阶段多摸一张牌；其回合结束时，你获得1枚“晋”。",
+	zc_fengwang_info: "限定技。当你进入濒死状态时，你可以将体力回复至2点，然后令至多两名其他角色成为“藩王”：其于摸牌阶段多摸一张牌；其回合结束时，你获得1枚“晋”。",
 	zc_fanwang: "藩王",
 
 	zc_chuanzuo: "传祚",
