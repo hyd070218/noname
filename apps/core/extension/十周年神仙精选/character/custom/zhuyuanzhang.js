@@ -214,10 +214,13 @@ function placeSeal() {
 	seal.style.top = `${(top - arena.top) / scale}px`;
 }
 
+let sealTimer;
+
 function removeSeal() {
 	ui.zcSeal?.remove();
 	delete ui.zcSeal;
 	window.removeEventListener("resize", placeSeal);
+	clearInterval(sealTimer);
 }
 
 /** 只给正在操作的玩家看；再点一次收回 */
@@ -238,6 +241,8 @@ function installSeal(player) {
 	ui.arena.appendChild(seal);
 	ui.zcSeal = seal;
 	window.addEventListener("resize", placeSeal);
+	// 开局时座位还在滑到位，之后也会有人换座、阵亡：隔一会儿重新看一眼有没有挡住人
+	sealTimer = setInterval(placeSeal, 400);
 	seal.addEventListener("click", event => {
 		event.stopPropagation();
 		if (_status.over || !player.isIn() || !player.countMark(HONGWU)) {
