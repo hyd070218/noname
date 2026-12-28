@@ -1,7 +1,9 @@
 /*
- * 明势力（daming）的配色：朱红底、鎏金字。
+ * 自创武将带来的四个朝代（ID 是 da 加拼音，“ming”早已给了冥势力）的配色。
  * 十周年UI 的图鉴、大厅看板、选将框、座位、连招特写都按势力 ID 取色，它不认识的势力会落到灰色，这里补上。
  */
+
+/* 明：朱红底、鎏金字 */
 :where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="daming"] {
 	--fc: 200, 84, 22;
 	--fd: 74, 18, 4;
@@ -26,9 +28,95 @@ body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons 
 	--face: linear-gradient(180deg, #c2571c, #6b1a08);
 }
 
-/* 局内武将牌左上的势力条与势力字 */
 .player > .camp-wrap[data-camp="daming"] > .camp-back {
 	background: linear-gradient(to bottom, rgb(184, 74, 18), rgb(122, 30, 8), rgb(84, 16, 6));
+}
+
+/* 秦：水德尚黑，青铜色字 */
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="daqin"] {
+	--fc: 86, 104, 92;
+	--fd: 16, 22, 20;
+	--fg: 208, 220, 190;
+}
+
+.plus-hero[data-group="daqin"] {
+	--group: 158, 190, 160;
+}
+
+.plus-combo-cine[data-group="daqin"] {
+	--cine-a: 56, 74, 62;
+	--cine-b: 10, 14, 14;
+	--cine-accent: #e4eecb;
+}
+
+.camp-wrap[data-camp="daqin"] ~ .plus-seat-fx {
+	--seat-group: 158, 190, 160;
+}
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="daqin"] {
+	--face: linear-gradient(180deg, #5a6c60, #121917);
+}
+
+.player > .camp-wrap[data-camp="daqin"] > .camp-back {
+	background: linear-gradient(to bottom, rgb(84, 102, 90), rgb(40, 52, 46), rgb(16, 22, 20));
+}
+
+/* 汉：绛红底、赤金字 */
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="dahan"] {
+	--fc: 178, 30, 36;
+	--fd: 62, 6, 14;
+	--fg: 255, 208, 140;
+}
+
+.plus-hero[data-group="dahan"] {
+	--group: 255, 82, 66;
+}
+
+.plus-combo-cine[data-group="dahan"] {
+	--cine-a: 146, 20, 28;
+	--cine-b: 42, 4, 10;
+	--cine-accent: #ffd9a0;
+}
+
+.camp-wrap[data-camp="dahan"] ~ .plus-seat-fx {
+	--seat-group: 255, 82, 66;
+}
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="dahan"] {
+	--face: linear-gradient(180deg, #ac2028, #4a070f);
+}
+
+.player > .camp-wrap[data-camp="dahan"] > .camp-back {
+	background: linear-gradient(to bottom, rgb(176, 32, 36), rgb(112, 14, 22), rgb(66, 6, 14));
+}
+
+/* 唐：赭黄底、明黄字 */
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="datang"] {
+	--fc: 190, 140, 30;
+	--fd: 62, 38, 4;
+	--fg: 255, 238, 150;
+}
+
+.plus-hero[data-group="datang"] {
+	--group: 255, 214, 96;
+}
+
+.plus-combo-cine[data-group="datang"] {
+	--cine-a: 150, 106, 18;
+	--cine-b: 44, 28, 4;
+	--cine-accent: #fff0b0;
+}
+
+.camp-wrap[data-camp="datang"] ~ .plus-seat-fx {
+	--seat-group: 255, 214, 96;
+}
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="datang"] {
+	--face: linear-gradient(180deg, #bd8a20, #553604);
+}
+
+.player > .camp-wrap[data-camp="datang"] > .camp-back {
+	background: linear-gradient(to bottom, rgb(186, 138, 34), rgb(120, 82, 12), rgb(72, 46, 6));
 }
 
 /* 图鉴多了「自创」一栏，页签左右的留白收一点，手机上带着人数也放得下 */

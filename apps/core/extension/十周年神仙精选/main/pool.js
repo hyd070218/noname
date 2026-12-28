@@ -81,7 +81,7 @@ export const WEI = ["v_caocao", "v_sunquan", "v_liubei", "v_caopi", "v_zhangliao
 export const YUE = ["yue_caiwenji", "yue_zhouyu", "yue_miheng", "yue_caozhi", "yue_xiaoqiao", "yue_daqiao", "yue_diaochan", "yue_zoushi", "yue_caiyong", "yue_zhoufei", "yue_zhugeguo"];
 
 /** 自创武将（本扩展提供） */
-export const CUSTOM = ["zc_shixu", "zc_simayan", "zc_zhuyuanzhang"];
+export const CUSTOM = ["zc_shixu", "zc_simayan", "zc_zhuyuanzhang", "zc_hanwudi", "zc_lishimin", "zc_qinshihuang"];
 
 /** 标杆神将 / 界将 */
 export const BENCHMARK = [

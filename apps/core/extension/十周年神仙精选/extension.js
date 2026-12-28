@@ -4,12 +4,15 @@ import * as mingZhaoyun from "./character/ming_zhaoyun.js";
 import * as shixu from "./character/custom/shixu.js";
 import * as simayan from "./character/custom/simayan.js";
 import * as zhuyuanzhang from "./character/custom/zhuyuanzhang.js";
+import * as hanwudi from "./character/custom/hanwudi.js";
+import * as lishimin from "./character/custom/lishimin.js";
+import * as qinshihuang from "./character/custom/qinshihuang.js";
 import { sharedSkill } from "./character/custom/shared.js";
 
 const EXT = "十周年神仙精选";
 
 /** 本扩展提供的武将 */
-const HEROES = [mingZhaoyun, shixu, simayan, zhuyuanzhang];
+const HEROES = [mingZhaoyun, shixu, simayan, zhuyuanzhang, hanwudi, lishimin, qinshihuang];
 const collect = key => Object.assign({}, ...HEROES.map(hero => hero[key]));
 
 /** 将池在这些模式下生效 */
@@ -153,7 +156,37 @@ const GROUPS = {
 			[130, 20, 10, 1],
 		],
 	},
+	daqin: {
+		name: "秦",
+		color: [
+			[205, 214, 196, 1],
+			[120, 140, 120, 1],
+			[62, 80, 70, 1],
+			[22, 30, 28, 1],
+		],
+	},
+	dahan: {
+		name: "汉",
+		color: [
+			[255, 120, 90, 1],
+			[214, 48, 38, 1],
+			[150, 20, 24, 1],
+			[90, 6, 14, 1],
+		],
+	},
+	datang: {
+		name: "唐",
+		color: [
+			[255, 236, 150, 1],
+			[222, 172, 50, 1],
+			[160, 110, 20, 1],
+			[96, 60, 8, 1],
+		],
+	},
 };
+
+/** 本扩展给自创武将加的朝代，局内势力字的图在 image/group/<ID>.png */
+const DYNASTIES = ["daming", "daqin", "dahan", "datang"];
 
 function registerGroups() {
 	for (const [id, { name, color }] of Object.entries(GROUPS)) {
@@ -163,7 +196,9 @@ function registerGroups() {
 		}
 	}
 	// 局内武将牌左上角的势力字，十周年UI 按“势力牌”的图来找
-	lib.card.group_daming ??= { fullimage: true, image: `ext:${EXT}/image/group/daming.png` };
+	for (const id of DYNASTIES) {
+		lib.card[`group_${id}`] ??= { fullimage: true, image: `ext:${EXT}/image/group/${id}.png` };
+	}
 	lib.characterTitle ??= {};
 	Object.assign(lib.characterTitle, collect("characterTitle"));
 	lib.characterIntro ??= {};
@@ -177,14 +212,30 @@ function rateCustomHeroes() {
 
 /**
  * 十周年UI 开着「势力优化」时，把 lib.group 锁成魏蜀吴群晋，别的势力开局会被要求改选一个。
- * 朱元璋是大明，不改投别家。
+ * 秦始皇、汉武帝、李世民、朱元璋各有各的朝代，不改投别家。
  */
 function keepOwnGroup() {
 	const skill = lib.skill._slyh;
 	if (skill?.filter && !skill._zcKept) {
 		const { filter } = skill;
 		skill._zcKept = true;
-		skill.filter = (event, player, ...args) => player.group !== "daming" && filter(event, player, ...args);
+		skill.filter = (event, player, ...args) => !DYNASTIES.includes(player.group) && filter(event, player, ...args);
+	}
+}
+
+/**
+ * 本体谋卫瓘的【慑道】会对没有实体的牌调用 hasGaintag 而报错，谁学到这个技能，牌局就可能卡在半路。
+ * 没有实体的牌不会带标签，直接跳过它的判断。
+ */
+function mendShedao() {
+	// 这时子技能还没有拆成 lib.skill.dcsbshedao_global，要从主技能里找；拆的时候沿用同一个 mod 对象
+	for (const { mod } of Object.values(lib.skill.dcsbshedao?.subSkill ?? {})) {
+		for (const [key, check] of Object.entries(mod ?? {})) {
+			if (!check._zcMended) {
+				mod[key] = (card, ...args) => (typeof card?.hasGaintag === "function" ? check(card, ...args) : undefined);
+				mod[key]._zcMended = true;
+			}
+		}
 	}
 }
 
@@ -229,7 +280,7 @@ export default async function () {
 			// 模式已加载：斗地主「智斗三国」的选将也走精选将池
 			installZhidouPool();
 			// 选目标时排除打不动的人
-			lib.arenaReady.push(keepOwnGroup);
+			lib.arenaReady.push(keepOwnGroup, mendShedao);
 			rateCustomHeroes();
 		},
 		config: {
@@ -267,7 +318,7 @@ export default async function () {
 			[EXT]: `<ul>
 				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局的生效范围。
 				<li>名单在 extension/${EXT}/main/pool.js，改完刷新即可。
-				<li>【自创武将】师勖（魏）、威司马炎（晋）、武朱元璋（明）。强度按十周年顶级武将设计，都会随机发到。
+				<li>【自创武将】师勖（魏）、威司马炎（晋）、武秦始皇（秦）、武汉武帝（汉）、武李世民（唐）、武朱元璋（明）。强度按十周年顶级武将设计，都会随机发到。
 				<li>【冥赵云】冥势力，5 体力：惩魄（领域3）、冥袭、黯击。立绘与语音目前为神赵云占位，替换方法见 extension/${EXT}/README.md。
 			</ul>`,
 		},
