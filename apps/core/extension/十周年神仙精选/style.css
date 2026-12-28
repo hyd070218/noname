@@ -30,3 +30,10 @@ body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons 
 .player > .camp-wrap[data-camp="daming"] > .camp-back {
 	background: linear-gradient(to bottom, rgb(184, 74, 18), rgb(122, 30, 8), rgb(84, 16, 6));
 }
+
+/* 图鉴多了「自创」一栏，页签左右的留白收一点，手机上带着人数也放得下 */
+@media (min-width: 1181px), (min-width: 761px) and (max-height: 560px) {
+	.plus-panel-codex .plus-tabs .plus-tab {
+		padding: 0 7px !important;
+	}
+}

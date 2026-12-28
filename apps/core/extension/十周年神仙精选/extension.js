@@ -170,10 +170,9 @@ function registerGroups() {
 	Object.assign(lib.characterIntro, collect("characterIntro"));
 }
 
-/** 自创武将的品质按最高一档算（图鉴、资料卡上的 SSS） */
+/** 自创武将的品质按最高一档算（图鉴、资料卡上的 SSS）。content 先于本扩展的武将包执行，这时还查不到 lib.character */
 function rateCustomHeroes() {
-	const legend = lib.rank?.rarity?.legend;
-	legend?.addArray(CUSTOM.filter(name => lib.character[name]));
+	lib.rank?.rarity?.legend?.addArray(CUSTOM);
 }
 
 /**
