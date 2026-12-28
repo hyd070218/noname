@@ -1,35 +1,47 @@
 /**
- * 魏·师祭酒·师勖（自创）：雅律控全场每个回合，直谏废牌攒怨，绝响死后清算
+ * 魏·师祭酒·师勖（自创）：雅律在每个人的回合开始时奏曲，直谏废牌攒怨，绝响死后清算
  */
-import { lib, game, ui, get } from "noname";
-import { EXT, SKILL_AUDIO, canAffect, stripOneSkill } from "./shared.js";
+import { lib, game, get } from "noname";
+import { EXT, SKILL_AUDIO, addCapped, shiftDamage, shiftValue } from "./shared.js";
+
+const YIN = "zc_yalv";
+const YIN_MAX = 4;
 
 /** 【雅律】四个选项 */
 const TUNES = {
-	zheng: { name: "正声", info: "其本回合只能使用或打出一种颜色的牌，且摸牌阶段少摸一张牌" },
-	luan: { name: "乱音", info: "其本回合所有技能失效，且不能响应任何牌" },
-	ai: { name: "哀调", info: "你获得其所有手牌和装备区的牌，其本回合不能弃牌" },
-	ji: { name: "吉乐", info: "其回复2点体力，摸三张牌，且本回合使用牌无次数限制" },
+	zheng: { name: "正声", info: "其本回合只能使用或打出你指定颜色的牌" },
+	luan: { name: "乱音", info: "其本回合非锁定技失效" },
+	ai: { name: "哀调", info: "你获得其一张牌" },
+	ji: { name: "吉乐", info: "其摸一张牌、可多用一张【杀】，体力为全场最低则回复1点" },
 };
 const TUNE_KEYS = Object.keys(TUNES);
 
-/** 电脑替师勖挑曲子 */
+/**
+ * 电脑替师勖挑曲子；不值得花“音”就返回 null
+ * @param {Player} player
+ * @param {Player} target
+ */
 function pickTune(player, target) {
-	if (target === player || get.attitude(player, target) > 0) {
-		return "ji";
+	const marks = player.countMark(YIN);
+	if (target === player) {
+		return (player.isDamaged() && player.isMinHp()) || marks > 2 ? "ji" : null;
 	}
-	const cards = target.countCards("he");
-	if (cards >= 3 || (cards && player.countCards("h") < 2)) {
-		return "ai";
+	const att = get.attitude(player, target);
+	if (att > 0) {
+		return target.isDamaged() && target.isMinHp() && marks > 1 ? "ji" : null;
 	}
-	return target.hp <= 2 ? "luan" : "zheng";
-}
-
-/** 使用者在自己的出牌阶段主动用牌，不算响应 */
-function isResponding(player) {
-	const evt = get.event();
-	const ask = evt.name === "chooseToUse" ? evt : evt.getParent("chooseToUse", true);
-	return ask?.player === player && ask.type !== "phase";
+	if (att === 0) {
+		return null;
+	}
+	const hand = target.countCards("h");
+	if (hand >= 4) {
+		return "zheng";
+	}
+	const active = target.getSkills(null, false, false).filter(skill => lib.skill.fengyin.skillBlocker(skill, target) && lib.translate[`${skill}_info`]);
+	if (hand && active.length > 1) {
+		return "luan";
+	}
+	return target.countGainableCards(player, "he") ? "ai" : null;
 }
 
 export const character = {
@@ -56,103 +68,93 @@ export const skill = {
 	zc_yalv: {
 		audio: SKILL_AUDIO,
 		trigger: { global: "phaseBegin" },
-		forced: true,
 		filter(event, player) {
-			return player.countMark("zc_yalv") > 0 && event.player.isIn();
+			return player.countMark(YIN) > 0 && event.player.isIn();
 		},
-		logTarget: "player",
+		async cost(event, trigger, player) {
+			const target = trigger.player;
+			const tune = pickTune(player, target);
+			const usable = TUNE_KEYS.filter(key => key !== "ai" || (target !== player && target.countGainableCards(player, "he") > 0));
+			const { control } = await player
+				.chooseControl(
+					usable.map(key => TUNES[key].name),
+					"cancel2"
+				)
+				.set(
+					"choiceList",
+					usable.map(key => `${TUNES[key].name}：${TUNES[key].info}`)
+				)
+				.set("prompt", `雅律：${target === player ? "你" : get.translation(target)}的回合，移去1枚“音”奏一曲？（现有${player.countMark(YIN)}枚）`)
+				.set("ai", () => get.event().tune)
+				.set("tune", tune ? TUNES[tune].name : "cancel2")
+				.forResult();
+			const key = TUNE_KEYS.find(id => TUNES[id].name === control);
+			event.result = { bool: !!key, cost_data: key, targets: [target] };
+		},
 		mark: true,
 		marktext: "音",
 		intro: {
 			name: "音",
-			content: "共有#枚“音”",
+			content: `共有#枚“音”（至多${YIN_MAX}枚）`,
 		},
 		async content(event, trigger, player) {
-			const target = trigger.player;
-			player.removeMark("zc_yalv", 1);
-			const { index } = await player
-				.chooseControl(TUNE_KEYS.map(key => TUNES[key].name))
-				.set(
-					"choiceList",
-					TUNE_KEYS.map(key => `${TUNES[key].name}：${TUNES[key].info}`)
-				)
-				.set("prompt", `雅律：${target === player ? "你" : get.translation(target)}的回合，奏哪一曲？`)
-				.set("ai", () => get.event().tune)
-				.set("tune", TUNE_KEYS.indexOf(pickTune(player, target)))
-				.forResult();
-			const tune = TUNE_KEYS[index] ?? "zheng";
+			const [target] = event.targets;
+			const tune = event.cost_data;
+			player.removeMark(YIN, 1);
 			player.popup(TUNES[tune].name);
 			game.log(player, "对", target === player ? "自己" : target, "奏响了", `#y${TUNES[tune].name}`);
-			if (!canAffect(player, target)) {
-				return;
-			}
 			switch (tune) {
 				case "zheng": {
 					const { control } = await player
 						.chooseControl(["red", "black"])
 						.set("prompt", `正声：${get.translation(target)}本回合只能使用或打出哪种颜色的牌？`)
-						.set("ai", () => "red")
+						.set("ai", () => (get.attitude(get.player(), get.event().target) > 0 ? "black" : "red"))
+						.set("target", target)
 						.forResult();
 					target.storage.zc_yalv_zheng = control === "black" ? "black" : "red";
 					target.addTempSkill("zc_yalv_zheng");
 					break;
 				}
 				case "luan":
-					target.addTempSkill("zc_yalv_luan");
+					target.addTempSkill("fengyin");
 					break;
-				case "ai": {
-					const cards = target.getCards("he");
-					if (target !== player && cards.length) {
-						await player.gain({ cards, source: target, animate: "giveAuto", bySelf: true });
-					}
-					target.addTempSkill("zc_yalv_ai");
+				case "ai":
+					await player.gainPlayerCard({ target, position: "he", forced: true });
 					break;
-				}
 				case "ji":
 					target.addTempSkill("zc_yalv_ji");
-					await target.recover({ num: 2, source: player });
-					await target.draw(3);
+					await target.draw();
+					if (target.isMinHp()) {
+						await target.recover({ num: 1, source: player });
+					}
 					break;
 			}
 		},
-		group: ["zc_yalv_start", "zc_yalv_hurt", "zc_yalv_death"],
+		group: ["zc_yalv_start", "zc_yalv_hurt"],
 		ai: {
-			threaten: 3,
+			threaten: 2,
 			maixie: true,
 		},
 		subSkill: {
 			start: {
 				audio: "zc_yalv",
-				trigger: { global: "phaseBefore", player: "enterGame" },
+				trigger: { global: "phaseBefore", player: ["enterGame", "phaseZhunbeiBegin"] },
 				forced: true,
-				locked: true,
-				filter(event) {
-					return event.name !== "phase" || game.phaseNumber === 0;
+				locked: false,
+				filter(event, player) {
+					return player.countMark(YIN) < YIN_MAX && (event.name !== "phase" || game.phaseNumber === 0);
 				},
 				async content(event, trigger, player) {
-					player.addMark("zc_yalv", 3);
+					addCapped(player, YIN, event.triggername === "phaseZhunbeiBegin" ? 1 : 2, YIN_MAX);
 				},
 			},
 			hurt: {
-				trigger: { player: "changeHpAfter" },
+				trigger: { player: "damageEnd" },
 				forced: true,
+				locked: false,
 				popup: false,
-				filter(event) {
-					return event.num < 0;
-				},
 				async content(event, trigger, player) {
-					player.addMark("zc_yalv", -2 * trigger.num);
-				},
-			},
-			death: {
-				trigger: { global: "dieAfter" },
-				forced: true,
-				popup: false,
-				filter(event, player) {
-					return event.player !== player;
-				},
-				async content(event, trigger, player) {
-					player.addMark("zc_yalv", 3);
+					addCapped(player, YIN, trigger.num, YIN_MAX);
 				},
 			},
 			zheng: {
@@ -163,77 +165,13 @@ export const skill = {
 				intro: {
 					name: "正声",
 					content(storage) {
-						return `本回合只能使用或打出${get.translation(storage)}牌，摸牌阶段少摸一张牌`;
+						return `本回合只能使用或打出${get.translation(storage)}牌`;
 					},
 				},
 				mod: {
 					cardEnabled: onlyOneColor,
 					cardRespondable: onlyOneColor,
 					cardSavable: onlyOneColor,
-				},
-				trigger: { player: "phaseDrawBegin2" },
-				forced: true,
-				popup: false,
-				filter(event) {
-					return !event.numFixed && event.num > 0;
-				},
-				async content(event, trigger, player) {
-					trigger.num--;
-				},
-			},
-			luan: {
-				charlotte: true,
-				init(player, skill) {
-					player.addSkillBlocker(skill);
-					player.addTip(skill, "乱音");
-				},
-				onremove(player, skill) {
-					player.removeSkillBlocker(skill);
-					player.removeTip(skill);
-				},
-				skillBlocker(skill) {
-					const info = lib.skill[skill];
-					return !!info && !info.charlotte && !info.persevereSkill;
-				},
-				mark: true,
-				marktext: "乱",
-				intro: {
-					name: "乱音",
-					content: "本回合所有技能失效，且不能响应任何牌",
-				},
-				mod: {
-					cardEnabled(card, player) {
-						if (isResponding(player)) {
-							return false;
-						}
-					},
-					cardRespondable() {
-						return false;
-					},
-				},
-				trigger: { global: "useCard" },
-				forced: true,
-				popup: false,
-				firstDo: true,
-				async content(event, trigger, player) {
-					trigger.directHit.add(player);
-				},
-			},
-			ai: {
-				charlotte: true,
-				mark: true,
-				marktext: "哀",
-				intro: {
-					name: "哀调",
-					content: "本回合不能弃牌",
-				},
-				mod: {
-					cardDiscardable() {
-						return false;
-					},
-					maxHandcardFinal() {
-						return Infinity;
-					},
 				},
 			},
 			ji: {
@@ -242,11 +180,13 @@ export const skill = {
 				marktext: "吉",
 				intro: {
 					name: "吉乐",
-					content: "本回合使用牌无次数限制",
+					content: "本回合使用【杀】的次数上限+1",
 				},
 				mod: {
-					cardUsable() {
-						return Infinity;
+					cardUsable(card, player, num) {
+						if (card.name === "sha") {
+							return num + 1;
+						}
 					},
 				},
 			},
@@ -256,9 +196,10 @@ export const skill = {
 	// 直谏
 	zc_zhijian: {
 		audio: SKILL_AUDIO,
+		usable: 1,
 		trigger: { global: "useCardToPlayered" },
 		filter(event, player) {
-			return event.isFirstTarget && event.player !== player && event.targets.length > 0 && !event.getParent().all_excluded && player.countDiscardableCards(player, "he") > 0;
+			return event.isFirstTarget && event.player !== player && ["basic", "trick"].includes(get.type(event.card)) && event.targets.length > 0 && !event.getParent().all_excluded && player.hasCard(card => sameColor(card, event.card, player), "he");
 		},
 		async cost(event, trigger, player) {
 			const { card, targets } = trigger;
@@ -266,17 +207,18 @@ export const skill = {
 			const harm = -targets.reduce((sum, target) => sum + get.effect(target, card, trigger.player, player), 0);
 			event.result = await player
 				.chooseToDiscard({
-					selectCard: [1, Infinity],
 					position: "he",
 					chooseonly: true,
-					allowChooseAll: true,
-					prompt: `直谏：弃置任意张牌，令${get.translation(trigger.player)}的${get.translation(card)}无效？`,
-					prompt2: `目标是${get.translation(targets)}。弃几张，就获得几枚“怨”`,
+					filterCard(discard, player) {
+						return sameColor(discard, get.event().getTrigger().card, player);
+					},
+					prompt: `直谏：弃置一张${get.translation(get.color(card))}牌，令${get.translation(trigger.player)}的${get.translation(card)}无效？`,
+					prompt2: `目标是${get.translation(targets)}。成功后你获得1枚“怨”，每回合限一次`,
 				})
 				.set("harm", harm)
 				.set("ai", choice => {
 					const { harm } = get.event();
-					if (ui.selected.cards.length || harm <= 1 || get.attitude(get.player(), get.event().getTrigger().player) > 0) {
+					if (harm <= 1 || get.attitude(get.player(), get.event().getTrigger().player) > 0) {
 						return 0;
 					}
 					return Math.min(8, 3 + harm) - get.value(choice);
@@ -285,51 +227,36 @@ export const skill = {
 			event.result.targets = [trigger.player];
 		},
 		async content(event, trigger, player) {
-			const { cards } = event;
-			await player.discard({ cards });
+			await player.discard({ cards: event.cards });
 			const use = trigger.getParent();
 			use.all_excluded = true;
 			use.targets.length = 0;
 			game.log(trigger.card, "对所有目标无效");
-			player.addMark("zc_yuan", cards.length);
-			player.addTempSkill("zc_zhijian_shift");
+			player.addMark("zc_yuan", 1);
 		},
+		group: "zc_zhijian_shift",
 		ai: {
-			threaten: 2,
+			threaten: 1.5,
 		},
 		subSkill: {
-			// 本回合发动过直谏，受到的伤害可以转给别人
 			shift: {
 				audio: "zc_zhijian",
-				charlotte: true,
-				mark: true,
-				marktext: "谏",
-				intro: {
-					name: "直谏",
-					content: "本回合受到伤害时，可以转移给一名其他角色，并令其失去一个技能",
-				},
 				trigger: { player: "damageBegin3" },
 				filter(event, player) {
-					return game.hasPlayer(target => target !== player && canAffect(player, target));
+					return player.countMark("zc_yuan") > 2 && game.hasPlayer(target => target !== player);
 				},
 				async cost(event, trigger, player) {
 					event.result = await player
 						.chooseTarget({
-							prompt: `直谏：将${trigger.num}点伤害转移给一名其他角色？`,
-							prompt2: "其还会失去一个技能，直到游戏结束",
-							filterTarget(card, player, target) {
-								return target !== player && canAffect(player, target);
-							},
+							prompt: `直谏：移去3枚“怨”，将${trigger.num}点伤害转移给一名其他角色？`,
+							filterTarget: lib.filter.notMe,
 						})
-						.set("ai", target => -get.attitude(get.player(), target) + (target.hp <= get.event().getTrigger().num ? 2 : 0))
+						.set("ai", target => shiftValue(get.player(), target, get.event().getTrigger().num))
 						.forResult();
 				},
 				async content(event, trigger, player) {
-					const [target] = event.targets;
-					const { num, nature, source, card, cards } = trigger;
-					trigger.cancel();
-					await target.damage(source ? { num, nature, source, card, cards } : { num, nature, card, cards, nosource: true });
-					await stripOneSkill(player, target, player);
+					player.removeMark("zc_yuan", 3);
+					await shiftDamage(trigger, event.targets[0]);
 				},
 			},
 		},
@@ -346,68 +273,55 @@ export const skill = {
 	// 绝响
 	zc_juexiang: {
 		audio: SKILL_AUDIO,
-		trigger: { player: "dieBegin" },
+		trigger: { player: "die" },
 		forced: true,
 		forceDie: true,
 		skillAnimation: true,
 		animationColor: "gray",
 		filter(event, player) {
-			return player.countMark("zc_yuan") > 0 || !!event.source;
-		},
-		logTarget(event, player) {
-			return game.filterPlayer(current => current !== player && canAffect(player, current)).sortBySeat(player);
+			return player.countMark("zc_yuan") > 0 || !!event.source?.isIn();
 		},
 		async content(event, trigger, player) {
-			const num = player.countMark("zc_yuan");
 			const killer = trigger.source;
-			const targets = game.filterPlayer(current => current !== player && canAffect(player, current)).sortBySeat(player);
-			for (const target of targets) {
-				const got = num + (target === killer ? 3 : 0);
-				if (got > 0) {
-					target.addMark("zc_yuan", got);
-				}
+			if (killer?.isIn() && killer !== player) {
+				player.line(killer, "thunder");
+				killer.addTempSkill("fengyin", { player: "phaseAfter" });
+				await killer.loseHp();
 			}
-			if (killer && targets.includes(killer)) {
-				killer.addSkill("zc_juexiang_ban");
+			const num = Math.min(
+				player.countMark("zc_yuan"),
+				game.countPlayer(target => target !== player)
+			);
+			if (!num) {
+				return;
 			}
-			await game.delay();
-			for (const target of targets) {
-				const hate = target.countMark("zc_yuan");
-				if (!target.isIn() || !hate) {
-					continue;
-				}
-				if (hate >= 3) {
-					target.addSkill("zc_silence");
-				}
-				// 五枚以上直接濒死：体力再高也一次扣到底
-				const next = target.loseHp(hate >= 5 ? Math.max(hate, target.hp) : hate);
-				next.zc_by = player;
-				await next;
+			const result = await player
+				.chooseTarget({
+					prompt: `绝响：令至多${get.cnNumber(num)}名其他角色各失去1点体力`,
+					selectTarget: [1, num],
+					filterTarget: lib.filter.notMe,
+				})
+				.set("forceDie", true)
+				.set("ai", target => -get.attitude(get.player(), target))
+				.forResult();
+			if (!result.bool) {
+				return;
+			}
+			player.line(result.targets, "thunder");
+			for (const target of result.targets.sortBySeat(player)) {
+				await target.loseHp();
 			}
 		},
 		ai: {
-			threaten: 0.6,
-		},
-		subSkill: {
-			ban: {
-				charlotte: true,
-				mark: true,
-				marktext: "绝",
-				intro: {
-					name: "绝响",
-					content: "不能使用【桃】和【酒】自救",
-				},
-				mod: {
-					cardSavable(card, player, target) {
-						if (target === player && ["tao", "jiu"].includes(get.name(card, player))) {
-							return false;
-						}
-					},
-				},
-			},
+			threaten: 0.8,
 		},
 	},
 };
+
+/** 【直谏】要弃的牌：与被拦的牌颜色相同 */
+function sameColor(discard, card, player) {
+	return lib.filter.cardDiscardable(discard, player) && get.color(discard, player) === get.color(card);
+}
 
 /** 【正声】只留一种颜色：无色牌、另一种颜色的牌都不能用 */
 function onlyOneColor(card, player) {
@@ -421,21 +335,17 @@ export const translate = {
 	zc_shixu: "师勖",
 
 	zc_yalv: "雅律",
-	zc_yalv_info: "锁定技。①游戏开始时，你获得3枚“音”。②每名角色的回合开始时，你移去1枚“音”，选择一项：1.正声：其本回合只能使用或打出一种颜色的牌，且摸牌阶段少摸一张牌；2.乱音：其本回合所有技能失效，且不能响应任何牌；3.哀调：你获得其所有手牌和装备区的牌，然后其本回合不能弃牌；4.吉乐：其回复2点体力，摸三张牌，且本回合使用牌无次数限制。③当你失去1点体力时，你获得2枚“音”；当一名角色死亡时，你获得3枚“音”。",
+	zc_yalv_info: "①游戏开始时，你获得2枚“音”；准备阶段或当你受到1点伤害后，你获得1枚“音”（至多拥有4枚）。②一名角色的回合开始时，你可以移去1枚“音”，选择一项：1.正声，其本回合只能使用或打出你指定颜色的牌；2.乱音，其本回合非锁定技失效；3.哀调，你获得其一张牌；4.吉乐，其摸一张牌，本回合使用【杀】的次数上限+1，若其体力值为全场最低，其回复1点体力。",
 	zc_yalv_zheng: "正声",
-	zc_yalv_luan: "乱音",
-	zc_yalv_ai: "哀调",
 	zc_yalv_ji: "吉乐",
 
 	zc_zhijian: "直谏",
-	zc_zhijian_info: "当一名其他角色使用牌指定目标后，你可以弃置任意张牌，令此牌对所有目标无效，然后你获得等量的“怨”。你发动过〖直谏〗的回合内，当你受到伤害时，你可以将此伤害转移给一名其他角色，并令其失去一个技能直到游戏结束。",
+	zc_zhijian_info: "①每回合限一次，当其他角色使用基本牌或普通锦囊牌指定目标后，你可以弃置一张与之颜色相同的牌，令此牌无效，然后你获得1枚“怨”。②当你受到伤害时，你可以移去3枚“怨”，将此伤害转移给一名其他角色。",
 	zc_zhijian_shift: "直谏",
 	zc_yuan: "怨",
 
 	zc_juexiang: "绝响",
-	zc_juexiang_info: "锁定技。当你死亡时，你令所有其他角色获得与你等量的“怨”，杀死你的角色额外获得3枚“怨”，且不能使用【桃】和【酒】自救。然后这些角色依次：每有1枚“怨”，失去1点体力；“怨”不少于3，所有武将技能永久失效；“怨”不少于5，直接进入濒死状态。",
-	zc_juexiang_ban: "绝响",
-	zc_silence: "技能失效",
+	zc_juexiang_info: "锁定技。当你死亡时，杀死你的角色失去1点体力，且非锁定技失效直到其下个回合结束；然后你可以令至多X名其他角色各失去1点体力（X为你的“怨”数）。",
 	zc_unstoppable: "不可响应",
 
 	[`#ext:${EXT}/audio/skill/zc_yalv1`]: "宫商既定，进退由我！",

@@ -1,8 +1,8 @@
 /**
  * 【太康】【洪武】共用的“分配标记”面板
  *
- * 两个技能都是“消耗任意枚标记，选择对应数量的效果”。面板里每个效果一行，点 + 就往这个效果里投 1 枚标记，
- * 投了几枚，这个效果里的 X 就是几。
+ * 两个技能都是“消耗任意枚标记，选择任意项效果”。面板里每个效果一行，点 + 就多选一次（花 cost 枚标记），
+ * 选了几次，这个效果里的 X 就是几。
  */
 import { game, ui, get, _status } from "noname";
 
@@ -25,10 +25,12 @@ const CSS = `
 .zc-allot-row.on { border-color: #ffd66e; background: linear-gradient(90deg, color-mix(in srgb, var(--zc-c) 34%, transparent), rgba(0,0,0,.28)); box-shadow: 0 0 12px color-mix(in srgb, var(--zc-c) 45%, transparent); }
 .zc-allot-text { flex: 1; min-width: 0; }
 .zc-allot-text b { display: block; font-size: 16px; line-height: 20px; color: #ffe3a0; }
+.zc-allot-text b i { margin-left: 8px; font-size: 13px; font-weight: normal; color: #ffb25e; }
 .zc-allot-text span { display: block; margin-top: 2px; font-size: 13px; line-height: 17px; color: #e4d3ae; }
 .zc-allot-text em { font-style: normal; color: #ffd66e; font-weight: bold; }
 .zc-allot-step { display: flex; align-items: center; gap: 4px; }
 .zc-allot-num { width: 30px; text-align: center; font-size: 20px; line-height: 32px; font-weight: bold; }
+.zc-allot button[hidden] { display: block; visibility: hidden; }
 .zc-allot button { cursor: pointer; font-family: inherit; color: #fff1cf; border: 1px solid #c79a4b; background: linear-gradient(#7a4a22, #42220d); border-radius: 6px; padding: 0; text-shadow: inherit; touch-action: manipulation; }
 .zc-allot button:not(:disabled):hover { filter: brightness(1.2); }
 .zc-allot button:not(:disabled):active { transform: scale(.94); }
@@ -70,15 +72,18 @@ const make = (tag, className, parent, html) => {
 	return node;
 };
 
+/** 这样分一共要花几枚标记 */
+export const costOf = (effects, counts) => counts.reduce((sum, num, index) => sum + num * effects[index].cost, 0);
+
 /**
  * 玩家自己分配
- * @returns {Promise<number[] | null>} 每个效果投了几枚；null 表示不发动
+ * @returns {Promise<number[] | null>} 每个效果选了几次；null 表示不发动
  */
 function openPanel(event) {
 	installStyle();
 	const { effects, marks, title, hint, kind, markName } = event;
 	const counts = effects.map(() => 0);
-	const used = () => counts.reduce((sum, num) => sum + num, 0);
+	const used = () => costOf(effects, counts);
 
 	const layer = make("div", "zc-allot-layer", ui.window);
 	const box = make("div", "zc-allot", layer);
@@ -99,19 +104,20 @@ function openPanel(event) {
 		go.disabled = !used();
 	};
 	effects.forEach((effect, index) => {
-		const max = effect.max ?? Infinity;
+		const { cost, max = Infinity } = effect;
 		const row = make("div", "zc-allot-row", rows);
 		const text = make("div", "zc-allot-text", row);
-		make("b", "", text, effect.name);
+		make("b", "", text, `${effect.name}<i>${max > 1 ? "每次" : "限一次 "}${cost}枚</i>`);
 		const info = make("span", "", text);
 		const step = make("div", "zc-allot-step", row);
 		const less = make("button", "", step, "－");
 		const num = make("span", "zc-allot-num", step);
 		const more = make("button", "", step, "＋");
 		const all = make("button", "all", step, "全");
-		all.title = "剩下的都投给这一项";
+		all.title = "剩下的都花在这一项";
+		all.hidden = max === 1;
 		const add = amount => () => {
-			counts[index] = Math.max(0, Math.min(max, counts[index] + Math.min(amount, marks - used())));
+			counts[index] = Math.max(0, Math.min(max, counts[index] + Math.min(amount, Math.floor((marks - used()) / cost))));
 			update();
 		};
 		less.onclick = add(-1);
@@ -123,7 +129,7 @@ function openPanel(event) {
 			num.textContent = x;
 			info.innerHTML = effect.text(x ? `<em>${x}</em>` : "X", x);
 			less.disabled = !x;
-			more.disabled = all.disabled = !rest || x >= max;
+			more.disabled = all.disabled = rest < cost || x >= max;
 		});
 	});
 	const foot = make("div", "zc-allot-foot", box);
@@ -148,7 +154,7 @@ function openPanel(event) {
  * 分配标记
  * @param {Player} chooser - 谁来选
  * @param {object} options
- * @param {{ name: string, max?: number, text: (x: string, num: number) => string }[]} options.effects
+ * @param {{ name: string, cost: number, max?: number, text: (x: string, num: number) => string }[]} options.effects - cost 是选一次花几枚
  * @param {number} options.marks - 手上有几枚
  * @param {string} options.title
  * @param {string} options.hint
@@ -166,7 +172,8 @@ export async function chooseAllotment(chooser, options) {
 		event.result = { counts: manual ? await openPanel(event) : event.ai(event.marks) };
 	});
 	const { counts } = await next.forResult();
-	return counts?.some(num => num > 0) ? counts : null;
+	const cost = counts ? costOf(options.effects, counts) : 0;
+	return cost > 0 && cost <= options.marks ? counts : null;
 }
 
 /**

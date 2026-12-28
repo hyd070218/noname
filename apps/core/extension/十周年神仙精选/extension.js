@@ -4,7 +4,7 @@ import * as mingZhaoyun from "./character/ming_zhaoyun.js";
 import * as shixu from "./character/custom/shixu.js";
 import * as simayan from "./character/custom/simayan.js";
 import * as zhuyuanzhang from "./character/custom/zhuyuanzhang.js";
-import { installTargetGuard, sharedSkill } from "./character/custom/shared.js";
+import { sharedSkill } from "./character/custom/shared.js";
 
 const EXT = "十周年神仙精选";
 
@@ -229,7 +229,6 @@ export default async function () {
 			// 模式已加载：斗地主「智斗三国」的选将也走精选将池
 			installZhidouPool();
 			// 选目标时排除打不动的人
-			installTargetGuard();
 			lib.arenaReady.push(keepOwnGroup);
 			rateCustomHeroes();
 		},
@@ -268,7 +267,7 @@ export default async function () {
 			[EXT]: `<ul>
 				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局的生效范围。
 				<li>名单在 extension/${EXT}/main/pool.js，改完刷新即可。
-				<li>【自创武将】师勖（魏）、威司马炎（晋）、武朱元璋（明）。师勖会随机发到；司马炎和朱元璋太强，只能在「自由选将」或武将图鉴里自己点。
+				<li>【自创武将】师勖（魏）、威司马炎（晋）、武朱元璋（明）。强度按十周年顶级武将设计，都会随机发到。
 				<li>【冥赵云】冥势力，5 体力：惩魄（领域3）、冥袭、黯击。立绘与语音目前为神赵云占位，替换方法见 extension/${EXT}/README.md。
 			</ul>`,
 		},

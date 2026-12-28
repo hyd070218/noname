@@ -69,7 +69,7 @@ node scripts/custom/web/build.mjs   # 把 dist/ 加工成网页版 dist-web/（�
 界将：`xin_xusheng` 界徐盛、`xin_zhonghui` 界钟会
 
 **自创武将**（用户 Yidong 设计，全部由「十周年神仙精选」扩展提供）
-`zc_shixu` 师勖（魏，在将池里）、`zc_simayan` 威司马炎（晋）、`zc_zhuyuanzhang` 武朱元璋（明，势力 ID `daming`）。后两名标了 `isAiForbidden`，随机发不到，只能自己点。`zc_simazhong` 司马衷、`zc_zhuyunwen` 朱允炆只由技能中途换上，标了 `isUnseen`，不在任何列表里。
+`zc_shixu` 师勖（魏）、`zc_simayan` 威司马炎（晋）、`zc_zhuyuanzhang` 武朱元璋（明，势力 ID `daming`），都在将池里，强度定位是“比武诸葛亮略强”，不要再加无敌、直接获胜之类的效果。`zc_simazhong` 司马衷、`zc_zhuyunwen` 朱允炆只由技能中途换上，标了 `isUnseen`，不在任何列表里。
 
 ## 5. 将池实现与已知问题
 

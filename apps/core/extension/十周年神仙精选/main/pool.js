@@ -80,7 +80,7 @@ export const WEI = ["v_caocao", "v_sunquan", "v_liubei", "v_caopi", "v_zhangliao
 /** 乐系列（十周年「乐」，huicui / sp_zhengyin） */
 export const YUE = ["yue_caiwenji", "yue_zhouyu", "yue_miheng", "yue_caozhi", "yue_xiaoqiao", "yue_daqiao", "yue_diaochan", "yue_zoushi", "yue_caiyong", "yue_zhoufei", "yue_zhugeguo"];
 
-/** 自创武将（本扩展提供）。司马炎、朱元璋标了 isAiForbidden，随机发将时发不到，只能自己点 */
+/** 自创武将（本扩展提供） */
 export const CUSTOM = ["zc_shixu", "zc_simayan", "zc_zhuyuanzhang"];
 
 /** 标杆神将 / 界将 */
