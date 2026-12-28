@@ -338,6 +338,20 @@
 	color: #f6e7c6;
 }
 
+/* 手机横屏：四个以上的选项压紧一些，四项一眼看全，不用往下滑才发现还有一项 */
+@media (max-height: 560px) {
+	#window #arena > .dialog.plus-choice-dialog .content:has(> .plus-option-wrap:nth-child(5)) .popup.text.plus-option {
+		min-height: 33px;
+		margin: 4px 0 !important;
+		padding-top: 4px !important;
+		padding-bottom: 4px !important;
+	}
+
+	#window #arena > .dialog.plus-choice-dialog .content:has(> .plus-option-wrap:nth-child(5)) > .caption:first-child {
+		padding-block: 0 !important;
+	}
+}
+
 /* ---------------- 还要点人的弹窗：放宽、压矮，几组选项并排，把后面的上排武将露出来 ---------------- */
 
 #window #arena > .dialog.plus-fit.plus-fit-low {
