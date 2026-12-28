@@ -1,162 +1,105 @@
 /**
  * 晋·威·司马炎（自创）与他死后换上的司马衷
  *
- * “晋”标记可以由几个人共享（【封王】之后藩王与他共用一份），所以增减都走 addJin / spendJin，两边的数字才对得上。
+ * “晋”是一份资源、三种用处：存着过门槛（受禅②）、挨打时花掉减伤（受禅③）、出牌阶段换效果（太康）。
  */
 import { lib, game, get, _status } from "noname";
-import { EXT, SHIELD, SKILL_AUDIO, canAffect, declareVictory, discardAll, drawFromPile, owns, shieldOf, stripOneSkill, stripSkills, takeEverything, trueDamage, turnAndLink } from "./shared.js";
-import { chooseAllotment, chooseVictims } from "./allot.js";
+import { EXT, SKILL_AUDIO, addCapped, makeUnstoppable, notSelf, shiftDamage } from "./shared.js";
+import { chooseAllotment, chooseVictims, costOf } from "./allot.js";
 
 const JIN = "zc_jin";
-const WIN_AT = 20;
+const JIN_MAX = 12;
 
-/* ---------------- 晋标记 ---------------- */
-
-/** 与 player 共用标记的人（含自己） */
-function sharers(player) {
-	const pool = player.storage.zc_jin_pool;
-	return pool ? game.filterPlayer(current => current.storage.zc_jin_pool === pool) : [player];
-}
-
-function syncJin(player) {
-	for (const current of sharers(player)) {
-		if (current !== player) {
-			current.storage[JIN] = player.countMark(JIN);
-			current.markSkill(JIN);
-		}
-	}
-}
-
-function addJin(player, num) {
-	if (num > 0) {
-		player.addMark(JIN, num);
-		syncJin(player);
-	}
-}
-
-function spendJin(player, num) {
-	player.removeMark(JIN, num);
-	player.markSkill(JIN);
-	syncJin(player);
-}
-
-/* ---------------- 受禅的全场规则 ---------------- */
-
-/** 场上有【受禅】在，player 又没有无敌护身时，规则对他生效 */
-const underRule = player => shieldOf(player) !== "ming" && game.hasPlayer(current => owns(current, "zc_shoushan"));
-const isJin = player => player.group === "jin";
+const addJin = (player, num) => addCapped(player, JIN, num, JIN_MAX);
 
 /* ---------------- 太康 ---------------- */
 
-const EFFECTS = [
-	{ name: "丰年", text: x => `摸${x}张牌，回复${x}点体力，获得${x}枚“晋”` },
-	{ name: "平吴", text: x => `对至多${x}名角色各造成3点雷电伤害，不能防止或转移` },
-	{ name: "占田", text: x => `获得至多${x}名角色的所有牌和标记` },
-	{ name: "罢兵", text: x => `至多${x}名角色失去所有技能，直到你主动解除` },
-	{ name: "削藩", text: x => `至多${x}名角色翻面并横置，然后弃置所有牌` },
-	{ name: "巡狩", text: x => `移动至多${x}次，每次可以移动到任意位置` },
-	{ name: "课调", text: x => `所有其他角色依次交给你一张牌，否则失去1点体力和一个技能（执行${x}次）` },
-	{ name: "太平", text: x => `你使用的下${x}张牌不能被响应` },
-];
-
-/** 电脑的分法：先夺技能、夺牌、放雷，余下的全拿去滚标记 */
-function allotForAi(player, marks) {
-	const foes = game.countPlayer(current => get.attitude(player, current) < 0 && canAffect(player, current));
-	const counts = EFFECTS.map(() => 0);
-	const spend = (index, num) => {
-		const real = Math.min(num, marks);
-		counts[index] += real;
-		marks -= real;
-	};
-	if (get.skillCount("zc_taikang", player) <= 1) {
-		spend(3, foes);
-		spend(2, foes);
-		spend(1, foes);
-	}
-	spend(0, marks);
-	return counts;
+/** @param {Player} player */
+function effectsOf(player) {
+	const max = game.countPlayer(notSelf(player));
+	return [
+		{ name: "丰年", cost: 1, text: x => `摸${x}张牌` },
+		{ name: "占田", cost: 1, max, text: x => `获得至多${x}名角色各一张牌` },
+		{ name: "太平", cost: 1, text: x => `本回合你使用的下${x}张牌无距离和次数限制，且不能被响应` },
+		{ name: "平吴", cost: 2, max, text: x => `对至多${x}名角色各造成1点雷电伤害` },
+		{ name: "罢兵", cost: 2, max, text: x => `令至多${x}名角色非锁定技失效，直到其下个回合结束` },
+		{ name: "课调", cost: 3, max: 1, text: () => "手牌数不小于你的其他角色依次交给你一张牌，否则失去1点体力" },
+	];
 }
 
-const others = player => current => current !== player && canAffect(player, current);
+const RICH = player => target => target !== player && target.countCards("h") >= player.countCards("h");
 
-/** 依次执行选好的效果，num 是投进去的标记数 */
+/** 电脑的分法：能收尾就放雷，再从敌人手里拿牌，余下的摸牌；残血时留两枚挡刀 */
+function allotForAi(player, effects, marks) {
+	const foes = game.filterPlayer(current => get.attitude(player, current) < 0);
+	const counts = effects.map(() => 0);
+	let rest = marks - (player.hp <= 2 && marks > 3 ? 2 : 0);
+	const spend = (index, num) => {
+		const real = Math.min(num, effects[index].max ?? Infinity, Math.floor(rest / effects[index].cost));
+		counts[index] += real;
+		rest -= real * effects[index].cost;
+	};
+	spend(3, foes.filter(target => target.hp <= 1).length);
+	const rich = game.filterPlayer(RICH(player));
+	if (rich.length > 2 && rich.every(target => get.attitude(player, target) <= 0)) {
+		spend(5, 1);
+	}
+	spend(1, foes.filter(target => target.countGainableCards(player, "he")).length);
+	spend(3, foes.length);
+	spend(0, rest);
+	return costOf(effects, counts) ? counts : null;
+}
+
+/** 依次执行选好的效果，num 是选了几次 */
 async function runEffect(player, index, num) {
+	const word = get.cnNumber(num);
+	const others = notSelf(player);
 	switch (index) {
 		case 0:
-			await drawFromPile(player, num);
-			await player.recover(num);
-			addJin(player, num);
+			await player.draw(num);
 			break;
 		case 1:
-			for (const target of await chooseVictims(player, `平吴：选择至多${get.cnNumber(num)}名角色，各造成3点雷电伤害`, num, others(player))) {
-				player.line(target, "thunder");
-				await trueDamage(target, { num: 3, source: player, nature: "thunder" });
+			for (const target of await chooseVictims(player, `占田：获得至多${word}名角色各一张牌`, num, target => others(target) && target.countGainableCards(player, "he") > 0)) {
+				player.line(target, "green");
+				await player.gainPlayerCard({ target, position: "he", forced: true });
 			}
 			break;
 		case 2:
-			for (const target of await chooseVictims(player, `占田：选择至多${get.cnNumber(num)}名角色，获得其所有牌和标记`, num, others(player))) {
-				player.line(target, "green");
-				await takeEverything(player, target);
-				syncJin(player);
-			}
+			makeUnstoppable(player, num);
 			break;
 		case 3:
-			for (const target of await chooseVictims(player, `罢兵：选择至多${get.cnNumber(num)}名角色，失去所有技能`, num, current => others(player)(current) && !owns(current, "zc_taikang_ban"))) {
-				player.line(target, "fire");
-				target.addSkill("zc_taikang_ban");
-				target.storage.zc_taikang_ban = player;
-				game.log(target, "失去了所有技能，直到", player, "主动解除");
+			for (const target of await chooseVictims(player, `平吴：对至多${word}名角色各造成1点雷电伤害`, num, others, target => get.damageEffect(target, player, player, "thunder"))) {
+				player.line(target, "thunder");
+				await target.damage({ num: 1, source: player, nature: "thunder" });
 			}
 			break;
 		case 4:
-			for (const target of await chooseVictims(player, `削藩：选择至多${get.cnNumber(num)}名角色，翻面、横置并弃置所有牌`, num, others(player))) {
+			for (const target of await chooseVictims(player, `罢兵：令至多${word}名角色非锁定技失效`, num, others)) {
 				player.line(target, "fire");
-				await turnAndLink(target, player);
-				await discardAll(target, player);
+				target.addTempSkill("fengyin", { player: "phaseAfter" });
 			}
 			break;
 		case 5:
-			for (let i = 0; i < num; i++) {
-				const [target] = await chooseVictims(
-					player,
-					`巡狩：选择一名角色，与其交换座位（还可移动${num - i}次）`,
-					1,
-					current => current !== player,
-					() => 0
-				);
-				if (!target) {
-					break;
+			for (const target of game.filterPlayer(RICH(player)).sortBySeat(player)) {
+				if (!target.isIn()) {
+					continue;
 				}
-				game.broadcastAll((a, b) => game.swapSeat(a, b), player, target);
-				await game.delay();
-			}
-			break;
-		case 6:
-			for (let i = 0; i < num; i++) {
-				for (const target of game.filterPlayer(others(player)).sortBySeat(player)) {
-					const { bool, cards } = target.countCards("he")
-						? await target
-								.chooseCard({
-									position: "he",
-									prompt: `课调：交给${get.translation(player)}一张牌，否则失去1点体力和一个技能`,
-								})
-								.set("ai", card => 9 - get.value(card))
-								.forResult()
-						: { bool: false };
-					if (bool) {
-						await target.give(cards, player);
-						continue;
-					}
-					const next = target.loseHp();
-					next.zc_by = player;
-					await next;
-					await stripOneSkill(target, target, player);
+				player.line(target, "green");
+				const { bool, cards } = target.countCards("he")
+					? await target
+							.chooseCard({
+								position: "he",
+								prompt: `课调：交给${get.translation(player)}一张牌，否则失去1点体力`,
+							})
+							.set("ai", card => 9 - get.value(card))
+							.forResult()
+					: { bool: false };
+				if (bool) {
+					await target.give(cards, player);
+				} else {
+					await target.loseHp();
 				}
 			}
-			break;
-		case 7:
-			player.addSkill("zc_unstoppable");
-			player.addMark("zc_unstoppable", num, false);
 			break;
 	}
 }
@@ -165,17 +108,15 @@ export const character = {
 	zc_simayan: {
 		sex: "male",
 		group: "jin",
-		hp: 5,
+		hp: 4,
 		skills: ["zc_shoushan", "zc_taikang", "zc_fengwang", "zc_chuanzuo"],
 		img: `extension/${EXT}/image/character/zc_simayan.jpg`,
 		dieAudios: [`ext:${EXT}/audio/die/zc_simayan.mp3`],
-		// 开局第五个回合就能凑齐 20 枚“晋”：只让玩家自己点，电脑不会随机到
-		isAiForbidden: true,
 	},
 	zc_simazhong: {
 		sex: "male",
 		group: "jin",
-		hp: 3,
+		hp: 2,
 		skills: ["zc_chiyu"],
 		img: `extension/${EXT}/image/character/zc_simazhong.jpg`,
 		dieAudios: [`ext:${EXT}/audio/die/zc_simazhong.mp3`],
@@ -199,109 +140,65 @@ export const skill = {
 		marktext: "晋",
 		intro: {
 			name: "晋",
-			content: `共有#枚“晋”（自己的回合结束时达到${WIN_AT}枚，直接获得游戏胜利）`,
+			content: `共有#枚“晋”（至多${JIN_MAX}枚）`,
 		},
 	},
 
 	// 受禅
 	zc_shoushan: {
 		audio: SKILL_AUDIO,
-		persevereSkill: true,
-		trigger: { global: "phaseBefore", player: "enterGame" },
+		trigger: { global: "phaseBefore", player: ["enterGame", "phaseZhunbeiBegin"] },
 		forced: true,
-		priority: 20,
-		filter(event) {
-			return event.name !== "phase" || game.phaseNumber === 0;
+		locked: false,
+		filter(event, player) {
+			return player.countMark(JIN) < JIN_MAX && (event.name !== "phase" || game.phaseNumber === 0);
 		},
 		async content(event, trigger, player) {
-			addJin(player, 10);
+			addJin(player, 3);
 		},
-		global: "zc_shoushan_rule",
-		group: [...SHIELD, "zc_shoushan_gain", "zc_shoushan_skip", "zc_shoushan_more", "zc_shoushan_win"],
+		mod: {
+			maxHandcard(player, num) {
+				if (player.countMark(JIN) >= 3) {
+					return num + 3;
+				}
+			},
+			cardUsable(card, player, num) {
+				if (card.name === "sha" && player.countMark(JIN) >= 9) {
+					return num + 1;
+				}
+			},
+		},
+		group: ["zc_shoushan_draw", "zc_shoushan_guard"],
 		ai: {
-			threaten: 5,
+			threaten: 2,
 		},
 		subSkill: {
-			gain: {
-				trigger: { global: "phaseEnd" },
-				persevereSkill: true,
-				forced: true,
-				popup: false,
-				async content(event, trigger, player) {
-					addJin(player, 2);
-				},
-			},
-			skip: {
-				trigger: { player: ["phaseJudgeBefore", "phaseDrawBefore", "phaseDiscardBefore"] },
-				persevereSkill: true,
-				forced: true,
-				popup: false,
-				filter(event, player) {
-					return player.countMark(JIN) >= (event.name === "phaseDiscard" ? 5 : 10);
-				},
-				async content(event, trigger, player) {
-					game.log(player, "跳过了", `#y${get.translation(trigger.name)}`);
-					trigger.cancel();
-				},
-			},
-			more: {
-				trigger: { player: "phaseUseAfter" },
-				persevereSkill: true,
-				forced: true,
-				filter(event, player) {
-					return player.countMark(JIN) >= 15 && !event._extraPhaseReason && event.getParent("phase", true)?.phaseList;
-				},
-				async content(event, trigger, player) {
-					const phase = trigger.getParent("phase");
-					phase.phaseList.splice(phase.num + 1, 0, "phaseUse|zc_shoushan");
-				},
-			},
-			// 标记满了不会立刻获胜，要打完自己的回合（返还的标记也算在内）
-			win: {
-				trigger: { player: "phaseAfter" },
-				persevereSkill: true,
-				charlotte: true,
-				forced: true,
-				popup: false,
-				filter(event, player) {
-					return player.countMark(JIN) >= WIN_AT;
-				},
-				async content(event, trigger, player) {
-					await declareVictory(player, "天命归晋");
-				},
-			},
-			rule: {
-				persevereSkill: true,
-				charlotte: true,
-				mod: {
-					maxHandcard(player, num) {
-						if (underRule(player)) {
-							return num + (isJin(player) ? 5 : -7);
-						}
-					},
-					cardUsable(card, player) {
-						if (isJin(player) && underRule(player)) {
-							return Infinity;
-						}
-					},
-					cardEnabled(card, player) {
-						if (isJin(player) || _status.currentPhase !== player) {
-							return;
-						}
-						const phase = get.event().getParent("phaseUse", true, true);
-						if (phase?.player === player && underRule(player) && player.getHistory("useCard", evt => evt.getParent("phaseUse") === phase).length) {
-							return false;
-						}
-					},
-				},
+			draw: {
 				trigger: { player: "phaseDrawBegin2" },
 				forced: true,
+				locked: false,
 				popup: false,
 				filter(event, player) {
-					return !event.numFixed && underRule(player);
+					return !event.numFixed && player.countMark(JIN) >= 6;
 				},
 				async content(event, trigger, player) {
-					trigger.num = Math.max(0, trigger.num + (isJin(player) ? 2 : -2));
+					trigger.num++;
+				},
+			},
+			guard: {
+				audio: "zc_shoushan",
+				trigger: { player: "damageBegin4" },
+				usable: 1,
+				filter(event, player) {
+					return event.num > 0 && player.countMark(JIN) > 1;
+				},
+				check: () => true,
+				prompt2(event, player) {
+					return `移去2枚“晋”，令此伤害-1（现有${player.countMark(JIN)}枚）`;
+				},
+				async content(event, trigger, player) {
+					player.removeMark(JIN, 2);
+					trigger.num--;
 				},
 			},
 		},
@@ -310,22 +207,22 @@ export const skill = {
 	// 太康
 	zc_taikang: {
 		audio: SKILL_AUDIO,
-		persevereSkill: true,
 		enable: "phaseUse",
-		usable: 5,
+		usable: 1,
 		filter(event, player) {
 			return player.countMark(JIN) > 0;
 		},
-		prompt: "把“晋”分给要执行的效果，投几枚 X 就是几",
+		prompt: "消耗任意枚“晋”，选择任意项效果",
 		async content(event, trigger, player) {
+			const effects = effectsOf(player);
 			const counts = await chooseAllotment(player, {
-				effects: EFFECTS,
+				effects,
 				marks: player.countMark(JIN),
 				title: "太康",
-				hint: "投几枚“晋”，这一项的 X 就是几；本回合结束时全部返还",
+				hint: "同一项可以选多次，选几次 X 就是几；每回合限一次",
 				markName: "晋",
 				kind: "jin",
-				ai: marks => allotForAi(player, marks),
+				ai: marks => allotForAi(player, effects, marks),
 			});
 			if (!counts) {
 				// 没选就不算发动过
@@ -336,124 +233,55 @@ export const skill = {
 				}
 				return;
 			}
-			const cost = counts.reduce((sum, num) => sum + num, 0);
-			spendJin(player, cost);
-			player.storage.zc_taikang_back = (player.storage.zc_taikang_back || 0) + cost;
-			player.addSkill("zc_taikang_back");
+			player.removeMark(JIN, costOf(effects, counts));
 			for (const [index, num] of counts.entries()) {
 				if (num && player.isIn() && !_status.over) {
-					game.log(player, "发动", `#y${EFFECTS[index].name}`);
+					game.log(player, "发动", `#y${effects[index].name}`);
 					await runEffect(player, index, num);
 				}
 			}
 		},
-		group: "zc_taikang_release",
 		ai: {
 			order: 11,
 			result: { player: 1 },
-			threaten: 5,
-		},
-		subSkill: {
-			back: {
-				charlotte: true,
-				trigger: { global: "phaseEnd" },
-				forced: true,
-				popup: false,
-				lastDo: true,
-				async content(event, trigger, player) {
-					const num = player.storage.zc_taikang_back;
-					delete player.storage.zc_taikang_back;
-					player.removeSkill("zc_taikang_back");
-					game.log(player, `返还了${get.cnNumber(num)}枚“晋”`);
-					addJin(player, num);
-				},
-			},
-			ban: {
-				charlotte: true,
-				init(player, skill) {
-					player.addSkillBlocker(skill);
-					player.addTip(skill, "技能失效");
-				},
-				onremove(player, skill) {
-					player.removeSkillBlocker(skill);
-					player.removeTip(skill);
-					delete player.storage[skill];
-				},
-				skillBlocker(skill, player) {
-					return lib.skill.zc_silence.skillBlocker(skill, player);
-				},
-				mark: true,
-				marktext: "罢",
-				intro: {
-					name: "太康",
-					content(storage) {
-						return `失去所有技能，直到${get.translation(storage)}主动解除`;
-					},
-				},
-			},
-			release: {
-				persevereSkill: true,
-				enable: "phaseUse",
-				filter(event, player) {
-					return game.hasPlayer(current => current.storage.zc_taikang_ban === player);
-				},
-				filterTarget(card, player, target) {
-					return target.storage.zc_taikang_ban === player;
-				},
-				selectTarget: [1, Infinity],
-				multitarget: true,
-				multiline: true,
-				prompt: "选择任意名角色，恢复其因【太康】失去的技能",
-				async content(event, trigger, player) {
-					for (const target of event.targets) {
-						target.removeSkill("zc_taikang_ban");
-						game.log(target, "恢复了技能");
-					}
-				},
-				ai: {
-					order: 1,
-					result: {
-						target(player, target) {
-							return get.attitude(player, target) > 0 ? 1 : 0;
-						},
-					},
-				},
-			},
+			threaten: 2,
 		},
 	},
 
 	// 封王
 	zc_fengwang: {
 		audio: SKILL_AUDIO,
-		persevereSkill: true,
 		limited: true,
 		skillAnimation: "epic",
 		animationColor: "fire",
 		trigger: { player: "dying" },
-		forced: true,
-		priority: 50,
-		derivation: ["zc_shoushan", "zc_taikang"],
 		filter(event, player) {
 			return player.hp <= 0;
 		},
+		check: () => true,
 		async content(event, trigger, player) {
-			player.awakenSkill("zc_fengwang");
-			await player.recoverTo(player.maxHp);
-			await player.draw(20);
-			// 藩王和技能都安排完，再一次给足标记
-			const friends = player.getFriends();
-			const foes = game.filterPlayer(current => current !== player && !friends.includes(current));
-			player.storage.zc_jin_pool ??= get.id();
-			for (const friend of friends.sortBySeat(player)) {
-				friend.storage.zc_jin_pool = player.storage.zc_jin_pool;
-				friend.addSkill("zc_fanwang");
-				friend.storage.zc_fanwang = player;
-				await friend.addSkills(["zc_shoushan", "zc_taikang"]);
+			player.awakenSkill(event.name);
+			await player.recoverTo(2);
+			addJin(player, 3);
+			const result = await player
+				.chooseTarget({
+					prompt: "封王：令至多两名其他角色成为“藩王”",
+					prompt2: "藩王摸牌阶段多摸一张牌；其回合结束时，你获得1枚“晋”",
+					selectTarget: [1, 2],
+					filterTarget: lib.filter.notMe,
+				})
+				.set("ai", target => get.attitude(get.player(), target))
+				.forResult();
+			if (!result.bool) {
+				return;
 			}
-			for (const foe of foes.sortBySeat(player)) {
-				await stripSkills(foe, player);
+			player.line(result.targets, "fire");
+			for (const target of result.targets.sortBySeat(player)) {
+				target.addSkill("zc_fanwang");
+				target.storage.zc_fanwang = player;
+				target.markSkill("zc_fanwang");
+				game.log(target, "成为", player, "的藩王");
 			}
-			addJin(player, 20);
 		},
 	},
 	zc_fanwang: {
@@ -463,112 +291,85 @@ export const skill = {
 		intro: {
 			name: "藩王",
 			content(storage) {
-				return `${get.translation(storage)}的藩王，与其共享所有“晋”`;
+				return `摸牌阶段多摸一张牌；回合结束时，${get.translation(storage)}获得1枚“晋”`;
 			},
+		},
+		trigger: { player: ["phaseDrawBegin2", "phaseEnd"] },
+		forced: true,
+		popup: false,
+		filter(event, player) {
+			return event.name === "phaseDraw" ? !event.numFixed : !!player.storage.zc_fanwang?.isIn?.() && player.storage.zc_fanwang.countMark(JIN) < JIN_MAX;
+		},
+		async content(event, trigger, player) {
+			if (trigger.name === "phaseDraw") {
+				trigger.num++;
+			} else {
+				addJin(player.storage.zc_fanwang, 1);
+			}
 		},
 	},
 
 	// 传祚
 	zc_chuanzuo: {
 		audio: SKILL_AUDIO,
-		persevereSkill: true,
 		trigger: { player: "dieBefore" },
 		forced: true,
 		forceDie: true,
 		derivation: "zc_chiyu",
 		filter(event, player) {
-			return !event.zc_passed_on;
+			return !event.zc_chuanzuo;
 		},
 		async content(event, trigger, player) {
-			trigger.zc_passed_on = true;
+			trigger.zc_chuanzuo = true;
 			const killer = trigger.source;
-			const vassals = game.filterPlayer(current => current !== player && current.storage.zc_fanwang === player);
-			if (killer?.isIn() && killer !== player && canAffect(player, killer)) {
-				await stripSkills(killer, player);
-				killer.addSkill("zc_chuanzuo_curse");
+			if (killer?.isIn() && killer !== player && killer.countDiscardableCards(killer, "he")) {
+				player.line(killer, "fire");
+				await killer.chooseToDiscard({ selectCard: 2, position: "he", forced: true, prompt: "传祚：弃置两张牌" });
 			}
+			const vassals = game.filterPlayer(current => current !== player && current.storage.zc_fanwang === player);
 			if (vassals.length) {
-				// 各得一份，从此不再共用
-				const total = player.countMark(JIN);
-				const each = Math.floor(total / vassals.length);
-				const extra = total % vassals.length;
-				for (const [index, vassal] of vassals.sortBySeat(player).entries()) {
-					delete vassal.storage.zc_jin_pool;
-					vassal.storage[JIN] = each + (index < extra ? 1 : 0);
-					vassal.markSkill(JIN);
-					await vassal.addSkills("zc_fengwang");
+				for (const vassal of vassals.sortBySeat(player)) {
+					await vassal.draw(2);
 				}
 				return;
 			}
 			trigger.cancel(true, null, "notrigger");
+			await player.discard({ cards: player.getCards("hej") });
 			await player.reinitCharacter("zc_simayan", "zc_simazhong");
-			player.maxHp = 3;
-			player.hp = 3;
+			player.maxHp = 2;
+			player.hp = 2;
 			_status.dying.remove(player);
+			player.clearMark(JIN, false);
 			player.update();
 			player.storage.zc_chiyu = killer !== player ? killer : undefined;
-			player.setMark(JIN, 10);
-		},
-		subSkill: {
-			curse: {
-				charlotte: true,
-				init(player, skill) {
-					player.addTip(skill, "传祚");
-				},
-				onremove(player, skill) {
-					player.removeTip(skill);
-				},
-				mark: true,
-				marktext: "祚",
-				intro: {
-					name: "传祚",
-					content: "不能使用、打出、弃置或获得任何牌，每回合开始时失去1点体力",
-				},
-				mod: {
-					cardEnabled: () => false,
-					cardRespondable: () => false,
-					cardSavable: () => false,
-					cardDiscardable: () => false,
-				},
-				trigger: { global: "phaseBegin", player: ["gainBefore", "drawBefore", "equipBefore"] },
-				forced: true,
-				popup: false,
-				async content(event, trigger, player) {
-					if (event.triggername === "phaseBegin") {
-						await player.loseHp();
-					} else {
-						trigger.cancel(true, null, "notrigger");
-					}
-				},
-			},
+			await player.draw(2);
 		},
 	},
 
 	// 痴愚（司马衷）
 	zc_chiyu: {
 		audio: SKILL_AUDIO,
-		locked: true,
-		trigger: { player: "damageBefore" },
+		trigger: { player: "useCard" },
 		forced: true,
-		filter(event, player) {
-			const foe = player.storage.zc_chiyu;
-			return !event.zc_true && !!foe?.isIn?.() && foe !== player;
-		},
-		logTarget(event, player) {
-			return player.storage.zc_chiyu;
-		},
+		popup: false,
 		async content(event, trigger, player) {
-			const { num, nature, source, card, cards } = trigger;
-			trigger.cancel(true, null, "notrigger");
-			await player.storage.zc_chiyu.damage(source?.isIn() ? { num, nature, source, card, cards } : { num, nature, card, cards, nosource: true });
+			trigger.directHit.addArray(game.players);
 		},
-		group: "zc_unstoppable",
-		ai: {
-			effect: {
-				target(card, player, target) {
-					if (get.tag(card, "damage") && player === target.storage.zc_chiyu) {
-						return "zeroplayertarget";
-					}
+		group: "zc_chiyu_shift",
+		subSkill: {
+			shift: {
+				audio: "zc_chiyu",
+				round: 1,
+				trigger: { player: "damageBegin3" },
+				forced: true,
+				filter(event, player) {
+					return !!player.storage.zc_chiyu?.isIn?.();
+				},
+				logTarget(event, player) {
+					return player.storage.zc_chiyu;
+				},
+				async content(event, trigger, player) {
+					await shiftDamage(trigger, player.storage.zc_chiyu);
 				},
 			},
 		},
@@ -583,23 +384,20 @@ export const translate = {
 	zc_jin: "晋",
 
 	zc_shoushan: "受禅",
-	zc_shoushan_info: "锁定技。①游戏开始时，你获得10枚“晋”；每名角色的回合结束时，你获得2枚“晋”。②你免疫所有伤害和体力流失，其他角色指定你为目标的牌和技能对你无效。③所有非晋势力角色手牌上限-7，摸牌阶段少摸两张牌，出牌阶段只能使用一张牌；所有晋势力角色手牌上限+5，摸牌阶段多摸两张牌，使用牌无次数限制。④你的“晋”不少于：5，跳过弃牌阶段；10，跳过判定和摸牌阶段；15，拥有两个出牌阶段。⑤你的回合结束时，若你的“晋”不少于20，你直接获得游戏胜利。",
+	zc_shoushan_info: "①游戏开始时和准备阶段，你获得3枚“晋”（至多拥有12枚）。②若你的“晋”不少于：3，你的手牌上限+3；6，你于摸牌阶段多摸一张牌；9，你使用【杀】的次数上限+1。③每回合限一次，当你受到伤害时，你可以移去2枚“晋”，令此伤害-1。",
 
 	zc_taikang: "太康",
-	zc_taikang_info: "出牌阶段限五次，你可以消耗任意枚“晋”，执行等量的效果（可重复选择，X为此效果被选择的次数）：1.摸X张牌，回复X点体力，获得X枚“晋”；2.对至多X名角色各造成3点雷电伤害，且不能被防止或转移；3.获得至多X名角色的所有牌和标记；4.令至多X名角色失去所有技能，直到你主动解除；5.令至多X名角色翻面并横置，然后弃置所有牌；6.你可以移动X次，每次可以移动到任意位置；7.令所有其他角色依次交给你一张牌，否则失去1点体力和一个技能；8.你使用的下X张牌不能被任何牌或技能响应。本回合结束时，你以此法消耗的“晋”全部返还。",
-	zc_taikang_release: "解除",
-	zc_taikang_ban: "太康",
+	zc_taikang_info: "出牌阶段限一次，你可以消耗任意枚“晋”，选择任意项（可重复选择，X为此项被选择的次数）：消耗1枚，1.摸X张牌，2.获得至多X名其他角色各一张牌，3.本回合你使用的下X张牌无距离和次数限制且不能被响应；消耗2枚，4.对至多X名其他角色各造成1点雷电伤害，5.令至多X名其他角色非锁定技失效，直到其下个回合结束；消耗3枚，6.令手牌数不小于你的其他角色依次交给你一张牌，否则失去1点体力（限一次）。",
 
 	zc_fengwang: "封王",
-	zc_fengwang_info: "限定技。当你进入濒死状态时，你回复体力至上限，摸二十张牌；所有队友成为“藩王”，与你共享所有“晋”，且获得〖受禅〗和〖太康〗；所有对手失去所有技能，直到游戏结束；然后你获得20枚“晋”。",
+	zc_fengwang_info: "限定技。当你进入濒死状态时，你可以将体力回复至2点并获得3枚“晋”，然后令至多两名其他角色成为“藩王”：其于摸牌阶段多摸一张牌；其回合结束时，你获得1枚“晋”。",
 	zc_fanwang: "藩王",
 
 	zc_chuanzuo: "传祚",
-	zc_chuanzuo_info: "锁定技。当你死亡时，杀死你的角色失去所有技能，不能使用、打出、弃置或获得任何牌，且每回合开始时失去1点体力，直到游戏结束。然后若有“藩王”，你将所有“晋”平均分配给这些角色，其各获得〖封王〗；若没有，你不死亡，改为将武将牌替换为司马衷，并获得10枚“晋”。",
-	zc_chuanzuo_curse: "传祚",
+	zc_chuanzuo_info: "锁定技。当你死亡时，杀死你的角色弃置两张牌。然后若有存活的“藩王”，这些角色各摸两张牌；若没有，你弃置所有牌，将武将牌替换为司马衷（体力为2），然后摸两张牌。",
 
 	zc_chiyu: "痴愚",
-	zc_chiyu_info: "锁定技。对你造成的伤害转移给以〖传祚〗记录的杀死你的角色；你使用的牌不能被任何牌或技能响应。",
+	zc_chiyu_info: "锁定技。①你使用的牌不能被响应。②每轮限一次，当你受到伤害时，将此伤害转移给以〖传祚〗记录的杀死你的角色。",
 
 	[`#ext:${EXT}/audio/skill/zc_shoushan1`]: "天命在晋，魏祚已终！",
 	[`#ext:${EXT}/audio/skill/zc_shoushan2`]: "受禅登坛，四海归心。",
