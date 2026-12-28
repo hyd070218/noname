@@ -1,7 +1,7 @@
 /**
  * 十周年 T0 神仙将池
  *
- * 所有 ID 均取自本仓库 apps/core/character/ 下真实存在的武将（冥赵云由本扩展提供）。
+ * 所有 ID 均取自本仓库 apps/core/character/ 下真实存在的武将（冥赵云与自创武将由本扩展提供）。
  * 想增删武将时直接改下面的数组即可，改完刷新页面生效。
  */
 
@@ -80,6 +80,9 @@ export const WEI = ["v_caocao", "v_sunquan", "v_liubei", "v_caopi", "v_zhangliao
 /** 乐系列（十周年「乐」，huicui / sp_zhengyin） */
 export const YUE = ["yue_caiwenji", "yue_zhouyu", "yue_miheng", "yue_caozhi", "yue_xiaoqiao", "yue_daqiao", "yue_diaochan", "yue_zoushi", "yue_caiyong", "yue_zhoufei", "yue_zhugeguo"];
 
+/** 自创武将（本扩展提供）。司马炎、朱元璋标了 isAiForbidden，随机发将时发不到，只能自己点 */
+export const CUSTOM = ["zc_shixu", "zc_simayan", "zc_zhuyuanzhang"];
+
 /** 标杆神将 / 界将 */
 export const BENCHMARK = [
 	// 十周年神将
@@ -133,6 +136,7 @@ export const SERIES = {
 	威: WEI,
 	乐: YUE,
 	标杆神将: BENCHMARK,
+	自创: CUSTOM,
 };
 
 export const POOL = new Set(Object.values(SERIES).flat());

@@ -1,0 +1,32 @@
+/*
+ * 明势力（daming）的配色：朱红底、鎏金字。
+ * 十周年UI 的图鉴、大厅看板、选将框、座位、连招特写都按势力 ID 取色，它不认识的势力会落到灰色，这里补上。
+ */
+:where(.plus-emblem, .plus-card, .plus-codex-page, .plus-choose-scroll)[data-group="daming"] {
+	--fc: 200, 84, 22;
+	--fd: 74, 18, 4;
+	--fg: 255, 196, 92;
+}
+
+.plus-hero[data-group="daming"] {
+	--group: 255, 150, 50;
+}
+
+.plus-combo-cine[data-group="daming"] {
+	--cine-a: 164, 52, 14;
+	--cine-b: 52, 12, 4;
+	--cine-accent: #ffdc8a;
+}
+
+.camp-wrap[data-camp="daming"] ~ .plus-seat-fx {
+	--seat-group: 255, 150, 50;
+}
+
+body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons > .button.character[data-plus-group="daming"] {
+	--face: linear-gradient(180deg, #c2571c, #6b1a08);
+}
+
+/* 局内武将牌左上的势力条与势力字 */
+.player > .camp-wrap[data-camp="daming"] > .camp-back {
+	background: linear-gradient(to bottom, rgb(184, 74, 18), rgb(122, 30, 8), rgb(84, 16, 6));
+}

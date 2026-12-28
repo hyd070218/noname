@@ -31,7 +31,7 @@ node scripts/custom/web/build.mjs   # 把 dist/ 加工成网页版 dist-web/（�
 | 扩展 | 位置 | 说明 |
 | --- | --- | --- |
 | 十周年UI | `apps/core/extension/十周年UI/` | 来自 hyd070218/decadeUI（v1.5.2）的源码副本，直接以未打包源码运行（只依赖 `noname` 模块，开发态走 Vite 别名、生产态走 importmap）。不含其独立打包用的 package.json / vite.config.ts / .github；`.gitignore` 由本仓库自己维护。**不要在这里直接改**，改 decadeUI 仓库后用同步脚本拉过来（见第 6 节）。其中 `src/plus/`、`src/styles/plus*.css` 与 `src/styles/plus-fonts/` 是我们自己的定制层「十周年体验增强」（主大厅、官方式武将图鉴与势力徽记、全局去掉本体的“新杀”字样、局内 HUD、官方牌桌风格、龙纹选将、打击特效、结算大屏、第五期官方实机质感精修 `plus-refine.css`、第六期实机整改 `plus-tune.css`、第七期涟漪手牌 `hand/`、操作引导 `guide.js`、技能键点选 `skillKeys.js`、快捷键 `shortcuts.js`、牌桌弹窗 `dialogs.js` / `arrange.js` / `infoBar.js` / `bodyMap.js`、帧率护航 `perf.js`、第八期武将浏览器与收藏 `browser.js` / `catalog.js` / `favorites.js` / `picker.js`、装备区 `equips.js`、技能问话 `ask.js`、技能播报 `fx/broadcast.js`、唯一的设置窗口 `lobby/settings.js`、换页过场 `lobby/curtain.js`、连招技剑键 `combo.js`、第九期整屏等比适配 `fit.js`、官方式武将牌 `seat.js` + `plus-seat.css`、抢地主版式 `bidding.js`、其余精修 `plus-polish.css`、武将名竖框的统一排法 `names.js` + `plus-name.css`（字号按竖框大小自动算，不要再按字数写字号）、第十期自制音效 `audio.js` / `clicks.js` / `press.js` / `sounds/`（mp3 由 `sounds/render.mjs` 合成）、动画 `fx/pulse.js` / `fx/tableSounds.js` / `plus-motion.css`、出牌提示 `hint.js`、倍速 `speed.js`、指定武将开局 `sortie.js`、武将资料卡 `heroCard.js` / `seatHover.js` / `plus-hero.css`、手气卡 `luckyCard.js`、收走原版老入口 `trim.js`、手牌区各端排布 `deck.js` + `plus-deck.css`（手牌、技能键、「整理」、按钮条的大小位置都在 `deckGeometry()` 里算，不要在别处另写）；字体为 SIL OFL 开源字体子集），说明见该目录 `docs/plus-customization.md`。已在 noname 1.11.7 下实测可用。 |
-| 十周年神仙精选 | `apps/core/extension/十周年神仙精选/` | T0 将池开关 + 冥势力 + 冥赵云。将池名单在 `main/pool.js`。导入时通过 `window.decadePlus.registerRoster`（或 `window.decadePlusQueue` 队列，不依赖加载顺序）把名单登记给十周年UI 的武将图鉴。 |
+| 十周年神仙精选 | `apps/core/extension/十周年神仙精选/` | T0 将池开关 + 冥势力 + 冥赵云 + 自创三将（师勖、威司马炎、武朱元璋，代码在 `character/custom/`，明势力 ID 为 `daming`，实现约定见扩展内 README）。将池名单在 `main/pool.js`。导入时通过 `window.decadePlus.registerRoster`（或 `window.decadePlusQueue` 队列，不依赖加载顺序）把名单登记给十周年UI 的武将图鉴。 |
 
 ## 4. 五大系列武将 ID 清单（来自本仓库 `apps/core/character/` 的翻译表）
 
@@ -67,6 +67,9 @@ node scripts/custom/web/build.mjs   # 把 dist/ 加工成网页版 dist-web/（�
 始计/一将神将：`shen_guojia` 神郭嘉、`shen_xunyu` 神荀彧、`shen_sunce` 神孙策、`shen_taishici` 神太史慈、`shen_lusu` 神鲁肃
 经典神将：`shen_ganning` 神甘宁、`shen_caocao` `shen_simayi` `shen_lvbu` `shen_zhaoyun` `shen_zhugeliang` `shen_zhouyu` `shen_guanyu` `shen_lvmeng` `shen_liubei` `shen_luxun` `shen_zhangliao` `shen_sunquan` `shen_caopi` `shen_dianwei` `shen_zhenji` `shen_diaochan`
 界将：`xin_xusheng` 界徐盛、`xin_zhonghui` 界钟会
+
+**自创武将**（用户 Yidong 设计，全部由「十周年神仙精选」扩展提供）
+`zc_shixu` 师勖（魏，在将池里）、`zc_simayan` 威司马炎（晋）、`zc_zhuyuanzhang` 武朱元璋（明，势力 ID `daming`）。后两名标了 `isAiForbidden`，随机发不到，只能自己点。`zc_simazhong` 司马衷、`zc_zhuyunwen` 朱允炆只由技能中途换上，标了 `isUnseen`，不在任何列表里。
 
 ## 5. 将池实现与已知问题
 
