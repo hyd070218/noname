@@ -22,6 +22,10 @@
 	/** 缺的文件超过这么多就直接下整包，比一个个下快 */
 	const PACK_THRESHOLD = 300;
 	const PARALLEL = 12;
+	/** 切到别的应用超过这么久，回来时看看有没有新版（比 sw.js 的 PAGE_FRESH_MS 长，回大厅时才会真去取新页面） */
+	const AWAY_MS = 15 * 60 * 1000;
+	/** 安卓应用外壳给网页的本领（scripts/custom/android/）；浏览器里没有 */
+	const app = window.SgsApp;
 
 	const TYPES = {
 		js: "text/javascript",
@@ -310,6 +314,32 @@
 
 	/* ---------------- 载入游戏 ---------------- */
 
+	/**
+	 * 本体会新建一个空白 iframe，在里面再载入一遍沙盒脚本（noname/util/sandbox/）。空白 iframe 不归 sw.js 管，
+	 * 取文件直接走网络，断网时只能碰运气看浏览器 10 分钟的临时缓存还在不在，不在就整个游戏打不开。
+	 * 这里由页面自己从本机缓存取好，连同它引用的文件一起换成内存地址；build.mjs 把那一处改成来问这个函数。
+	 */
+	window.webRealmScript = async url => {
+		const ready = new Map();
+		const load = from => {
+			if (!ready.has(from)) ready.set(from, read(from));
+			return ready.get(from);
+		};
+		const read = async from => {
+			const response = await fetch(from);
+			if (!response.ok) throw new Error(`${from}：HTTP ${response.status}`);
+			let code = await response.text();
+			for (const [statement, head, name] of [...code.matchAll(/^((?:import|export)\b[^;"']*)"(\.[^"]+)"/gm)]) {
+				code = code.replace(statement, `${head}"${await load(new URL(name, from).href)}"`);
+			}
+			return URL.createObjectURL(new Blob([`${code}\n//# sourceURL=${from}`], { type: "text/javascript" }));
+		};
+		return load(url).catch(error => {
+			console.warn("沙盒脚本改从网络载入：", error);
+			return url;
+		});
+	};
+
 	async function launch() {
 		say("宫门开启中……");
 		const engine = await (await fetch(`${BASE}web/engine.json`)).json();
@@ -383,10 +413,53 @@
 	}
 
 	function hintInstall() {
-		if (standalone || !touch) return;
+		if (app || standalone || !touch) return;
 		const hint = splash.querySelector(".web-hint");
 		hint.textContent = apple ? "想全屏玩：点浏览器的「分享」按钮，选「添加到主屏幕」，以后从桌面图标打开" : "想全屏玩：点浏览器右上角菜单，选「添加到主屏幕」或「安装应用」，以后从桌面图标打开";
 		hint.hidden = false;
+	}
+
+	/** 应用一直留在后台时不会重新打开页面，也就不会检查更新：隔久了切回来补查一次。停在大厅就当场换新，正在打牌就等回大厅（那时本来就要刷新页面） */
+	function refreshOnReturn() {
+		let leftAt = 0;
+		document.addEventListener("visibilitychange", async () => {
+			if (document.hidden) {
+				leftAt = Date.now();
+				return;
+			}
+			if (!leftAt || Date.now() - leftAt < AWAY_MS || !navigator.serviceWorker?.controller) return;
+			leftAt = 0;
+			try {
+				const response = await fetch(`${BASE}?h=${Date.now()}`, { cache: "no-store" });
+				const page = response.ok ? await response.text() : "";
+				const latest = /const RELEASE = \{"version":"([\w-]+)"/.exec(page)?.[1];
+				if (!latest || latest === RELEASE.version) return;
+				await (await caches.open(META_CACHE)).put(PAGE_KEY, new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+				if (!document.querySelector(".plus-lobby.shown")) return;
+				// 本体在离开页面时会问“是否离开”，大厅里没有牌局可丢，不用问
+				window.onbeforeunload = null;
+				location.reload();
+			} catch {
+				// 没网就算了，下次再查
+			}
+		});
+	}
+
+	/** 导出存档、录像：本体用的是“下载链接”，安卓应用里没有下载这回事，改成交给系统另存 */
+	function saveThroughApp() {
+		if (typeof app?.save !== "function") return;
+		const click = HTMLAnchorElement.prototype.click;
+		HTMLAnchorElement.prototype.click = function () {
+			if (!this.hasAttribute("download") || !/^(blob|data):/.test(this.href)) return click.call(this);
+			fetch(this.href)
+				.then(response => response.blob())
+				.then(blob => {
+					const reader = new FileReader();
+					reader.onload = () => app.save(this.download || "noname", blob.type, reader.result.slice(reader.result.indexOf(",") + 1));
+					reader.readAsDataURL(blob);
+				})
+				.catch(error => console.error("导出失败：", error));
+		};
 	}
 
 	/* ---------------- 主流程 ---------------- */
@@ -419,6 +492,8 @@
 	askLandscape();
 	tameGestures();
 	hushInBackground();
+	refreshOnReturn();
+	saveThroughApp();
 	hintInstall();
 	main();
 })();

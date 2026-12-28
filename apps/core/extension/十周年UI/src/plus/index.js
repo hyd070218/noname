@@ -46,6 +46,7 @@ import { setupAimLine } from "./aimLine.js";
 import { setupCardFace } from "./cardFace.js";
 import { setupTable } from "./table.js";
 import { setupPerf } from "./perf.js";
+import { keepSpineRect } from "./rect.js";
 import { playSound } from "./audio.js";
 import { setupClicks, setupTableClicks } from "./clicks.js";
 import { setupTableSounds } from "./fx/tableSounds.js";
@@ -81,6 +82,7 @@ const start = () => {
 	step("预设应用", () => applyPresets());
 	step("安静开局", quietStart);
 	step("帧率护航", setupPerf);
+	step("骨骼动画量尺寸", keepSpineRect);
 	step("官方牌面补全", setupCardFace);
 	step("帧率显示", () => setFpsMeterEnabled(lib.config[PLUS_KEYS.fps] === true));
 	step("官方牌桌风格", setupTheme);

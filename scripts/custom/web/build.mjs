@@ -10,6 +10,7 @@
  * - 挑出游戏运行要用的文件，图片和语音压小（全量约 1.5 GB → 800 MB 以内，GitHub Pages 上限 1 GB）；
  * - 字体只留游戏里用得到的字和常用字（24 MB → 7 MB），手机第一次打开少下一大截；
  * - 生成文件清单 web/files.json（每个文件一个内容哈希，只更新变过的）和首次下载用的整包 web/core.pack；
+ * - 沙盒脚本换成从本机缓存载入（见 boot.js 的 webRealmScript），断网才打得开；
  * - 写入启动壳：index.html（含 boot.js、sound.js）、sw.js、preload.js、图标。
  *
  * 只依赖 Node 内置模块；不改动 dist/ 和任何源码。
@@ -211,6 +212,14 @@ fs.writeFileSync(path.join(target, "web/engine.json"), JSON.stringify({ importma
 for (const name of ["preload.js", "sw.js"]) fs.copyFileSync(path.join(here, name), path.join(target, name));
 fs.copyFileSync(path.join(here, "app.webmanifest"), path.join(target, "web/app.webmanifest"));
 for (const name of fs.readdirSync(path.join(here, "icons"))) fs.copyFileSync(path.join(here, "icons", name), path.join(target, "web", name));
+// 安卓应用外壳：几十 KB，打好了放在仓库里，跟着网页一起发布，手机浏览器打开 /sgs.apk 就能下载
+fs.copyFileSync(path.join(here, "../android/sgs.apk"), path.join(target, "sgs.apk"));
+
+// 本体在空白 iframe 里载入的沙盒脚本不经过 sw.js，断网就取不到；改成由 boot.js 从本机缓存取好再给它
+const realms = path.join(target, "noname/util/sandbox/initRealms.js");
+const realmsCode = fs.existsSync(realms) ? fs.readFileSync(realms, "utf8") : "";
+if (realmsCode.split("script.src = TARGET_URL;").length !== 2) fail("noname/util/sandbox/initRealms.js 里没有 script.src = TARGET_URL，本体换了载入沙盒的办法；对照 boot.js 的 webRealmScript 改，不改断网时会打不开");
+fs.writeFileSync(realms, realmsCode.replace("script.src = TARGET_URL;", "script.src = await window.webRealmScript(TARGET_URL);"));
 
 /* ---------------- 4. 清单与整包 ---------------- */
 
