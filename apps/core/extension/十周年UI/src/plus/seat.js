@@ -6,6 +6,7 @@
  * 2. 十周年UI 给正在想的人挂计时条时，写明他在想什么（恃才思考中、无懈思考中……）。
  */
 import { lib, game, ui, get, _status } from "noname";
+import { layoutDeck } from "./deck.js";
 import { h } from "./dom.js";
 
 /** 座位原始尺寸与官方比例：1280×720 的画布上武将牌是 143×198 */
@@ -42,6 +43,8 @@ export function updateSeatScale() {
 	scale = Math.round(scale * 100) / 100;
 	if (arena.style.getPropertyValue("--plus-seat-scale") !== String(scale)) arena.style.setProperty("--plus-seat-scale", String(scale));
 	arena.classList.toggle("plus-seat-scaled", on);
+	// 自己的武将牌大小变了，技能键、手牌区跟着重排
+	layoutDeck();
 }
 
 function installSeatScale() {

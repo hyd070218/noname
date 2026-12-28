@@ -493,3 +493,21 @@
 		display: none;
 	}
 }
+
+/* 平板、小屏手机（画布窄）：页签带着人数也要放得下 */
+@media (max-width: 760px), (max-width: 1180px) and (min-height: 561px) {
+	.plus-panel-codex .plus-tabs {
+		gap: 5px !important;
+	}
+
+	.plus-panel-codex .plus-tab {
+		padding: 0 4px !important;
+		font-size: 16px !important;
+		letter-spacing: 1px;
+	}
+
+	.plus-panel-codex .plus-tab small {
+		margin-left: 2px;
+		font-size: 12px !important;
+	}
+}

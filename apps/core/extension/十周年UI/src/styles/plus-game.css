@@ -310,10 +310,15 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 .plus-result-main {
 	position: relative;
 	width: min(1080px, 94%);
+	/* 再多的徽章、再矮的屏幕，标题和底下几个键都要露全：多出来的在中间两栏里滚 */
+	max-height: calc(100% - 16px);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 10px;
+}
+.plus-result-main > :not(.plus-result-body) {
+	flex: none;
 }
 .plus-result-seal {
 	position: relative;
@@ -382,6 +387,8 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 	animation: plus-fade-up 0.4s 0.7s forwards;
 }
 .plus-result-body {
+	flex: 0 1 auto;
+	min-height: 0;
 	display: flex;
 	gap: 16px;
 	width: 100%;
@@ -461,9 +468,14 @@ body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
 }
 .plus-result-side {
 	flex: 1;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+	overflow-y: auto;
+}
+.plus-result-side > * {
+	flex: none;
 }
 .plus-res-reward {
 	display: flex;
@@ -951,7 +963,7 @@ body.dui-plus-hud .popupContainer.deckMonitor {
 }
 body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
 	--bgColor: transparent;
-	width: min(1040px, 86%);
+	width: min(1040px, 94%);
 	height: min(78%, 600px);
 	border: 2px solid rgba(232, 194, 114, 0.85);
 	border-radius: 14px;
@@ -1014,7 +1026,7 @@ body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer
 body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer {
 	min-height: 0;
 	padding: 0 3px 4px 0;
-	overflow-y: auto;
+	overflow: hidden auto;
 	scroll-behavior: smooth;
 	overscroll-behavior: contain;
 }
@@ -1032,12 +1044,17 @@ body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer
 	box-shadow: 0 0 8px rgba(255, 200, 90, 0.5);
 }
 body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemName {
+	flex: 1 1 0;
+	min-width: 0;
+	letter-spacing: 0;
 	white-space: nowrap;
 	color: #3a1f05;
 	border-radius: 4px;
 	background: linear-gradient(180deg, #f6e3b4, #d9b46a);
 }
 body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemCount {
+	flex: none;
+	min-width: 30px;
 	color: #f2d48a;
 }
 body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .tip {

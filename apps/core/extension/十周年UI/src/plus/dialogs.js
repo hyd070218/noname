@@ -15,6 +15,7 @@
  */
 import { lib, game, ui, _status } from "noname";
 import { dressBody } from "./bodyMap.js";
+import { deck } from "./deck.js";
 import { askBoth, askLack } from "./guide.js";
 import { dressInfo, settleInfo, trimInfo } from "./infoBar.js";
 import { plusOn } from "./keys.js";
@@ -26,6 +27,13 @@ const SKIP = ["prompt", "fixed", "noupdate", "popped", "slim", "character", "hal
 const DENSITY = [1, 0.9, 0.82, 0.75, 0.68, 0.62, 0.56];
 /** 给要点的武将让地方时，先保证牌不小于这一档，不够就由说明栏少写几行 */
 const LEAST = 0.75;
+/**
+ * 手机横屏：十周年UI 按窗口高度算出来的牌只有 0.6 倍，挤一挤就看不清。改成从接近手牌的大小起步，档位分细一点，
+ * 缩到 LEAST_SHORT 还放不下时，先让说明栏少写几行，再往下缩
+ */
+export const SHORT_CARD = 0.8;
+const DENSITY_SHORT = [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64, 0.58, 0.52, 0.46, 0.4];
+const LEAST_SHORT = 0.76;
 /** 弹窗左右内边距与边框 */
 const PAD = 46;
 /** 观星类弹窗里，区域左边的名牌（连同间距、边框）和右边的「全选」各占多宽 */
@@ -64,6 +72,11 @@ const toggle = (node, cls, on) => {
 const setVar = (node, name, value) => {
 	if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
 };
+
+const isShort = () => !!deck()?.short;
+const steps = () => (isShort() ? DENSITY_SHORT : DENSITY);
+/** 牌最好不小于第几档 */
+const leastStep = () => (isShort() ? DENSITY_SHORT.indexOf(LEAST_SHORT) : DENSITY.indexOf(LEAST));
 
 const enabled = () => plusOn(lib, "theme") && !game.chess;
 
@@ -278,7 +291,10 @@ function moveHint(dialog) {
 
 /** 加上说明栏（infoBar.js）；观星类弹窗的操作说明并到这一栏里 */
 export function dressBottom(dialog, kind) {
-	if (dialog._plusInfo || (!kind && !dialog.classList.contains("plus-zone-dialog")) || !enabled()) return;
+	const zoned = dialog.classList.contains("plus-zone-dialog");
+	if (dialog._plusInfo || (!kind && !zoned) || !enabled()) return;
+	// 手机横屏上拆牌、顺牌不留说明栏：对方的牌多半是暗的，高度让给牌；想看说明长按那张牌
+	if (zoned && isShort()) return;
 	const hint = kind === "move" ? moveHint(dialog) : null;
 	dressInfo(dialog, hint?.text ?? (dialog.classList.contains("plus-rows-move") ? HINTS.areas : undefined));
 	if (!hint) return;
@@ -305,17 +321,17 @@ export function roomWidth(bottom, reach) {
 
 /**
  * 各排牌（或武将）在每一档下的缩放、一行放几张、一共占多高。一次量好，换档时不再读布局
- * @param {number} total - 观星类弹窗一共几张牌；0 表示普通弹窗
+ * @param {number} total - 观星类弹窗每个区域按放几张留宽；0 表示普通弹窗
  */
 function planRows(rows, room, total) {
-	const base = window.decadeUI?.zooms?.card || 0.864;
+	const base = isShort() ? SHORT_CARD : window.decadeUI?.zooms?.card || 0.864;
 	const sizes = rows.map(row => {
 		const first = row.firstElementChild;
 		const count = Math.max(total ? 3 : 1, total || row.childElementCount);
 		const people = !!first?.classList.contains("character");
 		return { row, count, scale: base * (people ? (count <= 6 ? 1.35 : 1.15) : 1), step: (first?.offsetWidth || 108) + 12, tall: (first?.offsetHeight || 142) + 10 };
 	});
-	return DENSITY.map(density => {
+	return steps().map(density => {
 		const plan = { lines: 1, height: 0, set: [] };
 		for (const { row, count, scale, step, tall } of sizes) {
 			const zoom = scale * density;
@@ -338,30 +354,51 @@ function usePlan({ set }) {
 	}
 }
 
-const overflow = dialog => dialog.contentContainer.scrollHeight - dialog.contentContainer.clientHeight;
+/** 还差多少像素才放得下。弹窗没顶到最高时一定放得下：这时多出来的几像素是武将牌的势力徽记、名条探出去的，不算 */
+const overflow = dialog => (dialog.offsetHeight < parseFloat(dialog.style.getPropertyValue("--plus-room-h")) - 1 ? 0 : dialog.contentContainer.scrollHeight - dialog.contentContainer.clientHeight);
 
 /**
  * 从第 i 档起往小里缩，直到弹窗里不用滚动。
  * 每换一档，弹窗里的牌都要重算一次样式，所以先按各排的高度估一估该缩到哪一档，中间几档不逐个试
+ * @returns {number} 最后用的是第几档
  */
 function shrink(dialog, plans, i) {
 	for (;;) {
 		usePlan(plans[i]);
 		const over = overflow(dialog);
-		if (over <= 1 || i >= plans.length - 1) return;
+		if (over <= 1 || i >= plans.length - 1) return i;
 		const { height } = plans[i];
 		do i++;
 		while (i < plans.length - 1 && height - plans[i].height < over - 1);
 	}
 }
 
-/** 缩小一档就能少一排的，直接从那一档开始；观星类的牌有先后，尽量缩到一排放得下 */
+/** 从第几档开始试：缩小一点就能少一排的，直接从那一档开始；观星类的牌有先后，尽量缩到一排放得下 */
+function firstStep(plans, total) {
+	if (total) return plans.findIndex(plan => plan.lines === 1);
+	const { lines } = plans[isShort() ? leastStep() : 1];
+	return plans.findIndex(plan => plan.lines === lines);
+}
+
 function layRows(dialog, rows, width, total) {
 	setVar(dialog, "--plus-room-w", `${width}px`);
-	if (!rows.length) return;
+	if (!rows.length) return 0;
 	const plans = planRows(rows, width - (total ? NAME_SIDE + (dialog.querySelector(".select-all") ? ALL_SIDE : 0) : 0), total);
-	const start = total ? plans.findIndex(plan => plan.lines === 1) : plans[1].lines < plans[0].lines ? 1 : 0;
-	shrink(dialog, plans, Math.max(0, start));
+	return shrink(dialog, plans, Math.max(0, firstStep(plans, total)));
+}
+
+/** 手机横屏：牌已经缩得太小时，说明栏先少写几行（观星、分牌的标题本来就写着怎么操作，整行让出来），再把牌放大 */
+function favorCards(dialog, step, again) {
+	const bar = dialog._plusInfo;
+	if (!bar || dialog.classList.contains("plus-behind")) return;
+	const tooSmall = () => step > leastStep() || overflow(dialog) > 1;
+	if (!tooSmall()) return;
+	bar.style.setProperty("--plus-info-lines", "1");
+	step = again();
+	if (!tooSmall() || !dialog.classList.contains("plus-fit-move")) return;
+	trimInfo(dialog, Infinity);
+	dialog.content.querySelector(":scope > .choosetomove:last-child")?.classList.add("plus-hint-raw");
+	again();
 }
 
 /**
@@ -416,7 +453,7 @@ function layLow(dialog, rows, bottom, { top, low }) {
 	const face = Math.round(top + (low - top) * FACE);
 	const width = roomWidth(bottom, bottom - face);
 	const plans = planRows(rows, width - (capRows(dialog) ? CAP_SIDE : 0), 0);
-	const least = DENSITY.indexOf(LEAST);
+	const least = leastStep();
 	/** 现在用的是第 i 档，还有富余就放大几档 */
 	const grow = i => {
 		const spare = parseFloat(dialog.style.getPropertyValue("--plus-room-h")) - dialog.offsetHeight + plans[i].height;
@@ -437,6 +474,16 @@ function layLow(dialog, rows, bottom, { top, low }) {
 	if (dialog._plusInfo) trimInfo(dialog, Infinity);
 	if (overflow(dialog) <= 1) return grow(plans.length - 1);
 	setVar(dialog, "--plus-room-h", `${Math.max(200, bottom - 4)}px`);
+}
+
+/**
+ * 观星、分牌：每个区域留几张牌的宽。一般按“全放在这里”留，搬来搬去大小不变；
+ * 手机横屏上牌多了会缩得太小，改成比眼下最多的那个区域多留一张，区域里的牌变多时再重排
+ */
+function spreadOf(rows) {
+	const counts = rows.map(row => row.childElementCount);
+	const all = counts.reduce((sum, count) => sum + count, 0);
+	return isShort() ? Math.min(all, Math.max(6, ...counts.map(count => count + 1))) : all;
 }
 
 /** 给弹窗打上类名（宽高从此跟着内容走），返回它的种类 */
@@ -462,7 +509,7 @@ export function markFit(dialog) {
  */
 export function fitDialog(dialog, kind, bottom) {
 	const rows = kind === "rows" ? [] : [...dialog.content.querySelectorAll(":scope > .buttons:not(.smallzoom):not(.plus-td-row):not(.scrollbuttons)")];
-	const total = kind === "move" ? rows.reduce((sum, row) => sum + row.childElementCount, 0) : 0;
+	const total = kind === "move" ? spreadOf(rows) : 0;
 	// 退到后面的弹窗收起了说明栏（controls.js 的 stepBack），这时不去量它、也不撤掉它
 	const hasInfo = () => !!dialog._plusInfo && !dialog.classList.contains("plus-behind");
 	// 还要到牌桌上点人的，不能盖住人
@@ -484,11 +531,12 @@ export function fitDialog(dialog, kind, bottom) {
 	dialog.classList.remove("plus-fit-low");
 	setVar(dialog, "--plus-room-h", `${Math.max(200, bottom - 4)}px`);
 	const room = roomWidth(bottom, ROW_REACH);
-	layRows(dialog, rows, room, total);
+	let step = layRows(dialog, rows, room, total);
 	// 比一排牌高的弹窗会伸到两侧座位旁边，再收窄一次
 	const height = dialog.offsetHeight;
 	const width = Math.min(room, height > ROW_REACH ? roomWidth(bottom, height) : room);
-	if (width < room) layRows(dialog, rows, width, total);
+	if (width < room) step = layRows(dialog, rows, width, total);
+	if (isShort() && rows.length) favorCards(dialog, step, () => layRows(dialog, rows, width, total));
 	const seats = aiming ? seatsBehind(dialog, bottom) : null;
 	if (seats) layLow(dialog, rows, bottom, seats);
 	// 牌缩到最小仍要滚动时，先让说明栏让位；还不够，才亮出滚动条

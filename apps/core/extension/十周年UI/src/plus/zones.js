@@ -11,7 +11,8 @@
  * 只搬动节点，按钮本身和 event.dialog.buttons 都不动，本体的点选、全选、AI 逻辑照常。
  */
 import { ui, _status } from "noname";
-import { roomWidth } from "./dialogs.js";
+import { deck } from "./deck.js";
+import { roomWidth, SHORT_CARD } from "./dialogs.js";
 import { trimInfo } from "./infoBar.js";
 
 const PICK_EVENTS = new Set(["discardPlayerCard", "gainPlayerCard", "choosePlayerCard"]);
@@ -26,6 +27,8 @@ const TITLE = 88;
 /** 弹窗左右内边距；除牌以外的高度（弹窗标题、两行说明、内边距），每行另有分区标题 */
 const PAD = 46;
 const FRAME_H = 145;
+/** 手机横屏上不留说明栏，内边距也收紧 */
+const FRAME_SHORT = 65;
 const LINE_H = 38;
 /** 弹窗上沿离牌桌顶至少这么多（与 controls.js 上提弹窗的上限一致） */
 const CEILING = 8;
@@ -56,12 +59,12 @@ function choosePlan(zones, base, bottom) {
 	const widest = Math.max(420, Math.min(860, ui.arena.offsetWidth - 270 - PAD));
 	let last = null;
 	for (const lines of splits) {
-		const heightOf = unit => FRAME_H + lines.length * (LINE_H + CARD_H * unit);
+		const heightOf = unit => (deck()?.short ? FRAME_SHORT : FRAME_H) + lines.length * (LINE_H + CARD_H * unit);
 		for (const room of [Math.min(widest, roomWidth(bottom, heightOf(base)) - PAD), widest]) {
 			for (const density of DENSITY) {
 				const unit = base * density;
 				last = { lines, room, density, unit };
-				if (lines.length > 1 && heightOf(unit) > bottom - CEILING) continue;
+				if ((lines.length > 1 || deck()?.short) && heightOf(unit) > bottom - CEILING) continue;
 				if (lines.every(line => lineWidth(line, leastOf, unit) <= room)) return last;
 			}
 		}
@@ -107,7 +110,7 @@ function layLine(line, room, unit) {
  */
 export function layZones(dialog, bottom) {
 	const zones = dialog._plusZones;
-	const base = window.decadeUI?.zooms?.card || 0.864;
+	const base = deck()?.short ? SHORT_CARD : window.decadeUI?.zooms?.card || 0.864;
 	const sign = [ui.arena.offsetWidth, base, Math.round(bottom)].join("|");
 	if (dialog.dataset.plusZones === sign) return;
 	dialog.dataset.plusZones = sign;
@@ -115,7 +118,7 @@ export function layZones(dialog, bottom) {
 	const width = Math.max(...lines.map(line => layLine(line, room, unit)));
 	zones[0].node.parentElement.style.width = `${Math.ceil(width) + 1}px`;
 	for (const zone of zones) {
-		if (density < 1) zone.row.style.setProperty("zoom", String(Math.round(unit * 1000) / 1000), "important");
+		if (density < 1 || deck()?.short) zone.row.style.setProperty("zoom", String(Math.round(unit * 1000) / 1000), "important");
 		else zone.row.style.removeProperty("zoom");
 		// 每行第一个分区左边不画分隔线；手牌单独占一行时撑满这一行
 		zone.node.classList.toggle(

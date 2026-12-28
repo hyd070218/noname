@@ -19,6 +19,7 @@
 import { lib, game, ui, _status } from "noname";
 import { wordConfirm } from "./ask.js";
 import { playSound } from "./audio.js";
+import { deck } from "./deck.js";
 import { dropLoneQuote } from "./dom.js";
 import { dressBottom, dressDialog, fitDialog, keepInside, markFit } from "./dialogs.js";
 import { syncCause, syncTip } from "./guide.js";
@@ -28,6 +29,8 @@ import { flushControlBar } from "./theme.js";
 import { arrangeZones, layZones } from "./zones.js";
 
 const MIN_GAP = 18;
+/** 手机横屏上高度金贵，只留出倒计时左边那块阶段牌的高度 */
+const MIN_GAP_SHORT = 10;
 /** 叠着两块弹窗时，它们之间留多宽 */
 const STACK_GAP = 10;
 const CN_DIGITS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
@@ -332,7 +335,7 @@ function applyClearance() {
 		flushControlBar();
 		let box = boxInArena(dialog);
 		if (!box) continue;
-		const floor = () => Math.min(obstacleTop(box) - MIN_GAP, dialog.classList.contains("plus-behind") ? ceiling : Infinity);
+		const floor = () => Math.min(obstacleTop(box) - (deck()?.short ? MIN_GAP_SHORT : MIN_GAP), dialog.classList.contains("plus-behind") ? ceiling : Infinity);
 		if (kind || dialog._plusZones) {
 			const bottom = Math.round(Math.min(box[1], floor()));
 			if (kind) fitDialog(dialog, kind, bottom);

@@ -9,6 +9,7 @@
  * 性能：鼠标移动时只做坐标比较；只有“指着的牌变了”才重新排一次，动画由合成线程播放，不逐帧读写布局。
  */
 import { lib, game, ui, _status } from "noname";
+import { deck } from "../deck.js";
 import { plusOn } from "../keys.js";
 import { Track, clock, FRAME_MS } from "./motion.js";
 import { cardAt, layoutHand, waveDelay } from "./ripple.js";
@@ -86,7 +87,8 @@ const metrics = () => {
 
 const layoutParams = (cards, m) => {
 	const style = lib.config.extension_十周年UI_newDecadeStyle;
-	const center = style === "codename" || ((style === "on" || style === "othersOff") && !lib.config.phonelayout);
+	// 十周年UI 在手机布局里让手牌靠左；手牌区由我们排的时候各端一样居中
+	const center = style === "codename" || ((style === "on" || style === "othersOff") && (!lib.config.phonelayout || !!deck()));
 	return {
 		n: cards.length,
 		card: m.card,

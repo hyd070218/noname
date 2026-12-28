@@ -95,7 +95,7 @@
 }
 
 /* 「视为使用」这类虚拟牌：十周年UI 在花色位置写“锦囊 / 基本 / 装备”，而牌面上本来就印着，两行字叠在一起 */
-#arena > .dialog .card.button.decade-card:is([data-suit="basic"], [data-suit="trick"], [data-suit="delay"], [data-suit="equip"]) > .suit-num > .suit {
+#arena > .dialog .card.button.decade-card:is([data-suit="basic"], [data-suit="trick"], [data-suit="delay"], [data-suit="equip"], [data-suit="基本"], [data-suit*="锦囊"], [data-suit="装备"]) > .suit-num > .suit {
 	display: none;
 }
 

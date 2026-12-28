@@ -396,6 +396,82 @@ body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
 	}
 }
 
+/* 结算：矮屏上标题收小，八名武将和徽章一屏放下，「再来一局」一排键露全 */
+@media (max-height: 560px) {
+	.plus-result-main {
+		max-height: calc(100% - 12px);
+		gap: 5px;
+	}
+
+	.plus-result-seal {
+		padding: 2px 28px 4px;
+	}
+
+	.plus-result-seal span {
+		font-size: 50px;
+	}
+
+	.plus-result-stamp {
+		scale: 0.8;
+	}
+
+	.plus-result-sub {
+		font-size: 15.5px;
+	}
+
+	.plus-res-row.head {
+		padding-top: 3px !important;
+		padding-bottom: 3px !important;
+	}
+
+	.plus-res-reward {
+		gap: 5px;
+		padding: 8px 12px;
+	}
+
+	.plus-result-side {
+		gap: 8px;
+	}
+
+	.plus-result-side .plus-badge {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		column-gap: 8px;
+		padding: 6px 8px;
+		text-align: left;
+	}
+
+	.plus-result-side .plus-badge > .plus-badge-medal {
+		grid-row: 1 / 3;
+		width: 34px;
+		height: 34px;
+		margin: 0;
+		font-size: 17px;
+		line-height: 32px;
+		text-align: center;
+	}
+
+	.plus-result-side .plus-badge > b {
+		font-size: 15px;
+	}
+
+	.plus-result-side .plus-badge > small {
+		grid-column: 2;
+		margin: 0;
+		font-size: 11.5px;
+		line-height: 1.25;
+	}
+
+	.plus-result-btns {
+		margin-top: 5px;
+	}
+
+	.plus-result-btns > .plus-btn {
+		height: 42px;
+	}
+}
+
 /* 平板：四名候选占满一行，空位落到第二行，收矮一点，倍率那一行不压窗口的边 */
 @media (max-width: 1180px) and (min-height: 561px) {
 	.plus-bid-slot {
@@ -404,7 +480,7 @@ body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
 	}
 }
 
-/* ===================== 4. 手机横屏：按键放大、往座位边上靠 ===================== */
+/* ===================== 4. 手机横屏：顶栏按键好点、看板名匾收紧（手牌区和技能键见 plus-deck.css） ===================== */
 
 @media (pointer: coarse) {
 	/* 顶栏按键看着不变，可点的范围上下各多出一截 */
@@ -420,19 +496,6 @@ body.plus-choosing #arena.decadeUI > :is(.hand-tip, #jindutiaopl) {
 }
 
 @media (pointer: coarse) and (max-height: 560px) {
-	/* 矮屏上自己的武将牌会收小，空出来的地方让给技能键 */
-	body.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI[data-right-layout="on"]:not(.dui-mobile) > :is(.skill-control, .gskill-control) {
-		right: calc(15px + 150px * var(--plus-seat-scale, 1.1)) !important;
-		width: calc(297px - 150px * var(--plus-seat-scale, 1.1)) !important;
-		max-width: none !important;
-	}
-
-	body.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > :is(.skillitem, .zhuanhuanji, .xiandingji, .locked) {
-		height: 36px !important;
-		font-size: 17px !important;
-		line-height: 34px !important;
-	}
-
 	/* 看板名匾一列收紧，「更换看板」不再被底栏压住半截 */
 	.plus-lobby.plus-lobby-official .plus-hero-side {
 		top: 10px;

@@ -114,7 +114,7 @@ function wrapUpdateSkillControl() {
 
 /* ---------------- 别人给的 / 模式自带的技能键 ---------------- */
 
-const COLUMN_GAP = 4;
+const COLUMN_GAP = 5;
 let watchedColumn = null;
 /** 尺寸变化的通知来得正好：刚排完版，读高度不会再触发一次排版 */
 const columnWatcher =

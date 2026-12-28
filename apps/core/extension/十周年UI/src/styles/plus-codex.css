@@ -411,9 +411,12 @@
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
+	/* 滚动条的位置一直留着：武将少的几栏没有滚动条，不留的话会多排出一列，切换时卡片忽大忽小 */
+	scrollbar-gutter: stable;
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-	grid-auto-rows: 148px;
+	grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+	/* 卡片裁切溢出，写 auto 时行高会被压到近乎 0，牌叠成一摞 */
+	grid-auto-rows: max-content;
 	gap: 12px 10px;
 	padding: 4px 8px 6px 2px;
 	align-content: start;
@@ -425,6 +428,8 @@
 	overflow: hidden;
 	cursor: pointer;
 	background: #1a0d07;
+	/* 高跟着宽走，哪一栏、哪种屏幕都是同一个比例，和开局候选武将一样 */
+	aspect-ratio: 8 / 11;
 	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
 	transition: transform 0.18s;
 }

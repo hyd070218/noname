@@ -27,7 +27,7 @@ const typing = node => !!node?.closest?.("input, textarea, select, [contentedita
 const mine = event => !!event?.isMine?.() || (event?.name === "gameDraw" && _status.imchoosing);
 
 /** 牌桌正在等我操作，而且没有别的界面盖着 */
-const ready = () => plusOn(lib, "shortcuts") && !!ui.arena && !_status.paused2 && !_status.auto && !window.inSplash && !ui.arena.classList.contains("paused") && !ui.intro && !(ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) && !document.querySelector(".plus-confirm-mask, #window > .popup-container:not(.hidden)") && mine(_status.event);
+const ready = () => plusOn(lib, "shortcuts") && !!ui.arena && !_status.paused2 && !_status.auto && !window.inSplash && !ui.arena.classList.contains("paused") && !ui.intro && !(ui.menuContainer && !ui.menuContainer.classList.contains("hidden")) && !document.querySelector(".plus-confirm-mask, #window > :is(.popup-container, .popupContainer.deckMonitor):not(.hidden)") && mine(_status.event);
 
 const usable = node => !!node?.isConnected && node.offsetHeight > 0 && !node.classList.contains("disabled") && !node.classList.contains("plus-cancel-void");
 
@@ -98,9 +98,9 @@ function pressNumber(index) {
 	return true;
 }
 
-/** 盖着牌桌的武将资料、资料卡：和点它外面一样收起来（悬停出来的那张由 seatHover.js 自己收） */
+/** 盖着牌桌的武将资料、资料卡、记牌器：和点它外面一样收起来（悬停出来的那张由 seatHover.js 自己收） */
 function closeCover() {
-	const cover = [...document.querySelectorAll("#window > .popup-container:not(.hidden):not(.removing):not(.plus-hover-intro)")].at(-1);
+	const cover = [...document.querySelectorAll("#window > :is(.popup-container, .popupContainer.deckMonitor):not(.hidden):not(.removing):not(.plus-hover-intro)")].at(-1);
 	if (!cover) return false;
 	pressNode(cover);
 	return true;

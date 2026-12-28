@@ -233,8 +233,6 @@
 }
 .plus-hero-card.pinned .plus-hc-body {
 	overflow-y: auto;
-	scrollbar-width: thin;
-	scrollbar-color: rgba(214, 174, 102, 0.5) transparent;
 }
 .plus-hero-card.pinned .plus-hc-skill-head .plus-voices {
 	margin-left: 0;

@@ -38,8 +38,9 @@
 .plus-sys {
 	display: flex !important;
 	flex-direction: column;
-	width: min(790px, 94vw);
-	height: min(600px, 92vh);
+	/* 按百分比算：页面整体缩放以后（fit.js），vw / vh 仍是缩放前的数，手机上窗口会只剩屏幕的三分之二高 */
+	width: min(790px, 94%);
+	height: min(600px, 94%);
 	padding: 6px;
 	border-radius: 10px;
 	background: repeating-linear-gradient(92deg, rgba(255, 220, 160, 0.035) 0 2px, transparent 2px 9px), linear-gradient(180deg, #5a3518 0%, #3b2110 46%, #2a170a 100%);
@@ -210,8 +211,6 @@
 		inset 0 0 26px rgba(120, 76, 28, 0.24);
 	color: #3e2410;
 	text-shadow: none;
-	scrollbar-width: thin;
-	scrollbar-color: #a8743a transparent;
 }
 
 .plus-sys-page > * {
@@ -742,8 +741,29 @@
 	color: #fff0c8;
 }
 
-/* 矮窗口：行距收一收，仍是一屏看完 */
+/* 矮窗口：标题栏和行距收一收，一屏多看两行 */
 @media (max-height: 560px) {
+	.plus-sys-head {
+		flex-basis: 42px;
+		margin-bottom: 2px;
+	}
+
+	.plus-sys-title {
+		height: 38px;
+	}
+
+	.plus-sys-title > span {
+		font-size: 23px;
+	}
+
+	.plus-sys-x {
+		top: 0;
+	}
+
+	.plus-sys-page {
+		padding: 10px 26px;
+	}
+
 	.plus-sys-page > .plus-sys-row.plus-sys-row {
 		min-height: 46px;
 	}

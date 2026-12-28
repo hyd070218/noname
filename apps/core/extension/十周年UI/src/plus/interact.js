@@ -499,6 +499,17 @@ function autoSortNow() {
 	sortTimer = 0;
 	if (!plusOn(lib, "autoSort", false) || !game.me || game.me.hasSkillTag?.("noSortCard")) return;
 	if (_status.dragged || ui.selected?.cards?.length) return;
+	sortBox();
+}
+
+/** 玩家点「整理」：立刻排好，之前自己拖过的顺序作废 */
+export function sortHandNow() {
+	if (!game.me || game.me.hasSkillTag?.("noSortCard")) return;
+	clearManualOrder();
+	sortBox();
+}
+
+function sortBox() {
 	const box = game.me.node?.handcards1;
 	if (!box) return;
 	const order = sortedHand();
