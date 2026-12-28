@@ -1,9 +1,9 @@
 /**
- * 自创三将（师勖、威司马炎、武朱元璋）共用的几样东西
+ * 自创武将共用的几样东西
  *
  * 强度定位：比武诸葛亮略强的十周年顶级武将。没有无敌、没有直接获胜，标记都有上限，强力效果都限次数。
  */
-import { game, get, lib } from "noname";
+import { game, get, lib, ui } from "noname";
 
 export const EXT = "十周年神仙精选";
 /** 技能语音：audio/skill/<技能名>1.mp3、2.mp3 */
@@ -11,6 +11,35 @@ export const SKILL_AUDIO = `ext:${EXT}/audio/skill:2`;
 
 /** 选目标时排除自己 */
 export const notSelf = player => target => target !== player;
+
+/**
+ * 【杀】或伤害类普通锦囊牌
+ * @param {Player | false} [player] - 按谁的视角看牌名；不写就看牌面
+ */
+export function isDamageCard(card, player = false) {
+	const name = get.name(card, player);
+	return name === "sha" || (lib.card[name]?.type === "trick" && !!get.tag({ name }, "damage"));
+}
+
+/** source 可以对 target 使用一张【杀】，无距离限制 */
+export function chasedBy(source, target, title) {
+	return source
+		.chooseToUse(
+			function (card, player, event) {
+				return get.name(card) === "sha" && lib.filter.filterCard.apply(this, arguments);
+			},
+			`${title}：可以对${get.translation(target)}使用一张【杀】`
+		)
+		.set("targetRequired", true)
+		.set("complexSelect", true)
+		.set("complexTarget", true)
+		.set("filterTarget", function (card, player, current) {
+			const { chased } = get.event();
+			return (current === chased || ui.selected.targets.includes(chased)) && lib.filter.targetEnabled.apply(this, arguments);
+		})
+		.set("chased", target)
+		.set("addCount", false);
+}
 
 /** 加标记，但不超过上限 */
 export function addCapped(player, mark, num, max) {

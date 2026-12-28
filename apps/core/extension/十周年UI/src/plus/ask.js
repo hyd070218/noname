@@ -123,8 +123,11 @@ export function askContext(event = _status.event) {
 export function wordConfirm() {
 	const { ok, cancel } = ui.confirm?.node ?? {};
 	if (!ok || !cancel) return;
-	const asks = isYesNo(_status.event) && !!askedSkill();
-	if (!asks && !ui.confirm._plusWords) return;
+	const event = _status.event;
+	const asks = isYesNo(event) && !!askedSkill();
+	// 按钮条是反复用的：上个回合写的「回合结束」会留到这次询问上，看着像点了就结束回合
+	const stale = !(event?.name === "chooseToUse" && event.type === "phase") && /^(回合结束|结束出牌)$/.test(cancel.textContent);
+	if (!asks && !stale && !ui.confirm._plusWords) return;
 	ui.confirm._plusWords = asks;
 	const label = ok.querySelector("span") ?? ok;
 	const yes = asks ? "发动" : "确定";
