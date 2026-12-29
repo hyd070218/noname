@@ -7,12 +7,13 @@ import * as zhuyuanzhang from "./character/custom/zhuyuanzhang.js";
 import * as hanwudi from "./character/custom/hanwudi.js";
 import * as lishimin from "./character/custom/lishimin.js";
 import * as qinshihuang from "./character/custom/qinshihuang.js";
+import * as taiqing from "./character/custom/taiqing.js";
 import { sharedSkill } from "./character/custom/shared.js";
 
 const EXT = "十周年神仙精选";
 
 /** 本扩展提供的武将 */
-const HEROES = [mingZhaoyun, shixu, simayan, zhuyuanzhang, hanwudi, lishimin, qinshihuang];
+const HEROES = [mingZhaoyun, shixu, simayan, zhuyuanzhang, hanwudi, lishimin, qinshihuang, taiqing];
 const collect = key => Object.assign({}, ...HEROES.map(hero => hero[key]));
 
 /** 将池在这些模式下生效 */
@@ -328,7 +329,7 @@ export default async function () {
 			[EXT]: `<ul>
 				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局/单挑的生效范围。
 				<li>名单在 extension/${EXT}/main/pool.js，改完刷新即可。
-				<li>【自创武将】师勖（魏）、威司马炎（晋）、武秦始皇（秦）、武汉武帝（汉）、武李世民（唐）、武朱元璋（明）。强度按十周年顶级武将设计，都会随机发到。
+				<li>【自创武将】师勖（魏）、威司马炎（晋）、武秦始皇（秦）、武汉武帝（汉）、武李世民（唐）、武朱元璋（明）、太清道德天尊（群）。强度按十周年顶级武将设计，都会随机发到。
 				<li>【冥赵云】冥势力，5 体力：惩魄（领域3）、冥袭、黯击。立绘与语音目前为神赵云占位，替换方法见 extension/${EXT}/README.md。
 			</ul>`,
 		},

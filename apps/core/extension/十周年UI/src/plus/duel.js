@@ -4,7 +4,7 @@
  * 底子是本体的「点将单挑」（single 模式的 dianjiang），它的打法照用，只换掉选将那一段：
  * 本体先问先手后手，再把两千多名武将的窗口连着弹两次。这里改成和斗地主、排位赛一样——
  * 六名候选里挑一名，可以「更换」、可以「自由选将」；对手由系统从同一批武将里抽，或者自己指定（大厅里选）。
- * 先后手随机，先手第一回合少摸一张，两边胜率才接近。
+ * 先手后手也在大厅里选：随机、自己先手、自己后手；不管谁先手，先手第一回合都少摸一张，两边胜率才接近。
  * 打开双将、单人控制（只有本体的高级菜单能开）时仍走本体原来的流程。
  */
 import { lib, game, ui, get, _status } from "noname";
@@ -27,6 +27,18 @@ export const FOE_KINDS = [
 ];
 export const foeKind = () => (lib.config[PLUS_KEYS.duelFoe] === "pick" ? "pick" : "random");
 export const saveFoeKind = kind => game.saveConfig(PLUS_KEYS.duelFoe, kind);
+
+/** 谁先动手：random 随机，first 自己先手，second 自己后手 */
+export const TURN_ORDERS = [
+	["random", "先后随机", "谁先动手由系统抽"],
+	["first", "我先手", "你先行动，第一回合少摸一张牌"],
+	["second", "我后手", "对手先行动，对手第一回合少摸一张牌"],
+];
+export const turnOrder = () => {
+	const kind = lib.config[PLUS_KEYS.duelOrder];
+	return kind === "first" || kind === "second" ? kind : "random";
+};
+export const saveTurnOrder = kind => game.saveConfig(PLUS_KEYS.duelOrder, kind);
 
 export const isDuel = () => get.mode() === "single" && _status.mode === "dianjiang";
 
@@ -127,7 +139,9 @@ async function chooseBoth() {
 	lib.init.onfree();
 	const me = game.me;
 	const foe = me.next;
-	[me.identity, foe.identity] = Math.random() < 0.5 ? ["zhu", "fan"] : ["fan", "zhu"];
+	const order = turnOrder();
+	const meFirst = order === "random" ? Math.random() < 0.5 : order === "first";
+	[me.identity, foe.identity] = meFirst ? ["zhu", "fan"] : ["fan", "zhu"];
 	me.showIdentity();
 	foe.showIdentity();
 
