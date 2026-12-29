@@ -26,7 +26,7 @@ export const TOGGLES = [
 	{
 		key: "lobby",
 		name: "十周年主大厅",
-		intro: "启动时进入十周年大厅（宫殿月夜、三大模式、武将图鉴、战绩战功）；牌桌右上角可「返回大厅」。关闭后恢复本体原来的开始界面。",
+		intro: "启动时进入十周年大厅（宫殿月夜、四种玩法、武将图鉴、战绩战功）；牌桌右上角可「返回大厅」。关闭后恢复本体原来的开始界面。",
 		init: true,
 		apply: bool => adoptLobbySplash(bool),
 	},

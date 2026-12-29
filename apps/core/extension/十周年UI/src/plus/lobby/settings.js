@@ -35,7 +35,7 @@ const SPEEDS = [
 	["vvfast", "极速", []],
 ];
 const ZOOMS = [80, 90, 100, 110, 120];
-const FREE_CHOOSE_MODES = ["identity", "doudizhu", "versus"];
+const FREE_CHOOSE_MODES = ["identity", "doudizhu", "versus", "single"];
 const IDENTITY_NUMBERS = ["5", "8"];
 /** 手气卡：开局可以整手换牌几次 */
 const LUCKY_CARDS = [
@@ -128,14 +128,7 @@ function slider(value, { onInput, onCommit }) {
 }
 
 /** 一行设置：左边名字（可选副标题与角标），右边控件 */
-const row = (name, control, hint, { tag, wide } = {}) =>
-	h(`div.plus-sys-row${wide ? ".wide" : ""}`, null, [
-		h("div.plus-sys-label", null, [
-			h("b", null, [name, tag ? h("i.plus-sys-tag", { text: tag }) : null]),
-			hint ? h("small", { text: hint }) : null,
-		]),
-		h("div.plus-sys-ctrl", null, [control]),
-	]);
+const row = (name, control, hint, { tag, wide } = {}) => h(`div.plus-sys-row${wide ? ".wide" : ""}`, null, [h("div.plus-sys-label", null, [h("b", null, [name, tag ? h("i.plus-sys-tag", { text: tag }) : null]), hint ? h("small", { text: hint }) : null]), h("div.plus-sys-ctrl", null, [control])]);
 
 const group = (title, items) => {
 	const valid = items.filter(Boolean);
@@ -472,12 +465,17 @@ function pageMode(ctx) {
 			["pool_doudizhu", "斗地主"],
 			["pool_versus", "欢乐成双"],
 			["pool_identity", "身份局"],
+			["pool_single", "单挑"],
 		].map(([name, label]) =>
 			h("label.plus-sys-check", null, [
-				sw(lib.config[key(name)] !== false, on => {
-					game.saveConfig(key(name), on);
-					changed();
-				}, label),
+				sw(
+					lib.config[key(name)] !== false,
+					on => {
+						game.saveConfig(key(name), on);
+						changed();
+					},
+					label
+				),
 				h("span", { text: label }),
 			])
 		);
@@ -495,7 +493,7 @@ function pageMode(ctx) {
 					"只出武庙、冥、谋、威、乐与标杆神将",
 					{ tag: "下局生效" }
 				),
-				row("分模式开关", subWrap, "单独控制三个模式是否启用精选将池", { wide: true }),
+				row("分模式开关", subWrap, "单独控制各个模式是否启用精选将池", { wide: true }),
 			])
 		);
 	}
@@ -627,7 +625,7 @@ function restoreDefaults() {
 	if (Number.parseInt(lib.config.ui_zoom, 10) !== 100) applyZoom(100);
 	if (poolInstalled()) {
 		game.saveConfig(POOL_KEY, true);
-		for (const k of ["pool_doudizhu", "pool_versus", "pool_identity"]) game.saveConfig(`extension_${POOL_EXT}_${k}`, true);
+		for (const k of ["pool_doudizhu", "pool_versus", "pool_identity", "pool_single"]) game.saveConfig(`extension_${POOL_EXT}_${k}`, true);
 	}
 	for (const mode of FREE_CHOOSE_MODES) game.saveConfig("free_choose", true, mode);
 	syncHudControls();

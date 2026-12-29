@@ -7,7 +7,7 @@
  * - 点「自由选将」打开浏览器（browser.js）：收藏、最近、精选、各系列、全部，加势力、品质和一个什么都能搜的搜索框；
  * - 点一下看技能，点「确定出战」或连点两下直接选定；双将模式先后点两名。返回则回到原来的候选。
  * 选定时才为所选武将建一个真正的本体按钮并按下「确定」，之后全部是本体自己的流程。
- * 只接管身份局、斗地主、欢乐成双；其余模式照旧用本体的窗口。
+ * 只接管身份局、斗地主、欢乐成双；单挑由 duel.js 直接要这个窗口，其余模式照旧用本体的。
  */
 import { lib, game, ui, get, _status } from "noname";
 import { createBrowser } from "./browser.js";
@@ -21,6 +21,9 @@ import { playSound } from "./audio.js";
 import { characterInfo } from "./roster.js";
 import { hpGems, skillScroll } from "./scroll.js";
 import { pressNode, selectRange } from "./selection.js";
+
+/** 松手之后，浏览器最迟多久会补发点击 */
+const GHOST_CLICK_MS = 350;
 
 let open = null;
 
@@ -61,6 +64,11 @@ function openPicker(dialog) {
 	closePicker();
 	const layer = h("div.plus-panel-layer.plus-ingame-layer.plus-picker-layer");
 	document.body.appendChild(layer);
+	// 触屏松手时窗口就开了，浏览器随后补发的那一下点击会落在窗口里，凭空点中一名武将
+	if (lib.config.touchscreen) {
+		const opened = performance.now();
+		layer.addEventListener("click", e => performance.now() - opened < GHOST_CLICK_MS && e.stopPropagation(), true);
+	}
 	const need = Math.max(1, selectRange(_status.event?.selectButton)[1] || 1);
 	/** 已选定的武将，按先后 */
 	let chosen = [];
@@ -141,7 +149,7 @@ function openPicker(dialog) {
 					shown ? favoriteStar(shown, { label: true }) : null,
 					h("button.plus-pick-go", {
 						type: "button",
-						text: "确定出战",
+						text: dialog.plusWords.confirm,
 						disabled: !ready,
 						onclick: confirm,
 					}),
@@ -150,7 +158,7 @@ function openPicker(dialog) {
 		);
 	};
 
-	const panel = createPanel({ layer, onClose: back, host: { context: "game" } }, "自由选将", "codex.plus-panel-picker", [browser.searchBox]);
+	const panel = createPanel({ layer, onClose: back, host: { context: "game" } }, dialog.plusWords.title, "codex.plus-panel-picker", [browser.searchBox]);
 	panel.root.dataset.view = "list";
 	panel.body.append(browser.root, side);
 	renderFoot();
@@ -185,11 +193,16 @@ function closePicker() {
 	current?.destroy();
 }
 
-/** 交给本体选将流程的空壳：打开它就打开浏览器，关上它就收起浏览器 */
-function createShell(exclude) {
+/**
+ * 交给本体选将流程的空壳：打开它就打开浏览器，关上它就收起浏览器
+ * @param {(id: string) => boolean} [exclude] - 返回 true 的武将不列出来
+ * @param {{ title?: string, confirm?: string }} [words] - 窗口标题、确定键上的字
+ */
+export function createPickShell(exclude, words = {}) {
 	const dialog = ui.create.dialog("hidden");
 	dialog.classList.add("plus-pick-shell");
 	dialog.plusExclude = exclude;
+	dialog.plusWords = { title: "自由选将", confirm: "确定出战", ...words };
 	for (const [name, after] of [
 		["open", () => openPicker(dialog)],
 		["close", () => open?.dialog === dialog && closePicker()],
@@ -210,7 +223,7 @@ export function setupPicker() {
 	const wrapped = function (...args) {
 		const [kind, exclude, ...rest] = args;
 		// 只有模式里「自由选将」用的那一种：("heightset") 或 ("heightset", 过滤函数)
-		if (plusOn(lib, "choose") && kind === "heightset" && !rest.length && (exclude === undefined || typeof exclude === "function") && supported()) return createShell(exclude);
+		if (plusOn(lib, "choose") && kind === "heightset" && !rest.length && (exclude === undefined || typeof exclude === "function") && supported()) return createPickShell(exclude);
 		return original.apply(this, args);
 	};
 	wrapped._plusPicker = true;

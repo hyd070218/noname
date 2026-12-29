@@ -17,11 +17,12 @@ const GOTO_LOBBY_KEY = "dui-plus-goto-lobby";
 /** 支持十周年大厅浮层的模式 */
 export const SUPPORTED_LOBBY_MODES = ["identity", "doudizhu", "versus", "guozhan", "single", "boss", "brawl"];
 
-/** 大厅三大模式 */
+/** 大厅里的几个模式 */
 export const LOBBY_MODES = {
 	doudizhu: { mode: "doudizhu", name: "斗地主" },
 	duo: { mode: "versus", name: "欢乐成双" },
 	identity: { mode: "identity", name: "经典身份" },
+	solo: { mode: "single", name: "单挑" },
 };
 
 const safeSession = {
@@ -81,7 +82,7 @@ const coverLobby = () => showCover("lobby", "十周年大厅", "宫门开启中�
 
 /**
  * 写入模式相关设置，返回是否有改动（牌桌浮层据此判断能否直接关闭大厅）
- * @param {"doudizhu"|"duo"|"identity"} key
+ * @param {"doudizhu"|"duo"|"identity"|"solo"} key
  * @param {{ players?: number }} [options]
  */
 function applyModeOptions(key, options = {}) {
@@ -99,13 +100,17 @@ function applyModeOptions(key, options = {}) {
 		set("player_number", String(options.players || 8), "identity");
 	} else if (key === "doudizhu") {
 		if (options.style) set("doudizhu_mode", options.style, "doudizhu");
+	} else if (key === "solo") {
+		set("single_mode", "dianjiang", "single");
+		set("double_character", "single", "single");
+		set("single_control", false, "single");
 	}
 	return changed;
 }
 
 /**
  * 从大厅进入模式
- * @param {"doudizhu"|"duo"|"identity"} key
+ * @param {"doudizhu"|"duo"|"identity"|"solo"} key
  * @param {Object} options
  * @param {{ close: Function }} host
  */
@@ -178,7 +183,7 @@ export function registerLobbySplash() {
 		},
 		preview(node) {
 			node.classList.add("plus-lobby-preview");
-			node.innerHTML = `<div class="plus-lobby-preview-text">十周年大厅<br><small>宫殿月夜 · 三大模式 · 武将图鉴</small></div>`;
+			node.innerHTML = `<div class="plus-lobby-preview-text">十周年大厅<br><small>宫殿月夜 · 四种玩法 · 武将图鉴</small></div>`;
 		},
 	};
 	if (lobbyEnabled()) {

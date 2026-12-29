@@ -15,6 +15,7 @@ import { plusOn } from "./keys.js";
 import { planSortie } from "./sortie.js";
 import { getKillCount } from "./fx/hooks.js";
 import { hidePreview } from "./hand/preview.js";
+import { foeKind, isDuel, planFoe } from "./duel.js";
 
 const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", guozhan: "国战", single: "单挑", brawl: "乱斗", boss: "挑战" };
 
@@ -169,6 +170,8 @@ function showScreen(resultbool, rows, result) {
 	const seal = { win: "大获全胜", lose: "败走麦城", tie: "握手言和" }[state];
 	const mode = get.mode();
 	const me = game.me;
+	// 单挑时对手是自己指定的，再来一局也还打他
+	const sameFoe = isDuel() && foeKind() === "pick" && rows.find(row => row.player !== me)?.name;
 
 	// 行数多时（八人局）自动收紧行高，整张战绩表在 1280×720 下不出滚动、不被裁切
 	const density = rows.length > 6 ? ".dense" : rows.length > 4 ? ".mid" : "";
@@ -206,11 +209,12 @@ function showScreen(resultbool, rows, result) {
 				}),
 				me?.name1
 					? h("button.plus-btn.big", {
-							text: "同将再战",
-							title: `还用${get.translation(me.name1)}再打一局`,
+							text: sameFoe ? "原班再战" : "同将再战",
+							title: sameFoe ? "双方武将都不换，再打一局" : `还用${get.translation(me.name1)}再打一局`,
 							onclick: () => {
 								playSound("enter");
 								planSortie(me.name1);
+								if (sameFoe) planFoe(sameFoe);
 								playAgain();
 							},
 						})

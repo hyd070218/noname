@@ -7,7 +7,7 @@
  * - 点击「认输」经二次确认后直接调用 `game.over(false)` 进入结算大屏；
  * - 本体顶栏（#system）与原版圆形按钮均收纳隐藏，绝不遮挡牌桌座次。
  */
-import { lib, game, ui, _status } from "noname";
+import { lib, game, ui, get, _status } from "noname";
 import { h, confirmBox } from "./dom.js";
 import { playSound } from "./audio.js";
 import { backToLobby, playAgain } from "./lobby/host.js";
@@ -17,6 +17,7 @@ import { rarityOf } from "./roster.js";
 import { isFast, toggleFast } from "./speed.js";
 import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
+import { isDuel } from "./duel.js";
 
 let hud = null;
 let pauseLayer = null;
@@ -174,12 +175,7 @@ export function openPauseOverlay() {
 			: null,
 	].filter(Boolean);
 
-	const card = h("div.plus-pause-card", { role: "dialog", "aria-modal": "true", "aria-label": "对局已暂停" }, [
-		h("div.plus-pause-title", null, [h("span", { text: "对局已暂停" })]),
-		h("div.plus-pause-sub", { text: modeTitle() }),
-		h("div.plus-pause-actions", null, actions),
-		h("div.plus-pause-hint", { text: lib.config.touchscreen ? "点一下空白处继续对局" : "按 Esc 或点击遮罩恢复对局" }),
-	]);
+	const card = h("div.plus-pause-card", { role: "dialog", "aria-modal": "true", "aria-label": "对局已暂停" }, [h("div.plus-pause-title", null, [h("span", { text: "对局已暂停" })]), h("div.plus-pause-sub", { text: modeTitle() }), h("div.plus-pause-actions", null, actions), h("div.plus-pause-hint", { text: lib.config.touchscreen ? "点一下空白处继续对局" : "按 Esc 或点击遮罩恢复对局" })]);
 
 	pauseLayer = h("div.plus-pause-layer", null, [card]);
 	pauseLayer.addEventListener("click", e => {
@@ -210,6 +206,7 @@ function modeTitle() {
 		const total = (game.players?.length || 0) + (game.dead?.length || 0) || Number(lib.config.mode_config?.identity?.player_number) || 8;
 		return `经典身份 · ${CN_COUNT[total] || `${total}人`}军争`;
 	}
+	if (mode === "single") return `单挑 · ${isDuel() ? "一对一" : get.translation(`${_status.mode}2`)}`;
 	return lib.translate?.[`${mode}_mode`] || "经典模式";
 }
 

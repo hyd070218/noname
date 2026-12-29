@@ -3,7 +3,7 @@
  * @description
  * - 顶部 46px 极细半透黑金状态条：方形官印头像、官阶、6 枚可点击系列勋章（武/冥/谋/威/乐/神，直达图鉴对应系列）、欢乐豆、段位；
  * - 中央全幅看板大将舞台（呼吸微动、势力光晕、左上竖排暗红烫金名匾、点击立绘播放台词水墨气泡）；
- * - 底部中央官方标志性「横向金丝模式切换带」：斗地主 | 欢乐成双(居中金匾) | 经典身份，上方浮现当前模式精简配置条；
+ * - 底部中央官方标志性「横向金丝模式切换带」：斗地主 | 欢乐成双 | 经典身份 | 单挑，选中的浮成金匾，上方浮现当前模式精简配置条；
  * - 底部通栏 50px 极简黑金导航坞：官阶战绩 | 武将图鉴 | 设置。
  */
 import { lib, game } from "noname";
@@ -15,6 +15,7 @@ import { characterLines, playLine } from "../skilltext.js";
 import { factionEmblem, rarityBadge } from "../emblem.js";
 import { playSound, unlockAudioOnGesture } from "../audio.js";
 import { planSortie } from "../sortie.js";
+import { FOE_KINDS, foeKind, saveFoeKind } from "../duel.js";
 import { warmCatalog } from "../catalog.js";
 import { createParticles } from "./particles.js";
 import { enterMode } from "./host.js";
@@ -31,6 +32,9 @@ const DDZ_STYLES = [
 
 /** 身份局人数配置 */
 const IDENTITY_SETUP = { 8: "1主 2忠 4反 1内", 5: "1主 1忠 2反 1内" };
+
+/** 本体的模式对应大厅哪块牌匾，其余的都算身份局 */
+const TAB_OF_MODE = { doudizhu: "doudizhu", versus: "duo", single: "solo" };
 
 /** 顶栏系列勋章（点击直达图鉴对应系列） */
 const SERIES_MEDALS = [
@@ -247,7 +251,7 @@ export function mountLobby(root, host) {
 	};
 
 	/* ---------------- 官方标志性：横向金丝模式切换带 ---------------- */
-	let activeMode = lib.config.mode === "doudizhu" ? "doudizhu" : lib.config.mode === "versus" ? "duo" : "identity";
+	let activeMode = TAB_OF_MODE[lib.config.mode] || "identity";
 	const readIdentityPlayers = () => (Number(lib.config.mode_config?.identity?.player_number) === 5 ? 5 : 8);
 	const readDdzStyle = () => {
 		const raw = lib.config.mode_config?.doudizhu?.doudizhu_mode || "normal";
@@ -269,6 +273,8 @@ export function mountLobby(root, host) {
 			enterMode("doudizhu", { style: ddzStyle }, host);
 		} else if (key === "duo") {
 			enterMode("duo", {}, host);
+		} else if (key === "solo") {
+			enterMode("solo", {}, host);
 		} else {
 			enterMode("identity", { players: identityPlayers }, host);
 		}
@@ -338,6 +344,29 @@ export function mountLobby(root, host) {
 					onclick: () => launchMode("duo"),
 				}),
 			]);
+		} else if (activeMode === "solo") {
+			subBar = h("div.plus-ribbon-sub", null, [
+				h(
+					"div.plus-ribbon-group",
+					null,
+					FOE_KINDS.map(([kind, name, hint]) =>
+						h(`button.plus-rchip${kind === foeKind() ? ".on" : ""}`, {
+							type: "button",
+							html: `${name}<em>${hint}</em>`,
+							onclick: () => {
+								saveFoeKind(kind);
+								playSound("tab");
+								renderRibbon();
+							},
+						})
+					)
+				),
+				h("button.plus-ribbon-go", {
+					type: "button",
+					text: "开始单挑",
+					onclick: () => launchMode("solo"),
+				}),
+			]);
 		} else {
 			subBar = h("div.plus-ribbon-sub", null, [
 				h(
@@ -392,7 +421,7 @@ export function mountLobby(root, host) {
 		};
 
 		if (switched) subBar.classList.add("switched");
-		modeRibbonWrap.replaceChildren(subBar, h("div.plus-mode-ribbon", null, [modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`), modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`), modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争")]));
+		modeRibbonWrap.replaceChildren(subBar, h("div.plus-mode-ribbon", null, [modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`), modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`), modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争"), modeBtn("solo", "单挑", FOE_KINDS.find(([kind]) => kind === foeKind())[1])]));
 	};
 
 	/* ---------------- 底部通栏官方黑金导航坞 ---------------- */
