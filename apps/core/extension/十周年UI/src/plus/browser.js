@@ -32,12 +32,13 @@ const EVERY = "全部";
 let lastTab = "";
 
 function cardHp(info) {
-	const finite = Number.isFinite(info.hp) && Number.isFinite(info.maxHp);
-	const hpText = finite ? `${info.hp}/${info.maxHp}` : "∞";
+	const [hp, maxHp] = [info.hp, info.maxHp].map(n => (Number.isFinite(n) ? String(n) : "∞"));
+	const finite = hp !== "∞" && maxHp !== "∞";
+	const hpText = hp === maxHp && !finite ? "∞" : `${hp}/${maxHp}`;
 	const node = h("div.plus-card-hp", { title: `体力 ${hpText}` });
 	if (!finite || info.maxHp > CARD_GEMS) {
 		node.classList.add("compact");
-		node.append(h("span.plus-hp-num", { text: finite ? String(info.hp) : "∞" }), h("span.plus-hp-slash", { text: "/" }), h("span.plus-hp-num", { text: finite ? String(info.maxHp) : "∞" }), h("i.plus-gem"));
+		node.append(h("span.plus-hp-num", { text: hp }), h("span.plus-hp-slash", { text: "/" }), h("span.plus-hp-num", { text: maxHp }), h("i.plus-gem"));
 		return node;
 	}
 	for (let i = 0; i < info.maxHp; i++) node.append(h(`i.plus-gem${i < info.hp ? "" : ".empty"}`));

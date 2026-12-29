@@ -125,3 +125,35 @@ body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons 
 		padding: 0 7px !important;
 	}
 }
+
+/* 太清道德天尊【混沌】：出基本牌的那一会儿，别人蒙一层冰，写“冻结” */
+.player > .zc-frost {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 8px;
+	font-family: var(--plus-brush, "xingkai"), xinwei;
+	font-size: 30px;
+	letter-spacing: 6px;
+	text-indent: 6px;
+	color: #f2fdff;
+	text-shadow:
+		0 0 6px #2a7fa6,
+		0 2px 4px rgba(4, 30, 48, 0.9);
+	background: radial-gradient(ellipse at 50% 45%, rgba(190, 236, 250, 0.12) 20%, rgba(150, 214, 238, 0.5) 78%, rgba(226, 250, 255, 0.78) 100%), linear-gradient(160deg, rgba(210, 244, 255, 0.34), rgba(60, 130, 170, 0.34));
+	box-shadow:
+		inset 0 0 14px rgba(238, 253, 255, 0.95),
+		0 0 10px rgba(140, 214, 244, 0.6);
+	pointer-events: none;
+	animation: zc-frost-in 0.22s ease-out both;
+}
+
+@keyframes zc-frost-in {
+	from {
+		opacity: 0;
+		transform: scale(1.12);
+	}
+}

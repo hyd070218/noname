@@ -46,6 +46,7 @@ export const PLUS_KEYS = {
 	lastMusic: "extension_十周年UI_plusLastMusic",
 	/** 单挑的对手怎么来：random 系统抽 / pick 自己指定 */
 	duelFoe: "extension_十周年UI_plusDuelFoe",
+	duelOrder: "extension_十周年UI_plusDuelOrder",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */
 	profile: "extension_十周年UI_plusProfile",
 };

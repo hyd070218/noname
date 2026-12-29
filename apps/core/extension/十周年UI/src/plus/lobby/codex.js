@@ -36,14 +36,15 @@ function toggleBan(id) {
  * 超过 5 体力改成「4 / 7 勾玉」紧凑数字，绝不撞品质徽章。
  */
 function detailCardHp(info) {
-	const finite = Number.isFinite(info.hp) && Number.isFinite(info.maxHp);
-	const hpText = finite ? `${info.hp}/${info.maxHp}` : "∞";
+	const [hp, maxHp] = [info.hp, info.maxHp].map(n => (Number.isFinite(n) ? String(n) : "∞"));
+	const finite = hp !== "∞" && maxHp !== "∞";
+	const hpText = hp === maxHp && !finite ? "∞" : `${hp}/${maxHp}`;
 	const armor = info.hujia ? h("span.plus-dp-hp-armor", { text: `+${info.hujia}`, title: `护甲 ${info.hujia}` }) : null;
 	if (finite && info.maxHp > 0 && info.maxHp <= CARD_GEMS) {
 		const gems = Array.from({ length: info.maxHp }, (_, i) => h(`i.plus-gem${i < info.hp ? "" : ".empty"}`));
 		return h("div.plus-dp-hp-stack.gems", { title: `体力 ${hpText}` }, [...gems, armor]);
 	}
-	return h("div.plus-dp-hp-stack", { title: `体力 ${hpText}` }, [h("span.plus-dp-hp-cur", { text: finite ? String(info.hp) : "∞" }), h("span.plus-dp-hp-sep", { text: "/" }), h("span.plus-dp-hp-max", { text: finite ? String(info.maxHp) : "∞" }), h("i.plus-gem"), armor]);
+	return h("div.plus-dp-hp-stack", { title: `体力 ${hpText}` }, [h("span.plus-dp-hp-cur", { text: hp }), h("span.plus-dp-hp-sep", { text: "/" }), h("span.plus-dp-hp-max", { text: maxHp }), h("i.plus-gem"), armor]);
 }
 
 /** 详情竖卡四角鎏金云纹包角（单个 SVG，四角各放一份、用 CSS 镜像） */

@@ -15,7 +15,7 @@ import { characterLines, playLine } from "../skilltext.js";
 import { factionEmblem, rarityBadge } from "../emblem.js";
 import { playSound, unlockAudioOnGesture } from "../audio.js";
 import { planSortie } from "../sortie.js";
-import { FOE_KINDS, foeKind, saveFoeKind } from "../duel.js";
+import { FOE_KINDS, TURN_ORDERS, foeKind, saveFoeKind, saveTurnOrder, turnOrder } from "../duel.js";
 import { warmCatalog } from "../catalog.js";
 import { createParticles } from "./particles.js";
 import { enterMode } from "./host.js";
@@ -361,6 +361,23 @@ export function mountLobby(root, host) {
 						})
 					)
 				),
+				h("span.plus-rsep"),
+				h(
+					"div.plus-ribbon-group",
+					null,
+					TURN_ORDERS.map(([kind, name, hint]) =>
+						h(`button.plus-rchip${kind === turnOrder() ? ".on" : ""}`, {
+							type: "button",
+							text: name,
+							title: hint,
+							onclick: () => {
+								saveTurnOrder(kind);
+								playSound("tab");
+								renderRibbon();
+							},
+						})
+					)
+				),
 				h("button.plus-ribbon-go", {
 					type: "button",
 					text: "开始单挑",
@@ -421,7 +438,10 @@ export function mountLobby(root, host) {
 		};
 
 		if (switched) subBar.classList.add("switched");
-		modeRibbonWrap.replaceChildren(subBar, h("div.plus-mode-ribbon", null, [modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`), modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`), modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争"), modeBtn("solo", "单挑", FOE_KINDS.find(([kind]) => kind === foeKind())[1])]));
+		// 选中时上面那排已经写着先后手，牌匾上再写就放不下了
+		const foeName = FOE_KINDS.find(([kind]) => kind === foeKind())[1];
+		const soloCap = activeMode === "solo" || turnOrder() === "random" ? foeName : `${foeName} · ${TURN_ORDERS.find(([kind]) => kind === turnOrder())[1]}`;
+		modeRibbonWrap.replaceChildren(subBar, h("div.plus-mode-ribbon", null, [modeBtn("doudizhu", "斗地主", `${room.name} · ${DDZ_STYLES.find(s => s[0] === ddzStyle)?.[1] || "休闲"}`), modeBtn("duo", "排位赛", `欢乐成双 · ${duo.name}`), modeBtn("identity", "经典场", identityPlayers === 8 ? "八人军争" : "五人军争"), modeBtn("solo", "单挑", soloCap)]));
 	};
 
 	/* ---------------- 底部通栏官方黑金导航坞 ---------------- */
