@@ -7,7 +7,7 @@ import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS, 
 import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
 
-const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局" };
+const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", single: "单挑" };
 const rate = (wins, games) => (games ? `${Math.round((wins / games) * 100)}%` : "—");
 
 const heroName = id => plain(lib.translate[id] || id || "");

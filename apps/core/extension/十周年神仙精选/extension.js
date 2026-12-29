@@ -20,6 +20,7 @@ const POOL_MODES = {
 	doudizhu: "斗地主",
 	versus: "欢乐成双(2v2)",
 	identity: "身份局",
+	single: "单挑",
 };
 
 /** 将池中实际可用的武将少于该数量时不做过滤，避免选将框卡死 */
@@ -42,6 +43,10 @@ function poolAppliesToCurrentGame() {
 	}
 	if (mode === "versus") {
 		return (_status.mode || get.config("versus_mode")) === "two";
+	}
+	// 新1v1、血战长坂坡、无限火力各有自己的名单，只管「点将单挑」
+	if (mode === "single") {
+		return (_status.mode || get.config("single_mode")) === "dianjiang";
 	}
 	return true;
 }
@@ -286,7 +291,7 @@ export default async function () {
 		config: {
 			pool: {
 				name: "十周年 T0 神仙将池",
-				intro: "开启后，在斗地主、欢乐成双(2v2)、身份局的选将框中只保留武庙/冥/十周年谋/威/乐系列与标杆神将；关闭即恢复全部武将。下一局生效。",
+				intro: "开启后，在斗地主、欢乐成双(2v2)、身份局、单挑的选将框中只保留武庙/冥/十周年谋/威/乐系列与标杆神将；关闭即恢复全部武将。下一局生效。",
 				init: true,
 			},
 			pool_doudizhu: {
@@ -299,7 +304,12 @@ export default async function () {
 				init: true,
 			},
 			pool_identity: {
-				name: "　└ 身份局生效（推荐八人军争）",
+				name: "　├ 身份局生效（推荐八人军争）",
+				init: true,
+			},
+			pool_single: {
+				name: "　└ 单挑生效",
+				intro: "只管大厅里的一对一单挑（本体叫「点将单挑」）；随机对手也从将池里抽。",
 				init: true,
 			},
 			pool_list: {
@@ -316,7 +326,7 @@ export default async function () {
 		},
 		help: {
 			[EXT]: `<ul>
-				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局的生效范围。
+				<li>【T0 神仙将池】默认开启，可在本扩展菜单中关闭，或分别关闭斗地主/2v2/身份局/单挑的生效范围。
 				<li>名单在 extension/${EXT}/main/pool.js，改完刷新即可。
 				<li>【自创武将】师勖（魏）、威司马炎（晋）、武秦始皇（秦）、武汉武帝（汉）、武李世民（唐）、武朱元璋（明）。强度按十周年顶级武将设计，都会随机发到。
 				<li>【冥赵云】冥势力，5 体力：惩魄（领域3）、冥袭、黯击。立绘与语音目前为神赵云占位，替换方法见 extension/${EXT}/README.md。

@@ -448,7 +448,7 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	flex-direction: column;
 	align-items: center;
 	gap: 10px;
-	width: min(840px, 92%);
+	width: min(900px, 92%);
 }
 
 .plus-ribbon-sub {
@@ -583,9 +583,9 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	min-width: 192px;
+	min-width: 172px;
 	height: 54px;
-	padding: 0 26px;
+	padding: 0 14px;
 	border: 0;
 	background: transparent;
 	color: #f8e9c8;
@@ -619,7 +619,7 @@ body #window > .menu-container:not(.hidden) ~ .popup-container {
 
 /* 居中浮起鎏金六角主牌匾（对照 01_lobby_modern.png「排位赛」） */
 .plus-ribbon-tab.on {
-	min-width: 260px;
+	min-width: 248px;
 	height: 76px;
 	z-index: 2;
 	isolation: isolate;
