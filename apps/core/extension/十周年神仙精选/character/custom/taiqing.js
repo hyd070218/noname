@@ -295,6 +295,9 @@ export const skill = {
 			source.addTempSkill("zc_xuanzu_ban");
 			source.markAuto("zc_xuanzu_ban", [[player, trigger.card.name]]);
 			await source.chooseToDiscard("玄祖：请弃置一张牌", "he", true);
+			if (source.isIn()) {
+				await source.loseHp();
+			}
 		},
 		subSkill: {
 			ban: {
@@ -410,7 +413,7 @@ export const translate = {
 	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。",
 
 	zc_xuanzu: "玄祖",
-	zc_xuanzu_info: "锁定技。其他角色对你使用的牌被你抵消后，其本回合不能再对你使用同名牌，且需弃置一张牌。",
+	zc_xuanzu_info: "锁定技。其他角色对你使用的牌被你抵消后，其本回合不能再对你使用同名牌，且需弃置一张牌并失去1点体力。",
 
 	zc_huanhua: "幻化",
 	zc_huanhua_info: "锁定技。每轮开始时，你的体力值变为1，然后从牌堆中部随机亮出一张牌，你猜测下一张随机亮出的牌点数小于它，还是大于或等于它：若猜对，你体力值+1（不封顶）并继续猜；若猜错，结束此流程。",
