@@ -16,6 +16,8 @@ const SANQING_GAIN = 3;
 const SANQING_HAND = 3;
 /** 【玄道】每濒死几次，便能令人弃牌；弃的张数、比对的倍数、扣减的体力上限也都是三 */
 const XUANDAO_CYCLE = 3;
+/** 【玄道】经历过这么多次濒死之后，判定换一套，也不用谁付代价 */
+const XUANDAO_LIMIT = 9;
 /** 体力上限，当地主、当主公也不加 */
 const MAX_HP = 3;
 /** 【幻化】每轮猜几次 */
@@ -119,6 +121,9 @@ function capMaxHp(player) {
 		player.update();
 	}
 }
+
+/** 【玄道】距上次令人弃牌，又濒死了几次 */
+const freshDyings = player => player.countMark("zc_xuandao") - (player.storage.zc_xuandao_spent ?? 0);
 
 const pointOf = card => get.number(card, false);
 const LESS = "小于";
@@ -361,19 +366,30 @@ export const skill = {
 		logTarget: () => game.filterPlayer(),
 		async content(event, trigger, player) {
 			player.addMark("zc_xuandao", 1, false);
+			const waning = player.countMark("zc_xuandao") > XUANDAO_LIMIT;
+			if (waning) {
+				game.log(player, "已历九次濒死，", "#g【玄道】", "改看点数之和是否为3的倍数，或花色是否均相同");
+			}
 			const signs = [];
 			for (const current of game.filterPlayer().sortBySeat(player)) {
 				if (!current.isIn()) {
 					continue;
 				}
-				const { card, color, number } = await current.judge(() => 0).forResult();
+				const { card, color, number, suit } = await current.judge(() => 0).forResult();
 				if (card) {
-					signs.push({ color, number, type: get.type2(card) });
+					signs.push({ color, number, suit, type: get.type2(card) });
 				}
 			}
 			const same = key => signs.every(sign => sign[key] === signs[0][key]);
-			const aligned = signs.length > 0 && ((same("color") && same("type")) || same("number"));
-			if (aligned && (await paysForKill(trigger.source, player))) {
+			let spent;
+			if (waning) {
+				const sum = signs.reduce((total, { number }) => total + number, 0);
+				spent = signs.length > 0 && (sum % XUANDAO_CYCLE === 0 || same("suit"));
+				game.log("判定牌点数合计", `#y${sum}`, spent ? "，判定对上，" : "，判定没对上，", player, spent ? "继续濒死" : "回复体力");
+			} else {
+				spent = signs.length > 0 && ((same("color") && same("type")) || same("number")) && (await paysForKill(trigger.source, player));
+			}
+			if (spent) {
 				player.popup("道尽");
 				return;
 			}
@@ -382,7 +398,10 @@ export const skill = {
 		marktext: "道",
 		intro: {
 			name: "玄道",
-			content: "已经历#次濒死，每满三次便可令一名角色弃置三张牌",
+			content(storage) {
+				const left = XUANDAO_LIMIT - storage;
+				return [`已经历${storage}次濒死，每满三次便可令一名角色弃置三张牌`, left > 0 ? `再经历${left}次后，判定改看点数之和是否为3的倍数，或花色是否均相同` : "判定已改为：点数之和是3的倍数，或花色均相同，便继续濒死"].join("<br>");
+			},
 		},
 		group: "zc_xuandao_trial",
 		subSkill: {
@@ -390,10 +409,10 @@ export const skill = {
 				audio: "zc_xuandao",
 				trigger: { player: "dyingAfter" },
 				filter(event, player) {
-					return player.isIn() && player.countMark("zc_xuandao") >= XUANDAO_CYCLE && game.hasPlayer(target => target.countDiscardableCards(target, "he") > 0);
+					return player.isIn() && freshDyings(player) >= XUANDAO_CYCLE && game.hasPlayer(target => target.countDiscardableCards(target, "he") > 0);
 				},
 				async cost(event, trigger, player) {
-					player.removeMark("zc_xuandao", XUANDAO_CYCLE, false);
+					player.storage.zc_xuandao_spent = (player.storage.zc_xuandao_spent ?? 0) + XUANDAO_CYCLE;
 					event.result = await player
 						.chooseTarget("玄道：是否令一名角色弃置三张牌？", "若弃置牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限", (card, player, target) => target.countDiscardableCards(target, "he") > 0)
 						.set("ai", target => {
@@ -557,7 +576,7 @@ export const translate = {
 	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点，你的拼点牌改为从牌堆底三张牌中选择一张。若你赢，其下一次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数与摸牌数便减一。锁定技，你的手牌上限始终+3。",
 
 	zc_xuandao: "玄道",
-	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。你每经历三次濒死，便可以令一名角色弃置三张牌（不足则全弃），若这些牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限。",
+	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。你经历九次濒死后，此判定改为：若这些判定牌点数之和是3的倍数，或花色均相同，则你继续濒死；否则你回复体力至1点。你每经历三次濒死，便可以令一名角色弃置三张牌（不足则全弃），若这些牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限。",
 
 	zc_tianci: "天慈",
 	zc_tianci_info: "锁定技。你第一次将要击杀一名其他角色时（救治都已无效），改为令其获得“慈”标记：其回复体力至1点，扣减3点体力上限（至少保留1点），永久失去三个武将技能（不足则全部失去），摸三张牌，手牌上限与攻击范围永久+3；若此时是你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时，只能自救，并随机废除一个装备栏（头一次不废除宝物栏，且失去“慈”增加的手牌上限）。其装备栏全部废除时，其直接阵亡，你获得其原有的全部技能（包括已失去的），直到游戏结束。",
