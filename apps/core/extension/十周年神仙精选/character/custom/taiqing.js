@@ -6,13 +6,13 @@
  * 靠【混沌】让别人在他出基本牌时什么都发动不了，靠【三清】把一张伤害牌打成三张。
  * 【天慈】步骤多，单独放在 tianci.js。
  */
-import { lib, game, ui, get } from "noname";
+import { lib, game, ui, get, _status } from "noname";
 import { EXT, SKILL_AUDIO, isDamageCard, restoreTo } from "./shared.js";
 import { tianciSkill } from "./tianci.js";
 
 /** 【三清】第一次拼点的收益，本回合每多拼一次减一 */
 const SANQING_GAIN = 3;
-/** 【三清】的手牌上限加成 */
+/** 【三清】的手牌上限，始终是这个数，体力和别的技能都改不了 */
 const SANQING_HAND = 3;
 /** 【玄道】每濒死几次，便能令人弃牌；弃的张数、比对的倍数、扣减的体力上限也都是三 */
 const XUANDAO_CYCLE = 3;
@@ -27,11 +27,29 @@ const HUANHUA_GUESSES = 2;
 const freezing = new Set();
 const isFreezing = () => {
 	for (const evt of freezing) {
-		if (evt.finished) freezing.delete(evt);
+		// 有的技能会“结束一切结算”，牌的事件停在半路、永远不会标成结束，所以还要看它是不是仍在进行
+		if (evt.finished || !isUnderway(evt)) freezing.delete(evt);
 	}
 	return freezing.size > 0;
 };
-const frozenPlayers = () => game.players.concat(game.dead).filter(current => current.skills.includes("zc_hundun_frozen"));
+const isUnderway = evt => {
+	for (let current = _status.event; current; current = current.parent) {
+		if (current === evt) return true;
+	}
+	return false;
+};
+const thaw = () => {
+	for (const current of game.players.concat(game.dead)) {
+		if (current.skills.includes("zc_hundun_frozen")) current.removeSkill("zc_hundun_frozen");
+	}
+};
+const anyFrozen = () => game.players.concat(game.dead).some(current => current.skills.includes("zc_hundun_frozen"));
+
+/** 【三清】拼点时，点数是几的倍数视为 K */
+const CLASH_MULTIPLE = 3;
+const KING = 13;
+const isKingly = point => point > 0 && point < KING && point % CLASH_MULTIPLE === 0;
+const clashPoint = card => (isKingly(pointOf(card)) ? KING : pointOf(card));
 
 /** 本回合用【三清】拼过点的角色 */
 const comparedTargets = player => player.getStorage("zc_sanqing_used");
@@ -41,6 +59,9 @@ const canDuel = (player, target) => target !== player && !comparedTargets(player
 
 /** 手里有没有能用在 target 身上的伤害牌，电脑靠它决定想赢还是想输 */
 const hasDamageCardFor = (player, target) => player.hasCard(card => isDamageCard(card, player) && player.canUse(card, target) && get.effect(target, card, player, player) > 0, "hs");
+
+/** 【三清】对方怎么挑拼点牌：向着太清的挑小的，不然挑大的，差不多时出不值钱的 */
+const clashChoice = (player, target) => card => (get.attitude(target, player) > 0 ? -1 : 1) * clashPoint(card) - get.value(card, target) / 5;
 
 /** 从牌堆中部随机挑一张还没亮过的牌（掐头去尾各四分之一），牌留在原处 */
 function peekMiddle(seen) {
@@ -184,6 +205,8 @@ export const skill = {
 				}
 			},
 		},
+		// 结算到一半失去这个技能，也不能把别人一直冻着
+		onremove: thaw,
 		group: ["zc_hundun_thaw", "zc_hundun_plain"],
 		subSkill: {
 			// 转化来的伤害牌（两张牌当【杀】之类）颜色在转化时就定了，用出来时再抹掉
@@ -203,7 +226,8 @@ export const skill = {
 				},
 			},
 			thaw: {
-				trigger: { player: ["useCardAfter", "useCardCancelled", "respondAfter", "respondCancelled"] },
+				// global 那几个时机是保险：牌的结算被别的技能掐断时，前面几个都不会来
+				trigger: { player: ["useCardAfter", "useCardCancelled", "respondAfter", "respondCancelled"], global: ["useCardBefore", "phaseBefore", "phaseAfter"] },
 				forced: true,
 				silent: true,
 				popup: false,
@@ -211,13 +235,9 @@ export const skill = {
 				priority: 100,
 				forceDie: true,
 				filter() {
-					return !isFreezing() && frozenPlayers().length > 0;
+					return !isFreezing() && anyFrozen();
 				},
-				async content() {
-					for (const current of frozenPlayers()) {
-						current.removeSkill("zc_hundun_frozen");
-					}
-				},
+				content: async () => thaw(),
 			},
 			told: { charlotte: true },
 			frozen: {
@@ -272,12 +292,12 @@ export const skill = {
 			const num = SANQING_GAIN + 1 - comparedTargets(player).length;
 			const wantWin = num > 1 && get.attitude(player, target) < 0 && hasDamageCardFor(player, target);
 			const { links } = await player
-				.chooseButton(["三清：从牌堆底三张牌中选择你的拼点牌", get.bottomCards(3, true)], true)
+				.chooseButton(["三清：选择你的拼点牌（3、6、9、Q视为K）", get.bottomCards(3, true)], true)
 				.set("wantWin", wantWin)
-				.set("ai", button => (get.event().wantWin ? 1 : -1) * pointOf(button.link) + 14)
+				.set("ai", button => (get.event().wantWin ? 1 : -1) * clashPoint(button.link) + 14)
 				.forResult();
 			await game.cardsGotoOrdering(links);
-			const next = player.chooseToCompare(target);
+			const next = player.chooseToCompare(target, clashChoice(player, target));
 			next.fixedResult = { ...next.fixedResult, [player.playerid]: links[0] };
 			const { bool, cancelled } = await next.forResult();
 			if (cancelled) {
@@ -296,8 +316,56 @@ export const skill = {
 				game.log(target, "下一次被伤害牌指定时，此牌对其结算", `#y${get.cnNumber(storage)}次`);
 			}
 		},
+		group: ["zc_sanqing_king", "zc_sanqing_edge"],
 		subSkill: {
 			used: { charlotte: true, onremove: true },
+			// 太清参与的拼点，双方点数为 3 的倍数的牌都视为 K；要赶在别人“点数加几”之前
+			king: {
+				trigger: { global: "compare" },
+				forced: true,
+				silent: true,
+				popup: false,
+				firstDo: true,
+				priority: 50,
+				filter(event, player) {
+					return [event.player, event.tempplayer, event.target, ...(event.targets ?? [])].includes(player) && (isKingly(event.num1) || isKingly(event.num2));
+				},
+				async content(event, trigger) {
+					// 等两张牌翻过来再报，不然字比牌先出来
+					await game.delay(0, 500);
+					for (const [num, card, owner] of [
+						["num1", "card1", trigger.tempplayer ?? trigger.player],
+						["num2", "card2", trigger.target],
+					]) {
+						if (isKingly(trigger[num])) {
+							trigger[num] = KING;
+							game.log(trigger[card], "视为", "#yK");
+							owner?.popup("拼点牌视为K", "metal");
+						}
+					}
+				},
+			},
+			// 点数相同也算太清赢
+			edge: {
+				trigger: { player: "compareFixing", target: "compareFixing" },
+				forced: true,
+				silent: true,
+				popup: false,
+				lastDo: true,
+				filter(event, player) {
+					if (event.forceWinner) {
+						return false;
+					}
+					if (event.compareMeanwhile) {
+						// 好几个人一起拼点：没人独占最大，而他正是最大之一
+						return !event.winner && (event.player === player ? event.num1 : event.num2) === event.maxNum;
+					}
+					return event.num1 === event.num2;
+				},
+				async content(event, trigger, player) {
+					trigger.forceWinner = player;
+				},
+			},
 			echo: {
 				charlotte: true,
 				trigger: { target: "useCardToTargeted" },
@@ -310,7 +378,9 @@ export const skill = {
 					const extra = player.storage.zc_sanqing_echo - 1;
 					const use = trigger.getParent();
 					player.removeSkill("zc_sanqing_echo");
-					player.popup("三清", "metal");
+					player.addTempSkill("zc_sanqing_beat");
+					use.zcBeats ??= new Map();
+					use.zcBeats.set(player, 0);
 					game.log(trigger.card, "对", player, "结算", `#y${get.cnNumber(extra + 1)}次`);
 					if (use.targets.length === 1 || get.info(trigger.card, false).multitarget) {
 						use.effectCount += extra;
@@ -338,9 +408,28 @@ export const skill = {
 					},
 				},
 			},
+			// 每次结算都报一下是第几次，不然被闪掉、无懈掉的那几次看不出来
+			beat: {
+				charlotte: true,
+				trigger: { target: "useCardToBegin" },
+				forced: true,
+				silent: true,
+				popup: false,
+				firstDo: true,
+				filter(event, player) {
+					return !!event.getParent().zcBeats?.has(player);
+				},
+				async content(event, trigger, player) {
+					const { zcBeats } = trigger.getParent();
+					const count = zcBeats.get(player) + 1;
+					zcBeats.set(player, count);
+					player.popup(`三清·第${get.cnNumber(count, true)}次`, "metal");
+					game.log(trigger.card, "对", player, `第${get.cnNumber(count, true)}次结算`);
+				},
+			},
 		},
 		mod: {
-			maxHandcard: (player, num) => num + SANQING_HAND,
+			maxHandcardFinal: () => SANQING_HAND,
 		},
 		ai: {
 			order: 11,
@@ -573,7 +662,7 @@ export const translate = {
 	zc_hundun_info: "锁定技。你使用牌无距离限制，你的伤害牌均为无色。当你使用或打出基本牌时，其他角色的所有技能与装备（包括宝物）均被冻结，直到此牌结算完成。",
 
 	zc_sanqing: "三清",
-	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点，你的拼点牌改为从牌堆底三张牌中选择一张。若你赢，其下一次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数与摸牌数便减一。锁定技，你的手牌上限始终+3。",
+	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点，你的拼点牌改为从牌堆底三张牌中选择一张。若你赢，其下一次成为伤害牌（【杀】【决斗】【火攻】【南蛮入侵】【万箭齐发】等）的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数与摸牌数便减一。锁定技，你拼点时，点数为3的倍数的拼点牌均视为K，点数与对方相同也算你赢；你的手牌上限始终为3。",
 
 	zc_xuandao: "玄道",
 	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。你经历九次濒死后，此判定改为：若这些判定牌点数之和是3的倍数，或花色均相同，则你继续濒死；否则你回复体力至1点。你每经历三次濒死，便可以令一名角色弃置三张牌（不足则全弃），若这些牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限。",
