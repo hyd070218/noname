@@ -5,7 +5,7 @@
  * “将要击杀”取 dieBefore：濒死求救的一圈已经走完、谁都没救回来，马上判阵亡的那一刻。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { SKILL_AUDIO, brief, isDamageCard, restoreTo } from "./shared.js";
+import { SKILL_AUDIO, brief, cutMaxHp, isDamageCard, restoreTo } from "./shared.js";
 
 const MERCY = "zc_tianci_mercy";
 /** 扣减的体力上限、失去的技能、摸的牌、加的手牌上限与攻击范围，手稿里都是三 */
@@ -103,10 +103,7 @@ export const tianciSkill = {
 			target.addSkill(MERCY);
 			flash(target, "慈");
 			await restoreTo(target, 1);
-			const { maxHp } = target;
-			if (maxHp > 1) {
-				await target.loseMaxHp(Math.min(THREE, maxHp - 1));
-			}
+			await cutMaxHp(target, THREE);
 			const lost = await chooseLost(player, target);
 			if (lost.length) {
 				target.storage[MERCY].lost = lost;

@@ -7,7 +7,7 @@
  * 【天慈】步骤多，单独放在 tianci.js。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { EXT, SKILL_AUDIO, isDamageCard, restoreTo } from "./shared.js";
+import { EXT, SKILL_AUDIO, cutMaxHp, cuttableMaxHp, isDamageCard, restoreTo } from "./shared.js";
 import { tianciSkill } from "./tianci.js";
 
 /** 【三清】第一次拼点的收益，本回合每多拼一次减一 */
@@ -138,7 +138,7 @@ function cheapestDiscard(player, num) {
 	let best = { total: Infinity, picked: [] };
 	const walk = (from, picked) => {
 		if (picked.length === num) {
-			const total = picked.reduce((sum, { cost }) => sum + cost, missesThree(picked.map(({ point }) => point)) ? 100 : 0);
+			const total = picked.reduce((sum, { cost }) => sum + cost, cuttableMaxHp(player, XUANDAO_CYCLE) && missesThree(picked.map(({ point }) => point)) ? 100 : 0);
 			if (total < best.total) {
 				best = { total, picked };
 			}
@@ -523,12 +523,12 @@ export const skill = {
 				async cost(event, trigger, player) {
 					player.storage.zc_xuandao_spent = (player.storage.zc_xuandao_spent ?? 0) + XUANDAO_CYCLE;
 					event.result = await player
-						.chooseTarget("玄道：是否令一名角色弃置三张牌？", "若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限", (card, player, target) => target.countDiscardableCards(target, "he") > 0)
+						.chooseTarget("玄道：是否令一名角色弃置三张牌？", "若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限（至少留1点）", (card, player, target) => target.countDiscardableCards(target, "he") > 0)
 						.set("ai", target => {
 							const player = get.player();
 							const att = get.attitude(player, target);
-							// 牌越少越难躲；体力上限不多于三的，躲不开就是死
-							return -att * ((target.countCards("he") > XUANDAO_CYCLE ? 1 : 1.6) + (target.maxHp <= XUANDAO_CYCLE ? 0.8 : 0));
+							// 牌越少越难躲；体力上限至少留 1 点，扣得越多越值
+							return -att * ((target.countCards("he") > XUANDAO_CYCLE ? 1 : 1.6) + cuttableMaxHp(target, XUANDAO_CYCLE) * 0.3);
 						})
 						.forResult();
 				},
@@ -538,7 +538,7 @@ export const skill = {
 					const { cards } = await target
 						.chooseToDiscard("he", num, true)
 						.set("prompt", `玄道：请弃置${get.cnNumber(num)}张牌`)
-						.set("prompt2", "若各牌点数及点数之和均不为3的倍数，你扣减3点体力上限")
+						.set("prompt2", "若各牌点数及点数之和均不为3的倍数，你扣减3点体力上限（至少留1点）")
 						.set("plan", cheapestDiscard(target, num))
 						.set("ai", card => (get.event().plan.includes(card) ? 20 : 1) - get.value(card) / 100)
 						.forResult();
@@ -549,7 +549,7 @@ export const skill = {
 					const missed = missesThree(points);
 					game.log(target, "弃置牌的点数为", `#y${points.join("、")}`, "，合计", `#y${points.reduce((sum, point) => sum + point, 0)}`, missed ? "，没有一个是3的倍数" : "，躲过一劫");
 					if (missed) {
-						await target.loseMaxHp(XUANDAO_CYCLE);
+						await cutMaxHp(target, XUANDAO_CYCLE);
 					}
 				},
 			},
@@ -683,10 +683,10 @@ export const translate = {
 	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点（你从牌堆底三张牌中选择拼点牌）：若你赢，其下次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数和摸牌数减一。锁定技，你拼点时，双方点数为3的倍数的牌均视为K，点数相同算你赢；你的手牌上限始终为3。",
 
 	zc_xuandao: "玄道",
-	zc_xuandao_info: "锁定技。你进入濒死状态时，所有角色各判定一次：若结果的颜色和类型均相同，或点数均相同，且令你濒死的角色选择弃置一张牌，则你继续濒死；否则你回复体力至1点。从你第十次濒死起，继续濒死的条件改为：点数之和为3的倍数，或花色均相同。你每濒死三次，便可以令一名角色弃置三张牌，若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限。",
+	zc_xuandao_info: "锁定技。你进入濒死状态时，所有角色各判定一次：若结果的颜色和类型均相同，或点数均相同，且令你濒死的角色选择弃置一张牌，则你继续濒死；否则你回复体力至1点。从你第十次濒死起，继续濒死的条件改为：点数之和为3的倍数，或花色均相同。你每濒死三次，便可以令一名角色弃置三张牌，若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限（若体力上限小于等于3，则扣减至1）。",
 
 	zc_tianci: "天慈",
-	zc_tianci_info: "锁定技。其他角色首次将要被你击杀时（濒死后无法救回），改为获得“慈”：回复体力至1点，扣减3点体力上限（至少留1点），永久失去你选择的三个技能，摸三张牌，手牌上限和攻击范围+3；若在你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时只能自救，并随机废除一个装备栏（首次不废除宝物栏，且手牌上限不再+3）；装备栏全部废除时，其直接阵亡，你获得其原有的所有技能（含已失去的）。",
+	zc_tianci_info: "锁定技。其他角色首次将要被你击杀时（濒死后无法救回），改为获得“慈”：回复体力至1点，扣减3点体力上限（若体力上限小于等于3，则扣减至1），永久失去你选择的三个技能，摸三张牌，手牌上限和攻击范围+3；若在你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时只能自救，并随机废除一个装备栏（首次不废除宝物栏，且手牌上限不再+3）；装备栏全部废除时，其直接阵亡，你获得其原有的所有技能（含已失去的）。",
 	zc_tianci_reap: "天慈",
 	zc_tianci_mercy: "慈",
 
