@@ -2,22 +2,24 @@
  * 群·太清道德天尊（自创）
  *
  * 技能照设计者 Yidong 的手稿做，没有为强度删改，以后调整先问设计者。
- * 体力只有 1，上限无穷：靠【幻化】每轮猜点数攒体力，靠【玄道】濒死不倒，
+ * 体力 1/3：靠【幻化】每轮猜两次点数回复体力，靠【玄道】濒死不倒，
  * 靠【混沌】让别人在他出基本牌时什么都发动不了，靠【三清】把一张伤害牌打成三张。
  * 【天慈】步骤多，单独放在 tianci.js。
  */
 import { lib, game, ui, get } from "noname";
-import { EXT, SKILL_AUDIO, isDamageCard, restoreToOne } from "./shared.js";
+import { EXT, SKILL_AUDIO, isDamageCard, restoreTo } from "./shared.js";
 import { tianciSkill } from "./tianci.js";
 
 /** 【三清】第一次拼点的收益，本回合每多拼一次减一 */
 const SANQING_GAIN = 3;
-/** 体力上限无穷，别人“把手牌补至体力上限”之类的效果最多给几张 */
-const MAX_ENDLESS_DRAW = 5;
 /** 【三清】的手牌上限加成 */
 const SANQING_HAND = 3;
 /** 【玄道】每濒死几次，便能令人弃牌；弃的张数、比对的倍数、扣减的体力上限也都是三 */
 const XUANDAO_CYCLE = 3;
+/** 体力上限，当地主、当主公也不加 */
+const MAX_HP = 3;
+/** 【幻化】每轮猜几次 */
+const HUANHUA_GUESSES = 2;
 
 /** 正在结算、让别人冻结的基本牌。基本牌会套着基本牌（【杀】里打【酒】【桃】），所以要记一组 */
 const freezing = new Set();
@@ -45,22 +47,6 @@ function peekMiddle(seen) {
 	const unseen = cards => cards.filter(card => !seen.includes(card));
 	const middle = unseen(pile.slice(edge, pile.length - edge));
 	return (middle.length ? middle : unseen(pile)).randomGet();
-}
-
-/**
- * 体力上限无穷，收走别人的技能后，“亮出体力上限张牌”会把牌堆抽干判平局，这里一并夹住。
- * 开局后由 extension.js 调用一次。
- */
-export function capEndlessDeal() {
-	for (const deal of ["cards", "bottomCards"]) {
-		const origin = get[deal];
-		if (!origin._zcCapped) {
-			get[deal] = function (num, ...args) {
-				return origin.call(this, num === Infinity ? MAX_ENDLESS_DRAW : num, ...args);
-			};
-			get[deal]._zcCapped = true;
-		}
-	}
 }
 
 /** 【乐不思蜀】【兵粮寸断】进了 player 的判定区，找当初是谁对他用的 */
@@ -125,6 +111,15 @@ function cheapestDiscard(player, num) {
 	return best.picked.map(({ card }) => card);
 }
 
+/** 体力上限至多为三 */
+function capMaxHp(player) {
+	if (player.maxHp > MAX_HP) {
+		player.maxHp = MAX_HP;
+		player.hp = Math.min(player.hp, MAX_HP);
+		player.update();
+	}
+}
+
 const pointOf = card => get.number(card, false);
 const LESS = "小于";
 const NOT_LESS = "大于等于";
@@ -134,7 +129,7 @@ export const character = {
 		sex: "male",
 		group: "qun",
 		hp: 1,
-		maxHp: Infinity,
+		maxHp: MAX_HP,
 		skills: ["zc_hundun", "zc_sanqing", "zc_xuandao", "zc_tianci", "zc_xuanzu", "zc_huanhua"],
 		img: `extension/${EXT}/image/character/zc_taiqing.jpg`,
 		dieAudios: [`ext:${EXT}/audio/die/zc_taiqing.mp3`],
@@ -382,7 +377,7 @@ export const skill = {
 				player.popup("道尽");
 				return;
 			}
-			await restoreToOne(player);
+			await restoreTo(player, 1);
 		},
 		marktext: "道",
 		intro: {
@@ -478,6 +473,7 @@ export const skill = {
 		audio: SKILL_AUDIO,
 		trigger: { global: "roundStart" },
 		forced: true,
+		init: capMaxHp,
 		async content(event, trigger, player) {
 			// 体力每轮重新猜：先回到 1，不算失去体力
 			player.hp = 1;
@@ -487,42 +483,42 @@ export const skill = {
 				return;
 			}
 			await player.showCards(seen, "幻化：第一张牌");
-			for (;;) {
+			let hits = 0;
+			for (let turn = 1; turn <= HUANHUA_GUESSES; turn++) {
 				const last = seen.at(-1);
 				const point = get.strNumber(pointOf(last));
 				const { control } = await player
 					.chooseControl(LESS, NOT_LESS)
-					.set("dialog", [`幻化：下一张牌的点数与${point}相比？（已猜对${seen.length - 1}次，体力${player.hp}）`, seen.slice(-7)])
+					.set("dialog", [`幻化：第${get.cnNumber(turn, true)}次猜，下一张牌的点数与${point}相比？（已猜对${hits}次）`, seen.slice()])
 					.set("choice", pointOf(last) > 7 ? LESS : NOT_LESS)
 					.set("ai", () => get.event().choice)
 					.forResult();
 				const card = peekMiddle(seen);
 				if (!card) {
-					return;
+					break;
 				}
 				seen.push(card);
 				const right = pointOf(card) < pointOf(last) === (control === LESS);
+				hits += right ? 1 : 0;
 				game.log(player, "猜下一张牌的点数", `#y${control}${point}`, right ? "，猜对了" : "，猜错了");
-				await player.showCards(card, `幻化：猜${control}${point}，${right ? "猜对，体力+1" : "猜错"}`);
-				if (!right) {
-					return;
-				}
-				await player.changeHp(1);
+				await player.showCards(card, `幻化：猜${control}${point}，${right ? "猜对" : "猜错"}（共猜对${hits}次）`);
+			}
+			if (hits) {
+				await restoreTo(player, 1 + hits);
 			}
 		},
-		group: "zc_huanhua_endless",
+		group: "zc_huanhua_cap",
 		subSkill: {
-			// 体力上限无穷，“将手牌补至体力上限”会把牌堆抽干、直接判平局
-			endless: {
-				trigger: { player: "drawBegin" },
+			// 地主、主公的体力上限是本体在开局时直接加的，不走“加体力上限”的事件，所以开局时再压一次
+			cap: {
+				trigger: { global: "gameStart", player: "gainMaxHpAfter" },
 				forced: true,
 				silent: true,
 				popup: false,
-				filter(event) {
-					return event.num === Infinity;
-				},
-				async content(event, trigger) {
-					trigger.num = MAX_ENDLESS_DRAW;
+				firstDo: true,
+				filter: (event, player) => player.maxHp > MAX_HP,
+				async content(event, trigger, player) {
+					capMaxHp(player);
 				},
 			},
 		},
@@ -564,7 +560,7 @@ export const translate = {
 	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。你每经历三次濒死，便可以令一名角色弃置三张牌（不足则全弃），若这些牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限。",
 
 	zc_tianci: "天慈",
-	zc_tianci_info: "锁定技。你第一次将要击杀一名其他角色时（救治都已无效），改为令其获得“慈”标记：其回复体力至1点，扣减3点体力上限（至少保留1点），永久失去三个武将技能（不足则全部失去），摸三张牌，手牌上限与攻击范围永久+3；若此时是你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时，只能自救，并随机废除一个装备栏（头一次不废除宝物栏，且失去“慈”增加的手牌上限）。其装备栏全部废除时，其直接阵亡，你获得其全部技能，直到游戏结束。",
+	zc_tianci_info: "锁定技。你第一次将要击杀一名其他角色时（救治都已无效），改为令其获得“慈”标记：其回复体力至1点，扣减3点体力上限（至少保留1点），永久失去三个武将技能（不足则全部失去），摸三张牌，手牌上限与攻击范围永久+3；若此时是你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时，只能自救，并随机废除一个装备栏（头一次不废除宝物栏，且失去“慈”增加的手牌上限）。其装备栏全部废除时，其直接阵亡，你获得其原有的全部技能（包括已失去的），直到游戏结束。",
 	zc_tianci_reap: "天慈",
 	zc_tianci_mercy: "慈",
 
@@ -572,7 +568,7 @@ export const translate = {
 	zc_xuanzu_info: "锁定技。其他角色对你使用的牌（包括【南蛮入侵】【万箭齐发】【决斗】与延时锦囊牌）被你使用或打出牌抵消后，其本回合不能再对你使用同名牌，且需弃置一张牌并失去1点体力。",
 
 	zc_huanhua: "幻化",
-	zc_huanhua_info: "锁定技。每轮开始时，你的体力值变为1，然后从牌堆中部随机亮出一张牌，你猜测下一张随机亮出的牌点数小于它，还是大于或等于它：若猜对，你体力值+1（不封顶）并继续猜；若猜错，结束此流程。",
+	zc_huanhua_info: "锁定技。你的体力上限至多为3。每轮开始时，你的体力值变为1，然后从牌堆中部随机亮出一张牌，你猜测下一张随机亮出的牌点数小于它，还是大于或等于它，如此连续猜两次：两次都猜对，你回复体力至3点；猜对一次，回复体力至2点；都没猜对，体力仍为1点。",
 
 	[`#ext:${EXT}/audio/skill/zc_hundun1`]: "有物混成，先天地生。",
 	[`#ext:${EXT}/audio/skill/zc_hundun2`]: "混沌未分，万法皆寂。",

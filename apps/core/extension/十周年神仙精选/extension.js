@@ -286,7 +286,7 @@ export default async function () {
 			// 模式已加载：斗地主「智斗三国」的选将也走精选将池
 			installZhidouPool();
 			// 选目标时排除打不动的人
-			lib.arenaReady.push(keepOwnGroup, mendShedao, taiqing.capEndlessDeal);
+			lib.arenaReady.push(keepOwnGroup, mendShedao);
 			rateCustomHeroes();
 		},
 		config: {

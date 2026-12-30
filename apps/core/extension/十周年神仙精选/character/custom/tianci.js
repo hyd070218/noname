@@ -5,7 +5,7 @@
  * “将要击杀”取 dieBefore：濒死求救的一圈已经走完、谁都没救回来，马上判阵亡的那一刻。
  */
 import { lib, game, ui, get, _status } from "noname";
-import { SKILL_AUDIO, brief, isDamageCard, restoreToOne } from "./shared.js";
+import { SKILL_AUDIO, brief, isDamageCard, restoreTo } from "./shared.js";
 
 const MERCY = "zc_tianci_mercy";
 /** 扣减的体力上限、失去的技能、摸的牌、加的手牌上限与攻击范围，手稿里都是三 */
@@ -13,12 +13,20 @@ const THREE = 3;
 const SLOTS = ["equip1", "equip2", "equip3", "equip4", "equip5"];
 const TREASURE = "equip5";
 
-/** 一名角色看得见的武将技能，不含装备、标记和“本回合拥有”带来的 */
-const skillsOf = target =>
-	target.getSkills(null, false, false).filter(id => {
-		const info = lib.skill[id];
-		return info && !info.charlotte && !info.equipSkill && !info.sub && !(id in target.tempSkills) && lib.translate[id] && lib.translate[`${id}_info`];
-	});
+/** 看得见的武将技能，不含装备和标记带来的 */
+function isHeroSkill(id) {
+	const info = lib.skill[id];
+	return info && !info.charlotte && !info.equipSkill && !info.sub && lib.translate[id] && lib.translate[`${id}_info`];
+}
+
+/** 一名角色现有的武将技能，不含“本回合拥有”的 */
+const skillsOf = target => target.getSkills(null, false, false).filter(id => isHeroSkill(id) && !(id in target.tempSkills));
+
+/** 他原来的全部技能：眼下有的，加上武将牌上写着、但先前因为别的缘故没了的（没当主公时，主公技不算） */
+const originalsOf = target =>
+	skillsOf(target)
+		.concat(target.getStockSkills(true, true).filter(id => isHeroSkill(id) && !lib.skill[id].zhuSkill))
+		.unique();
 
 /** “慈”之后已经濒死过：这个人只能自救 */
 const isAlone = target => target.storage[MERCY]?.dyings > 0;
@@ -43,11 +51,11 @@ async function chooseLost(player, target) {
 	return links;
 }
 
-/** 收走全部技能：对方直接阵亡，包括天慈那次失去的技能，一并归太清 */
+/** 收走全部技能：对方直接阵亡，他失去技能之前原有的那些，加上后来得到的，一并归太清 */
 async function reap(target) {
-	const { source, lost } = target.storage[MERCY];
-	const prize = skillsOf(target)
-		.concat(lost)
+	const { source, originals } = target.storage[MERCY];
+	const prize = originals
+		.concat(skillsOf(target))
 		.unique()
 		.filter(id => !source.hasSkill(id, null, false, false));
 	game.log(target, "的装备栏已全部废除");
@@ -87,10 +95,10 @@ export const tianciSkill = {
 					}
 				}
 			}
-			target.storage[MERCY] = { source: player, lost: [], dyings: 0 };
+			target.storage[MERCY] = { source: player, originals: originalsOf(target), lost: [], dyings: 0 };
 			target.addSkill(MERCY);
 			flash(target, "慈");
-			await restoreToOne(target);
+			await restoreTo(target, 1);
 			const { maxHp } = target;
 			if (maxHp > 1) {
 				await target.loseMaxHp(Math.min(THREE, maxHp - 1));
@@ -177,7 +185,7 @@ export const tianciSkill = {
 					name: "慈",
 					content(storage, player) {
 						const { lost, dyings } = storage;
-						return [dyings ? "手牌上限加成已失去" : "手牌上限+3", "攻击范围+3", lost.length ? `永久失去：${lost.map(id => `【${get.translation(id)}】`).join("")}` : "", dyings ? `此后已濒死${get.cnNumber(dyings)}次` : "", dyings ? "再濒死时只能自救，并随机废除一个装备栏" : "再濒死时只能自救，失去手牌上限加成，并随机废除一个装备栏（宝物栏除外）", "装备栏全部废除时直接阵亡，全部技能归太清道德天尊"].filter(Boolean).join("<br>");
+						return [dyings ? "手牌上限加成已失去" : "手牌上限+3", "攻击范围+3", lost.length ? `永久失去：${lost.map(id => `【${get.translation(id)}】`).join("")}` : "", dyings ? `此后已濒死${get.cnNumber(dyings)}次` : "", dyings ? "再濒死时只能自救，并随机废除一个装备栏" : "再濒死时只能自救，失去手牌上限加成，并随机废除一个装备栏（宝物栏除外）", "装备栏全部废除时直接阵亡，原有技能全部归太清道德天尊"].filter(Boolean).join("<br>");
 					},
 				},
 			},

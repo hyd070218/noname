@@ -83,13 +83,15 @@ export async function shiftDamage(trigger, target) {
 }
 
 /**
- * 直接回复体力至1点：不受别人“禁止回复体力”的影响
+ * 直接回复体力至 num 点（不超过体力上限）：不受别人“禁止回复体力”的影响
  * @param {Player} target
+ * @param {number} num
  */
-export async function restoreToOne(target) {
-	await target.recoverTo(1);
-	if (target.isIn() && target.hp < 1) {
-		await target.changeHp(1 - target.hp, false);
+export async function restoreTo(target, num) {
+	const goal = Math.min(num, target.maxHp);
+	await target.recoverTo(goal);
+	if (target.isIn() && target.hp < goal) {
+		await target.changeHp(goal - target.hp, false);
 	}
 }
 
