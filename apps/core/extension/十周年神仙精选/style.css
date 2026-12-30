@@ -159,6 +159,55 @@ body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons 
 }
 
 /* 太清道德天尊【天慈】：饶过一命、废除装备栏、收走技能时，立绘上闪一圈金光和一个字 */
+/* 太清【三清】：拼点牌点数是 3 的倍数时，角上的点数盖成 K，牌面下方注明原来是几 */
+.card > .zc-king,
+.card > .zc-king-note {
+	position: absolute;
+	box-sizing: border-box;
+	text-align: center;
+	white-space: nowrap;
+	color: #fff0bd;
+	text-shadow: 0 1px 2px rgba(50, 6, 0, 0.95);
+	background: linear-gradient(180deg, #b8321f, #741208);
+	border: 1px solid #f0cd78;
+	pointer-events: none;
+	z-index: 4;
+}
+.card > .zc-king {
+	top: 5px;
+	left: 3px;
+	width: 31px;
+	height: 30px;
+	font-size: 27px;
+	font-weight: bold;
+	line-height: 28px;
+	border-radius: 6px;
+	box-shadow: 0 0 8px rgba(255, 196, 84, 0.9);
+}
+.card > .zc-king-note {
+	left: 5px;
+	right: 5px;
+	bottom: 8px;
+	width: auto;
+	height: 30px;
+	font-family: var(--plus-serif, serif);
+	font-size: 22px;
+	line-height: 28px;
+	border-radius: 5px;
+}
+.card.infohidden > .zc-king,
+.card.infohidden > .zc-king-note {
+	opacity: 0;
+}
+.card:not(.infohidden) > .zc-king {
+	animation: zc-king-in 0.45s ease-out both;
+}
+@keyframes zc-king-in {
+	from {
+		opacity: 0;
+		transform: scale(1.9);
+	}
+}
 .player > .zc-mercy {
 	position: absolute;
 	inset: 0;

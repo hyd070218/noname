@@ -48,8 +48,26 @@ const anyFrozen = () => game.players.concat(game.dead).some(current => current.s
 /** 【三清】拼点时，点数是几的倍数视为 K */
 const CLASH_MULTIPLE = 3;
 const KING = 13;
+/** 本体亮拼点牌时，对方那张晚 200 毫秒才摆上桌；等它摆好再写，这时牌还没翻过来 */
+const CLASH_CARD_DELAY = 250;
 const isKingly = point => point > 0 && point < KING && point % CLASH_MULTIPLE === 0;
 const clashPoint = card => (isKingly(pointOf(card)) ? KING : pointOf(card));
+
+/** 在拼点牌的牌面上把点数改写成 K，并注明原来是几 */
+function crown(node, card) {
+	if (!node || node.querySelector(".zc-king") || !isKingly(pointOf(card))) {
+		return;
+	}
+	ui.create.div(".zc-king", "K", node);
+	ui.create.div(".zc-king-note", `${get.strNumber(pointOf(card))}视为K`, node);
+}
+
+/** 拼点牌的按钮，牌面同样写明 */
+function clashButton(card, type, ...rest) {
+	const node = ui.create.buttonPresets.card(card, "card", ...rest);
+	crown(node, card);
+	return node;
+}
 
 /** 本回合用【三清】拼过点的角色 */
 const comparedTargets = player => player.getStorage("zc_sanqing_used");
@@ -283,7 +301,7 @@ export const skill = {
 		},
 		prompt() {
 			const num = SANQING_GAIN - comparedTargets(get.player()).length;
-			return `与一名角色拼点，你的拼点牌从牌堆底三张中挑选。若你赢，其下一次被伤害牌指定时，此牌对其结算${get.cnNumber(num)}次；若你没赢，你摸${get.cnNumber(num)}张牌`;
+			return `与一名角色拼点（从牌堆底三张中选拼点牌）：若你赢，其下次成为伤害牌的目标时，此牌对其结算${get.cnNumber(num)}次；若你没赢，你摸${get.cnNumber(num)}张牌`;
 		},
 		async content(event, trigger, player) {
 			const { target } = event;
@@ -292,7 +310,7 @@ export const skill = {
 			const num = SANQING_GAIN + 1 - comparedTargets(player).length;
 			const wantWin = num > 1 && get.attitude(player, target) < 0 && hasDamageCardFor(player, target);
 			const { links } = await player
-				.chooseButton(["三清：选择你的拼点牌（3、6、9、Q视为K）", get.bottomCards(3, true)], true)
+				.chooseButton(["三清：选择你的拼点牌", [get.bottomCards(3, true), clashButton]], true)
 				.set("wantWin", wantWin)
 				.set("ai", button => (get.event().wantWin ? 1 : -1) * clashPoint(button.link) + 14)
 				.forResult();
@@ -328,19 +346,21 @@ export const skill = {
 				firstDo: true,
 				priority: 50,
 				filter(event, player) {
-					return [event.player, event.tempplayer, event.target, ...(event.targets ?? [])].includes(player) && (isKingly(event.num1) || isKingly(event.num2));
+					return [event.player, event.tempplayer, event.target, ...(event.targets ?? [])].includes(player);
 				},
 				async content(event, trigger) {
-					// 等两张牌翻过来再报，不然字比牌先出来
-					await game.delay(0, 500);
-					for (const [num, card, owner] of [
-						["num1", "card1", trigger.tempplayer ?? trigger.player],
-						["num2", "card2", trigger.target],
+					for (const [num, side] of [
+						["num1", "card1"],
+						["num2", "card2"],
 					]) {
+						const card = trigger[side];
 						if (isKingly(trigger[num])) {
 							trigger[num] = KING;
-							game.log(trigger[card], "视为", "#yK");
-							owner?.popup("拼点牌视为K", "metal");
+							game.log(card, "视为", "#yK");
+						}
+						// 和好几个人依次拼点时，自己那张每次都重新亮出来，要重新写
+						if (trigger[num] === KING && card) {
+							setTimeout(() => crown(card.clone, card), CLASH_CARD_DELAY);
 						}
 					}
 				},
@@ -503,7 +523,7 @@ export const skill = {
 				async cost(event, trigger, player) {
 					player.storage.zc_xuandao_spent = (player.storage.zc_xuandao_spent ?? 0) + XUANDAO_CYCLE;
 					event.result = await player
-						.chooseTarget("玄道：是否令一名角色弃置三张牌？", "若弃置牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限", (card, player, target) => target.countDiscardableCards(target, "he") > 0)
+						.chooseTarget("玄道：是否令一名角色弃置三张牌？", "若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限", (card, player, target) => target.countDiscardableCards(target, "he") > 0)
 						.set("ai", target => {
 							const player = get.player();
 							const att = get.attitude(player, target);
@@ -518,7 +538,7 @@ export const skill = {
 					const { cards } = await target
 						.chooseToDiscard("he", num, true)
 						.set("prompt", `玄道：请弃置${get.cnNumber(num)}张牌`)
-						.set("prompt2", "若点数之和与各自的点数都不是3的倍数，你扣减3点体力上限")
+						.set("prompt2", "若各牌点数及点数之和均不为3的倍数，你扣减3点体力上限")
 						.set("plan", cheapestDiscard(target, num))
 						.set("ai", card => (get.event().plan.includes(card) ? 20 : 1) - get.value(card) / 100)
 						.forResult();
@@ -634,49 +654,47 @@ export const skill = {
 };
 
 /**
- * 【玄道】判定全都对上时，问令他濒死的角色愿不愿意真的失去1点体力
- * @returns {Promise<boolean>} 体力确实少了才算
+ * 【玄道】判定全都对上时，问令他濒死的角色愿不愿意弃置一张牌
+ * @returns {Promise<boolean>} 真的弃了才算；没牌可弃就付不了
  */
 async function paysForKill(source, player) {
-	if (!source?.isIn() || source === player) {
+	if (!source?.isIn() || source === player || !source.countDiscardableCards(source, "he")) {
 		return false;
 	}
 	const { bool } = await source
-		.chooseBool(`玄道：判定已对上，是否失去1点体力，令${get.translation(player)}无法回复体力、继续濒死？`)
-		.set("choice", get.attitude(source, player) < 0 && source.hp > 1)
-		.set("ai", () => get.event().choice)
+		.chooseToDiscard("he")
+		.set("prompt", `玄道：是否弃置一张牌，令${get.translation(player)}继续濒死？`)
+		.set("willing", get.attitude(source, player) < 0)
+		.set("ai", card => (get.event().willing ? 100 - get.value(card) : -1))
 		.forResult();
-	if (!bool) {
-		return false;
+	if (bool) {
+		player.line(source, "black");
 	}
-	player.line(source, "black");
-	const { hp } = source;
-	await source.loseHp();
-	return source.hp < hp || !source.isIn();
+	return bool;
 }
 
 export const translate = {
 	zc_taiqing: "太清道德天尊",
 
 	zc_hundun: "混沌",
-	zc_hundun_info: "锁定技。你使用牌无距离限制，你的伤害牌均为无色。当你使用或打出基本牌时，其他角色的所有技能与装备（包括宝物）均被冻结，直到此牌结算完成。",
+	zc_hundun_info: "锁定技。你使用牌无距离限制；你的伤害牌均为无色；你使用或打出基本牌时，其他角色的技能和装备均被冻结，直到此牌结算完。",
 
 	zc_sanqing: "三清",
-	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点，你的拼点牌改为从牌堆底三张牌中选择一张。若你赢，其下一次成为伤害牌（【杀】【决斗】【火攻】【南蛮入侵】【万箭齐发】等）的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数与摸牌数便减一。锁定技，你拼点时，点数为3的倍数的拼点牌均视为K，点数与对方相同也算你赢；你的手牌上限始终为3。",
+	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点（你从牌堆底三张牌中选择拼点牌）：若你赢，其下次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数和摸牌数减一。锁定技，你拼点时，双方点数为3的倍数的牌均视为K，点数相同算你赢；你的手牌上限始终为3。",
 
 	zc_xuandao: "玄道",
-	zc_xuandao_info: "锁定技。当你进入濒死状态时，所有角色依次判定：若这些判定牌颜色与类型均相同，或点数均相同，且令你濒死的角色愿意失去1点体力，则你继续濒死；否则你回复体力至1点。你经历九次濒死后，此判定改为：若这些判定牌点数之和是3的倍数，或花色均相同，则你继续濒死；否则你回复体力至1点。你每经历三次濒死，便可以令一名角色弃置三张牌（不足则全弃），若这些牌的点数之和与各自的点数都不是3的倍数，其扣减3点体力上限。",
+	zc_xuandao_info: "锁定技。你进入濒死状态时，所有角色各判定一次：若结果的颜色和类型均相同，或点数均相同，且令你濒死的角色选择弃置一张牌，则你继续濒死；否则你回复体力至1点。从你第十次濒死起，继续濒死的条件改为：点数之和为3的倍数，或花色均相同。你每濒死三次，便可以令一名角色弃置三张牌，若各牌点数及点数之和均不为3的倍数，其扣减3点体力上限。",
 
 	zc_tianci: "天慈",
-	zc_tianci_info: "锁定技。你第一次将要击杀一名其他角色时（救治都已无效），改为令其获得“慈”标记：其回复体力至1点，扣减3点体力上限（至少保留1点），永久失去三个武将技能（不足则全部失去），摸三张牌，手牌上限与攻击范围永久+3；若此时是你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时，只能自救，并随机废除一个装备栏（头一次不废除宝物栏，且失去“慈”增加的手牌上限）。其装备栏全部废除时，其直接阵亡，你获得其原有的全部技能（包括已失去的），直到游戏结束。",
+	zc_tianci_info: "锁定技。其他角色首次将要被你击杀时（濒死后无法救回），改为获得“慈”：回复体力至1点，扣减3点体力上限（至少留1点），永久失去你选择的三个技能，摸三张牌，手牌上限和攻击范围+3；若在你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时只能自救，并随机废除一个装备栏（首次不废除宝物栏，且手牌上限不再+3）；装备栏全部废除时，其直接阵亡，你获得其原有的所有技能（含已失去的）。",
 	zc_tianci_reap: "天慈",
 	zc_tianci_mercy: "慈",
 
 	zc_xuanzu: "玄祖",
-	zc_xuanzu_info: "锁定技。其他角色对你使用的牌（包括【南蛮入侵】【万箭齐发】【决斗】与延时锦囊牌）被你使用或打出牌抵消后，其本回合不能再对你使用同名牌，且需弃置一张牌并失去1点体力。",
+	zc_xuanzu_info: "锁定技。其他角色对你使用的牌被你使用或打出牌抵消后（含【南蛮入侵】【万箭齐发】【决斗】），其弃置一张牌并失去1点体力，且本回合不能再对你使用同名牌。",
 
 	zc_huanhua: "幻化",
-	zc_huanhua_info: "锁定技。你的体力上限至多为3。每轮开始时，你的体力值变为1，然后从牌堆中部随机亮出一张牌，你猜测下一张随机亮出的牌点数小于它，还是大于或等于它，如此连续猜两次：两次都猜对，你回复体力至3点；猜对一次，回复体力至2点；都没猜对，体力仍为1点。",
+	zc_huanhua_info: "锁定技。你的体力上限至多为3。每轮开始时，你的体力变为1点，然后从牌堆中部随机亮出一张牌，你猜下一张亮出的牌点数小于它，还是大于等于它，连猜两次，每猜对一次回复1点体力。",
 
 	[`#ext:${EXT}/audio/skill/zc_hundun1`]: "有物混成，先天地生。",
 	[`#ext:${EXT}/audio/skill/zc_hundun2`]: "混沌未分，万法皆寂。",
