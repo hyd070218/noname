@@ -95,6 +95,21 @@ export async function restoreTo(target, num) {
 	}
 }
 
+/** 扣减 num 点体力上限时实际能扣几点：至少给他留 1 点 */
+export const cuttableMaxHp = (target, num) => Math.max(0, Math.min(num, target.maxHp - 1));
+
+/**
+ * 扣减体力上限，至少留 1 点，不会因此阵亡
+ * @param {Player} target
+ * @param {number} num
+ */
+export async function cutMaxHp(target, num) {
+	const loss = cuttableMaxHp(target, num);
+	if (loss) {
+		await target.loseMaxHp(loss);
+	}
+}
+
 /** 本次选择里，一名角色值不值得被转移伤害：敌人优先，能打死更好 */
 export const shiftValue = (player, target, num) => -get.attitude(player, target) + (target.hp <= num ? 2 : 0);
 
