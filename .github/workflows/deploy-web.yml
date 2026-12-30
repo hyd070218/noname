@@ -33,7 +33,7 @@ jobs:
         timeout-minutes: 45
         environment:
             name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
+            url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
 
         steps:
             - name: 检查网页托管是否已打开
@@ -98,9 +98,29 @@ jobs:
             - name: 上传网页
               uses: actions/upload-pages-artifact@v5
               with:
+                  # 名字带上第几次运行：点「重跑」时会再传一份，重名就发布不了
+                  name: github-pages-${{ github.run_attempt }}
                   path: dist-web
                   retention-days: 1
 
+            # 刚传完就发布，GitHub 有时还查不到这份文件（2026-12-30 两次发布都败在这里），先等一等，不成再试一次
+            - name: 等 GitHub 收好文件
+              run: sleep 20
+
             - name: 发布
               id: deployment
+              continue-on-error: true
               uses: actions/deploy-pages@v5
+              with:
+                  artifact_name: github-pages-${{ github.run_attempt }}
+
+            - name: 没发成，过一分钟再试
+              if: steps.deployment.outcome == 'failure'
+              run: sleep 60
+
+            - name: 再发布一次
+              id: retry
+              if: steps.deployment.outcome == 'failure'
+              uses: actions/deploy-pages@v5
+              with:
+                  artifact_name: github-pages-${{ github.run_attempt }}
