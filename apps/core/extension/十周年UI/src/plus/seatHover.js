@@ -209,8 +209,8 @@ function onPointerMove(e) {
 		if (track) leaveTracked();
 		return;
 	}
-	// 指着装备条时看的是装备（equips.js），不弹武将资料
-	if (e.target?.closest?.(".equips > .card")) {
+	// 指着装备条、标记、判定牌时看的是它们自己的说明，不弹武将资料，免得两块叠在一起
+	if (e.target?.closest?.(".equips > .card, .marks > *, .dui-marks > *, .judges > *")) {
 		leaveTracked();
 		return;
 	}
@@ -249,7 +249,7 @@ function onArenaLeave(e) {
 }
 
 /** 牌桌上某个武将的卡面；指着装备、标记、判定牌这些小东西时不算（它们各有自己的说明） */
-const seatOf = target => (target?.closest?.(".equips, .marks, .judges, .card, .identity, .button") ? null : target?.closest?.("#arena > .player"));
+const seatOf = target => (target?.closest?.(".equips, .marks, .dui-marks, .judges, .card, .identity, .button") ? null : target?.closest?.("#arena > .player"));
 
 function onContextMenu(e) {
 	const player = seatOf(e.target);
