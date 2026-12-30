@@ -150,6 +150,7 @@ git add apps/core/extension/十周年UI && git commit -m "chore: 同步十周年
 `main` 有新提交时，`.github/workflows/deploy-web.yml` 自动执行 `pnpm build` → `scripts/custom/web/build.mjs` → 发布到 https://hyd070218.github.io/noname/ ，手机、iPad、电脑打开同一个网址就能玩。给玩家看的说明在 `PLAY_GUIDE.md` 开头。
 
 - 仓库需要打开两个开关（各一次）：Actions 页面启用工作流；Settings → Pages → Source 选 GitHub Actions。没打开时工作流会在第一步停下并写明差哪一步。
+- 合并后要看「发布网页版」的结果是不是成功，再到线上核对。最后一步「发布」报找不到 `github-pages` 文件是 GitHub 刚传完还查不到，工作流里已经会等 20 秒并自动再试一次；还不成就在 Actions 页面点 Re-run jobs。
 - 只看 noname 的 `main`。decadeUI 的改动要用同步脚本带进本仓库并合并，才会上线。
 - GitHub Pages 的站点上限是 1 GB，现在约 815 MB（素材压缩后），`build.mjs` 超过 950 MB 会报错停止。以后往仓库里加大量高清素材时先看这个数。
 
