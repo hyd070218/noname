@@ -82,6 +82,17 @@ export async function shiftDamage(trigger, target) {
 	await target.damage(source ? { num, nature, source, card, cards } : { num, nature, card, cards, nosource: true });
 }
 
+/**
+ * 直接回复体力至1点：不受别人“禁止回复体力”的影响
+ * @param {Player} target
+ */
+export async function restoreToOne(target) {
+	await target.recoverTo(1);
+	if (target.isIn() && target.hp < 1) {
+		await target.changeHp(1 - target.hp, false);
+	}
+}
+
 /** 本次选择里，一名角色值不值得被转移伤害：敌人优先，能打死更好 */
 export const shiftValue = (player, target, num) => -get.attitude(player, target) + (target.hp <= num ? 2 : 0);
 
@@ -99,10 +110,10 @@ export function learnableSkills(target) {
 	});
 }
 
-/** 技能描述的头一句，选项里用 */
-export function brief(skill) {
+/** 技能描述的开头一段，选项里用 */
+export function brief(skill, max = 42) {
 	const text = String(lib.translate[`${skill}_info`] || "").replace(/<[^>]+>/g, "");
-	return text.length > 42 ? `${text.slice(0, 42)}……` : text;
+	return text.length > max ? `${text.slice(0, max)}……` : text;
 }
 
 export const sharedSkill = {

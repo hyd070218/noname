@@ -157,3 +157,45 @@ body.dui-plus-choose #arena > :is(.dialog.plus-choose-dialog, .dialog) .buttons 
 		transform: scale(1.12);
 	}
 }
+
+/* 太清道德天尊【天慈】：饶过一命、废除装备栏、收走技能时，立绘上闪一圈金光和一个字 */
+.player > .zc-mercy {
+	position: absolute;
+	inset: 0;
+	z-index: 7;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 8px;
+	font-family: var(--plus-brush, "xingkai"), xinwei;
+	font-size: 64px;
+	color: #fff6d8;
+	text-shadow:
+		0 0 10px #ffce5a,
+		0 0 22px #e08a1c,
+		0 3px 6px rgba(70, 30, 0, 0.9);
+	background: radial-gradient(circle at 50% 48%, rgba(255, 240, 190, 0.72) 0%, rgba(255, 205, 96, 0.38) 34%, rgba(196, 118, 24, 0.08) 66%, transparent 78%);
+	box-shadow:
+		inset 0 0 18px rgba(255, 228, 150, 0.9),
+		0 0 20px rgba(255, 196, 84, 0.75);
+	pointer-events: none;
+	animation: zc-mercy 1.8s ease-out both;
+}
+
+@keyframes zc-mercy {
+	0% {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+	18% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.04);
+	}
+}
