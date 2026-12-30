@@ -92,6 +92,10 @@ export const tianciSkill = {
 				for (let evt = trigger.parent; evt; evt = evt.parent) {
 					if (evt.name === "useCard" && evt.player === player) {
 						evt.excluded?.add(target);
+						if (evt.zcBeats?.has(target)) {
+							game.log("#g【天慈】", "：", evt.card, "对", target, "余下的结算停止");
+							target.popup("天慈·余下的结算停止", "metal");
+						}
 					}
 				}
 			}
