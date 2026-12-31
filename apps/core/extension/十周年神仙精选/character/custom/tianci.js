@@ -51,13 +51,9 @@ async function chooseLost(player, target) {
 	return links;
 }
 
-/** 收走全部技能：对方直接阵亡，他失去技能之前原有的那些，加上后来得到的，一并归太清 */
+/** 装备栏全部废除：对方直接阵亡，凶手算太清 */
 async function reap(target) {
-	const { source, originals } = target.storage[MERCY];
-	const prize = originals
-		.concat(skillsOf(target))
-		.unique()
-		.filter(id => !source.hasSkill(id, null, false, false));
+	const { source } = target.storage[MERCY];
 	game.log(target, "的装备栏已全部废除");
 	flash(target, "收");
 	const next = target.die();
@@ -66,9 +62,6 @@ async function reap(target) {
 		source.logSkill("zc_tianci_reap", target);
 	}
 	await next;
-	if (target.isDead() && source.isIn() && prize.length) {
-		await source.addSkills(prize);
-	}
 }
 
 export const tianciSkill = {
@@ -99,7 +92,9 @@ export const tianciSkill = {
 					}
 				}
 			}
-			target.storage[MERCY] = { source: player, originals: originalsOf(target), lost: [], dyings: 0 };
+			// 归太清的是他失去技能之前原有的那些，所以先记下来
+			const originals = originalsOf(target);
+			target.storage[MERCY] = { source: player, lost: [], dyings: 0 };
 			target.addSkill(MERCY);
 			flash(target, "慈");
 			await restoreTo(target, 1);
@@ -112,6 +107,10 @@ export const tianciSkill = {
 				target.removeSkill(lost.filter(id => target.hasSkill(id, null, false, false)));
 			}
 			target.markSkill(MERCY);
+			const gained = originals.filter(id => !player.hasSkill(id, null, false, false));
+			if (gained.length && player.isIn()) {
+				await player.addSkills(gained);
+			}
 			await target.draw(THREE);
 		},
 		subSkill: {
@@ -186,7 +185,7 @@ export const tianciSkill = {
 					name: "慈",
 					content(storage, player) {
 						const { lost, dyings } = storage;
-						return [dyings ? "手牌上限加成已失去" : "手牌上限+3", "攻击范围+3", lost.length ? `永久失去：${lost.map(id => `【${get.translation(id)}】`).join("")}` : "", dyings ? `此后已濒死${get.cnNumber(dyings)}次` : "", dyings ? "再濒死时只能自救，并随机废除一个装备栏" : "再濒死时只能自救，失去手牌上限加成，并随机废除一个装备栏（宝物栏除外）", "装备栏全部废除时直接阵亡，原有技能全部归太清道德天尊"].filter(Boolean).join("<br>");
+						return [dyings ? "手牌上限加成已失去" : "手牌上限+3", "攻击范围+3", lost.length ? `永久失去：${lost.map(id => `【${get.translation(id)}】`).join("")}` : "", dyings ? `此后已濒死${get.cnNumber(dyings)}次` : "", dyings ? "再濒死时只能自救，并随机废除一个装备栏" : "再濒死时只能自救，失去手牌上限加成，并随机废除一个装备栏（宝物栏除外）", "装备栏全部废除时直接阵亡"].filter(Boolean).join("<br>");
 					},
 				},
 			},
