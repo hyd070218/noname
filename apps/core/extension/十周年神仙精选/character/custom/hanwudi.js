@@ -241,7 +241,8 @@ export const skill = {
 				},
 				async content(event, trigger, player) {
 					const kin = event.cost_data;
-					player.storage.zc_wugu_dead.add(kin);
+					// 中途学到【巫蛊】的人（太清道德天尊的【天慈】）没有经过开局，名单还没建
+					(player.storage.zc_wugu_dead ??= []).add(kin);
 					game.log(player, "诛杀了", `#y${KIN[kin]}`);
 					await player.removeSkills(kin);
 					const targets = await chooseVictims(player, "巫蛊：令至多两名其他角色依次弃置所有黑色手牌，并受到1点伤害", 2, notSelf(player), target => get.damageEffect(target, player, player));

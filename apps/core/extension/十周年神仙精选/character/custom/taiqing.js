@@ -137,8 +137,8 @@ const isJudging = card => game.players.some(current => current.judging.includes(
 const sumOf = points => points.reduce((sum, point) => sum + point, 0);
 const isTriple = point => point > 0 && point % XUANDAO_CYCLE === 0;
 
-/** 【玄道】令他濒死的人要失去体力：没有一张是三的倍数，或者加起来不是三的倍数（两样都占才躲得过） */
-const failsToll = points => !points.some(isTriple) || !isTriple(sumOf(points));
+/** 【玄道】弃牌的人要失去体力：点数加起来不是三的倍数。令他濒死的人、他选中的人都这么算 */
+const failsToll = points => !isTriple(sumOf(points));
 
 /**
  * 电脑挑哪几张弃：先躲开惩罚，再挑最不值钱的
@@ -188,13 +188,13 @@ async function discardThree(target, position, warning, penaltyOf) {
  * @returns {Promise<boolean>} 有没有弃牌；一张手牌都没有的人，没法让他继续濒死
  */
 async function payToll(source) {
-	const points = await discardThree(source, "h", "若其中没有3的倍数，或点数之和不是3的倍数，你失去1点体力", points => (failsToll(points) ? (source.hp > 1 ? 10 : 100) : 0));
+	const points = await discardThree(source, "h", "若点数之和不为3的倍数，你失去1点体力", points => (failsToll(points) ? (source.hp > 1 ? 10 : 100) : 0));
 	if (!points.length) {
 		game.log(source, "没有手牌可弃");
 		return false;
 	}
 	const failed = failsToll(points);
-	game.log(source, "弃置牌的点数为", `#y${points.join("、")}`, "，合计", `#y${sumOf(points)}`, failed ? "，不合3的倍数" : "，躲过一劫");
+	game.log(source, "弃置牌的点数为", `#y${points.join("、")}`, "，合计", `#y${sumOf(points)}`, failed ? "，不是3的倍数" : "，躲过一劫");
 	if (failed && source.isIn()) {
 		await source.loseHp();
 	}
@@ -210,7 +210,7 @@ function capMaxHp(player) {
 	}
 }
 
-/** 【玄道】第几次濒死时，被令弃牌的人还要看点数之和：三、六、九…… */
+/** 【玄道】第几次濒死时，被令弃牌的人点数不对还要扣体力上限：三、六、九…… */
 const isHeavy = count => count % XUANDAO_CYCLE === 0;
 
 const pointOf = card => get.number(card, false);
@@ -420,6 +420,10 @@ export const skill = {
 						await player.chooseToDiscard("h", num, true).set("prompt", `三清：你的回合外，手牌数始终为${SANQING_HAND}，请弃置${get.cnNumber(num)}张手牌`);
 					}
 				},
+				// 拿到神姜维【天任】以后，回合外弃牌会攒标记、又摸两张，标记多时要来回弃几十次；凑手牌的这一下只攒标记、不摸牌
+				hookTrigger: {
+					block: (event, player, name, skill) => skill === "tianren_maxHp" && Boolean(event.getParent("zc_sanqing_hold", true)),
+				},
 				ai: {
 					// 拆他的手牌没有用，他自己出【杀】【闪】也不心疼
 					noh: true,
@@ -570,7 +574,7 @@ export const skill = {
 			const count = (trigger.zcDyingCount = player.countMark("zc_xuandao"));
 			const waning = count > XUANDAO_LIMIT;
 			if (waning) {
-				game.log(player, "已历九次濒死，", "#g【玄道】", "改看点数之和是否为3的倍数，或花色是否均相同");
+				game.log(player, "已历九次濒死，", "#g【玄道】", "改看判定牌是否每张都是3的倍数，或花色是否均相同");
 			}
 			const signs = [];
 			for (const current of game.filterPlayer().sortBySeat(player)) {
@@ -588,9 +592,9 @@ export const skill = {
 			const same = key => signs.every(sign => sign[key] === signs[0][key]);
 			let spent;
 			if (waning) {
-				const sum = sumOf(signs.map(({ number }) => number));
-				spent = signs.length > 0 && (isTriple(sum) || same("suit"));
-				game.log("判定牌点数合计", `#y${sum}`, spent ? "，判定对上，" : "，判定没对上，", player, spent ? "继续濒死" : "回复体力");
+				const numbers = signs.map(({ number }) => number);
+				spent = signs.length > 0 && (numbers.every(isTriple) || same("suit"));
+				game.log("判定牌的点数为", `#y${numbers.join("、")}`, spent ? "，判定对上，" : "，判定没对上，", player, spent ? "继续濒死" : "回复体力");
 			} else {
 				spent = signs.length > 0 && ((same("color") && same("type")) || same("number")) && paid && (await wantsDown(source, player));
 			}
@@ -605,7 +609,7 @@ export const skill = {
 			name: "玄道",
 			content(storage) {
 				const left = XUANDAO_LIMIT - storage;
-				return [`已经历${storage}次濒死`, `再濒死${XUANDAO_CYCLE - (storage % XUANDAO_CYCLE)}次，被你令弃牌的角色若点数之和不为3的倍数，便扣减3点体力上限`, left > 0 ? `再经历${left}次后，判定改看点数之和是否为3的倍数，或花色是否均相同` : "判定已改为：点数之和是3的倍数，或花色均相同，便继续濒死"].join("<br>");
+				return [`已经历${storage}次濒死`, `再濒死${XUANDAO_CYCLE - (storage % XUANDAO_CYCLE)}次，被你令弃牌的角色若点数之和不为3的倍数，还会扣减3点体力上限`, left > 0 ? `再经历${left}次后，判定改看是否每张都是3的倍数，或花色是否均相同` : "判定已改为：每张都是3的倍数，或花色均相同，便继续濒死"].join("<br>");
 			},
 		},
 		group: "zc_xuandao_trial",
@@ -619,27 +623,35 @@ export const skill = {
 				async cost(event, trigger, player) {
 					const heavy = isHeavy(trigger.zcDyingCount);
 					event.result = await player
-						.chooseTarget("玄道：是否令一名其他角色弃置三张牌？", `这是你第${get.cnNumber(trigger.zcDyingCount)}次濒死${heavy ? "，若其弃置牌的点数之和不为3的倍数，其扣减3点体力上限（至少留1点）" : ""}`, (card, player, target) => target !== player && target.countDiscardableCards(target, "he") > 0)
+						.chooseTarget("玄道：是否令一名其他角色弃置三张牌？", `这是你第${get.cnNumber(trigger.zcDyingCount)}次濒死，若其弃置牌的点数之和不为3的倍数，其失去1点体力${heavy ? "并扣减3点体力上限（至少留1点）" : ""}`, (card, player, target) => target !== player && target.countDiscardableCards(target, "he") > 0)
 						.set("heavy", heavy)
 						.set("ai", target => {
 							const player = get.player();
 							const num = target.countDiscardableCards(target, "he");
-							// 牌越少越凑不出 3 的倍数；体力上限至少留 1 点，扣得多才值
-							const cut = get.event().heavy ? cuttableMaxHp(target, XUANDAO_CYCLE) * (num > XUANDAO_CYCLE ? 0.3 : 0.7) : 0;
-							return -get.attitude(player, target) * (Math.min(num, XUANDAO_CYCLE) + cut);
+							// 牌越少越凑不出 3 的倍数；体力越少，掉一点越疼；体力上限至少留 1 点，扣得多才值
+							const hurt = 3 / Math.max(1, target.hp) + (get.event().heavy ? cuttableMaxHp(target, XUANDAO_CYCLE) : 0);
+							return -get.attitude(player, target) * (Math.min(num, XUANDAO_CYCLE) + hurt * (num > XUANDAO_CYCLE ? 0.3 : 0.7));
 						})
 						.forResult();
 				},
 				async content(event, trigger, player) {
 					const [target] = event.targets;
 					const heavy = isHeavy(trigger.zcDyingCount);
-					const points = await discardThree(target, "he", heavy ? "若点数之和不为3的倍数，你扣减3点体力上限（至少留1点）" : "", points => (heavy && cuttableMaxHp(target, XUANDAO_CYCLE) && !isTriple(sumOf(points)) ? 100 : 0));
-					if (!heavy || !points.length) {
+					const penalty = target.hp > 1 && !(heavy && cuttableMaxHp(target, XUANDAO_CYCLE)) ? 10 : 100;
+					const points = await discardThree(target, "he", `若点数之和不为3的倍数，你失去1点体力${heavy ? "并扣减3点体力上限（至少留1点）" : ""}`, points => (failsToll(points) ? penalty : 0));
+					if (!points.length) {
 						return;
 					}
-					const missed = !isTriple(sumOf(points));
-					game.log(target, "弃置牌的点数为", `#y${points.join("、")}`, "，合计", `#y${sumOf(points)}`, missed ? "，不是3的倍数" : "，躲过一劫");
-					if (missed && target.isIn()) {
+					const failed = failsToll(points);
+					game.log(target, "弃置牌的点数为", `#y${points.join("、")}`, "，合计", `#y${sumOf(points)}`, failed ? "，不是3的倍数" : "，躲过一劫");
+					if (!failed) {
+						return;
+					}
+					// 先掉体力、再扣上限：反过来的话，上限压到 1 之后再掉 1 点就直接濒死了
+					if (target.isIn()) {
+						await target.loseHp();
+					}
+					if (heavy && target.isIn()) {
 						await cutMaxHp(target, XUANDAO_CYCLE);
 					}
 				},
@@ -697,6 +709,10 @@ export const skill = {
 			// 体力每轮重新猜：先回到 1，不算失去体力
 			player.hp = 1;
 			player.update();
+			// 本体等到摸牌时才洗牌，牌堆剩得太少就先洗，不然没有牌可猜
+			if (ui.cardPile.childNodes.length <= HUANHUA_GUESSES && ui.discardPile.hasChildNodes()) {
+				await game.washCard();
+			}
 			const seen = [peekMiddle([])];
 			if (!seen[0]) {
 				return;
@@ -770,7 +786,7 @@ export const translate = {
 	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点（你从牌堆底三张牌中选择拼点牌）：若你赢，其下次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数和摸牌数减一。锁定技，你拼点时，双方点数为3的倍数的牌均视为K，点数相同算你赢；你的手牌上限始终为3；你的回合外，你的手牌数始终为3（不足则摸牌，超出则弃牌）。",
 
 	zc_xuandao: "玄道",
-	zc_xuandao_info: "锁定技。你每次进入濒死状态时，依次执行：①所有角色各判定一次；②令你濒死的其他角色弃置三张手牌（不足则全弃），若其中没有点数为3的倍数的牌，或点数之和不为3的倍数，其失去1点体力；③若判定结果的颜色和类型均相同，或点数均相同，且该角色以此法弃过牌并愿意，你继续濒死，否则你回复体力至1点；④你脱离濒死后，可以令一名其他角色弃置三张牌（不足则全弃），若这是你第3、6、9……次濒死，且弃置牌的点数之和不为3的倍数，其扣减3点体力上限（若体力上限小于等于3，则扣减至1）。从你第十次濒死起，③中继续濒死的条件改为：判定结果的点数之和为3的倍数，或花色均相同。",
+	zc_xuandao_info: "锁定技。你每次进入濒死状态时，依次执行：①所有角色各判定一次；②令你濒死的其他角色弃置三张手牌（不足则全弃），若点数之和不为3的倍数，其失去1点体力；③若判定结果的颜色和类型均相同，或点数均相同，且该角色以此法弃过牌并愿意，你继续濒死，否则你回复体力至1点；④你脱离濒死后，可以令一名其他角色弃置三张牌（不足则全弃），若点数之和不为3的倍数，其失去1点体力，且若这是你第3、6、9……次濒死，其再扣减3点体力上限（若体力上限小于等于3，则扣减至1）。从你第十次濒死起，③中继续濒死的条件改为：判定结果的点数均为3的倍数，或花色均相同。",
 
 	zc_tianci: "天慈",
 	zc_tianci_info: "锁定技。其他角色首次将要被你击杀时（濒死后无法救回），改为获得“慈”：其回复体力至1点，扣减3点体力上限（若体力上限小于等于3，则扣减至1），永久失去你选择的三个技能，摸三张牌，手牌上限和攻击范围+3；你立即获得其原有的所有技能（含此次失去的）；若在你的回合，你本回合不能再对其使用伤害牌。其此后每次濒死时只能自救，并随机废除一个装备栏（首次不废除宝物栏，且手牌上限不再+3）；装备栏全部废除时，其直接阵亡。",
