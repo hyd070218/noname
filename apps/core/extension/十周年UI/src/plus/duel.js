@@ -101,8 +101,8 @@ function dropKeys() {
 	}
 }
 
-/** 选一名武将 */
-async function askHero(title, list, shell) {
+/** 选一名武将：六名候选、更换、自由选将（一打七也用它） */
+export async function askHero(title, list, shell) {
 	const dialog = ui.create.dialog(title, [list.randomGets(CANDIDATES), "character"]);
 	const choice = game.me.chooseButton({ dialog, forced: true, selectButton: 1 });
 	addKeys(list, shell);
@@ -176,17 +176,18 @@ async function chooseBoth() {
 }
 
 /**
- * 先手、后手借用了主公、反贼的身份，十周年UI 的阵亡印章会写成「反贼阵亡」。
+ * 单挑、一打七借用了主公、反贼的身份，十周年UI 的阵亡印章会写成「反贼阵亡」。
  * 对手倒下换成「敌人阵亡」；自己倒下马上就是结算画面，不盖章
+ * @param {() => boolean} borrowed - 这一局是不是借用的身份
  */
-function fixDeathStamp() {
+export function fixDeathStamp(borrowed) {
 	const proto = lib.element.Player.prototype;
 	const original = proto.$dieAfter;
 	if (typeof original !== "function") return;
 	proto.$dieAfter = function (...args) {
 		const result = original.apply(this, args);
 		const stamp = this.node.dieidentity;
-		if (stamp && isDuel()) stamp.style.backgroundImage = this === game.me ? "none" : stamp.style.backgroundImage.replace(/_(zhu|fan)\.png/, "_enemy.png");
+		if (stamp && borrowed()) stamp.style.backgroundImage = this === game.me ? "none" : stamp.style.backgroundImage.replace(/_(zhu|fan)\.png/, "_enemy.png");
 		return result;
 	};
 }
@@ -203,5 +204,5 @@ export function setupDuel() {
 	};
 	wrapped._plusDuel = true;
 	game.chooseCharacterDianjiang = wrapped;
-	fixDeathStamp();
+	fixDeathStamp(isDuel);
 }

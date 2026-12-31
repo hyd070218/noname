@@ -47,6 +47,12 @@ export const PLUS_KEYS = {
 	/** 单挑的对手怎么来：random 系统抽 / pick 自己指定 */
 	duelFoe: "extension_十周年UI_plusDuelFoe",
 	duelOrder: "extension_十周年UI_plusDuelOrder",
+	/** 一打七：身份局按一打七开；开着时存的是进来之前经典场几个人（"8" / "5"），没开是 false */
+	siege: "extension_十周年UI_plusSiege",
+	/** 一打七的七名对手怎么来：random 系统抽 / pick 自己指定 */
+	siegeFoe: "extension_十周年UI_plusSiegeFoe",
+	/** 上次指定的七名对手，下次打开时先摆好 */
+	siegeTeam: "extension_十周年UI_plusSiegeTeam",
 	/** 本地战绩、欢乐豆、段位、战功等档案（一个对象整体存取） */
 	profile: "extension_十周年UI_plusProfile",
 };

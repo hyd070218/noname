@@ -8,7 +8,7 @@
  */
 import { lib, game, ui, get, _status } from "noname";
 import { h, setCharacterImage, fmt, nextFrame } from "./dom.js";
-import { recordGame, getRoom, getDuoRank, STARS_PER_TIER } from "./store.js";
+import { getProfile, recordGame, getRoom, getDuoRank, STARS_PER_TIER } from "./store.js";
 import { playSound } from "./audio.js";
 import { backToLobby, playAgain } from "./lobby/host.js";
 import { plusOn } from "./keys.js";
@@ -16,8 +16,12 @@ import { planSortie } from "./sortie.js";
 import { getKillCount } from "./fx/hooks.js";
 import { hidePreview } from "./hand/preview.js";
 import { foeKind, isDuel, planFoe } from "./duel.js";
+import { isSiege, planTeam, siegeFoes, siegeRoster, SIEGE_FOES } from "./siege.js";
 
-const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", guozhan: "国战", single: "单挑", brawl: "乱斗", boss: "挑战" };
+const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", guozhan: "国战", single: "单挑", siege: "一打七", brawl: "乱斗", boss: "挑战" };
+
+/** 一打七借用了身份局，战绩分开记 */
+const modeKey = () => (isSiege() ? "siege" : get.mode());
 
 const BID_TEXT = { 一倍: 1, 两倍: 2, 二倍: 2, 三倍: 3 };
 
@@ -61,6 +65,7 @@ function playerRows(resultbool) {
 }
 
 const identityName = player => {
+	if (isSiege()) return player === game.me ? "你" : "敌将";
 	const id = player.identity;
 	if (id && id !== "unknown") {
 		const text = get.translation(`${id}2`) || get.translation(id);
@@ -82,13 +87,13 @@ function doudizhuMultiplier() {
 }
 
 function record(resultbool, rows) {
-	const mode = get.mode();
+	const mode = modeKey();
 	const me = game.me;
 	const mine = rows.find(row => row.player === me);
 	const base = {
 		mode,
 		win: resultbool,
-		character: me?.name1 || me?.name,
+		character: siegeRoster()?.mine || me?.name1 || me?.name,
 		identity: me?.identity,
 		kills: mine?.kill || 0,
 		mvp: !!mine?.mvp,
@@ -106,6 +111,10 @@ function record(resultbool, rows) {
 		base.starDelta = resultbool === true ? 1 : resultbool === false ? -1 : 0;
 		base.duo = true;
 		extra.duo = true;
+	} else if (mode === "siege") {
+		base.downed = siegeFoes().filter(player => player.isDead()).length;
+		base.damage = mine?.damage || 0;
+		extra.siege = { downed: base.downed, damage: base.damage, rounds: game.roundNumber };
 	}
 	return { ...recordGame(base), ...extra, base };
 }
@@ -158,6 +167,12 @@ function rewardBlock(result) {
 		const deltaLabel = promotedTier ? `晋级「${after.name}」！` : demotedTier ? `降级「${after.name}」` : delta > 0 ? "升星 +1" : delta < 0 ? "掉星 −1" : "星数不变";
 		return h(`div.plus-res-reward.duo${delta >= 0 ? ".up" : ".down"}`, { style: { "--tier-color": after.color } }, [h("div.plus-res-reward-title", { text: "欢乐成双 · 排位" }), h("div.plus-duo-big", null, [h("span.plus-duo-gem"), h("b", { text: after.name })]), stars, h("div.plus-res-delta", { text: deltaLabel })]);
 	}
+	if (result.siege) {
+		// 这名武将一打七的总成绩，换着武将打就能比出谁强
+		const { character } = result.base;
+		const { games, wins, best } = getProfile().siege[character];
+		return h(`div.plus-res-reward.siege${result.base.win ? ".up" : ".down"}`, null, [h("div.plus-res-reward-title", { text: `${get.translation(character)} · 一打七` }), h("div.plus-siege-score", null, [h("b", { text: result.siege.downed }), h("span", { text: `/ ${SIEGE_FOES}` })]), h("div.plus-siege-word", { text: `本局击倒 · 打出 ${result.siege.damage} 点伤害` }), h("div.plus-res-delta", { text: games > 1 ? `打过 ${games} 局，赢 ${wins} 局，最多击倒 ${best} 名` : "第一次用这名武将一打七" })]);
+	}
 	const promoted = result.after.rank.index > result.before.rank.index;
 	return h("div.plus-res-reward.rank", { style: { "--rank-color": result.after.rank.color } }, [h("div.plus-res-reward-title", { text: "官阶" }), h("div.plus-rec-seal", { text: result.after.rank.name }), h("div.plus-res-delta", { text: promoted ? `晋升「${result.after.rank.name}」！` : result.after.rank.next ? `距「${result.after.rank.next.name}」还差 ${result.after.rank.next.wins - result.after.wins} 胜` : "已至最高官阶" })]);
 }
@@ -168,10 +183,11 @@ const coverTable = on => document.body.classList.toggle("plus-over", on);
 function showScreen(resultbool, rows, result) {
 	const state = resultbool === true ? "win" : resultbool === false ? "lose" : "tie";
 	const seal = { win: "大获全胜", lose: "败走麦城", tie: "握手言和" }[state];
-	const mode = get.mode();
+	const mode = modeKey();
 	const me = game.me;
-	// 单挑时对手是自己指定的，再来一局也还打他
+	// 单挑时对手是自己指定的，再来一局也还打他；一打七不管七人怎么来的，都能原班再打一局
 	const sameFoe = isDuel() && foeKind() === "pick" && rows.find(row => row.player !== me)?.name;
+	const sameTeam = siegeRoster()?.team;
 
 	// 行数多时（八人局）自动收紧行高，整张战绩表在 1280×720 下不出滚动、不被裁切
 	const density = rows.length > 6 ? ".dense" : rows.length > 4 ? ".mid" : "";
@@ -197,7 +213,7 @@ function showScreen(resultbool, rows, result) {
 		h("div.plus-result-rays"),
 		h("div.plus-result-main", null, [
 			h("div.plus-result-seal", null, [h("i.plus-result-burst"), h("span", { text: seal }), h("b.plus-result-stamp", { text: STAMP[state] })]),
-			h("div.plus-result-sub", { text: `${MODE_NAMES[mode] || get.translation(mode) || ""}${me ? ` · ${get.translation(me.name1 || me.name)}${identityName(me) ? `（${identityName(me)}）` : ""}` : ""}` }),
+			h("div.plus-result-sub", { text: `${MODE_NAMES[mode] || get.translation(mode) || ""}${me ? ` · ${get.translation(siegeRoster()?.mine || me.name1 || me.name)}${identityName(me) ? `（${identityName(me)}）` : ""}` : ""}${result.siege ? ` · 第 ${result.siege.rounds} 轮分出胜负` : ""}` }),
 			h("div.plus-result-body", null, [table, h("div.plus-result-side", null, [rewardBlock(result), achievements])]),
 			h("div.plus-result-btns", null, [
 				h("button.plus-btn.gold.big", {
@@ -209,12 +225,13 @@ function showScreen(resultbool, rows, result) {
 				}),
 				me?.name1
 					? h("button.plus-btn.big", {
-							text: sameFoe ? "原班再战" : "同将再战",
-							title: sameFoe ? "双方武将都不换，再打一局" : `还用${get.translation(me.name1)}再打一局`,
+							text: sameFoe || sameTeam ? "原班再战" : "同将再战",
+							title: sameFoe || sameTeam ? "双方武将都不换，再打一局" : `还用${get.translation(me.name1)}再打一局`,
 							onclick: () => {
 								playSound("enter");
-								planSortie(me.name1);
+								planSortie(siegeRoster()?.mine || me.name1);
 								if (sameFoe) planFoe(sameFoe);
+								if (sameTeam) planTeam(sameTeam);
 								playAgain();
 							},
 						})

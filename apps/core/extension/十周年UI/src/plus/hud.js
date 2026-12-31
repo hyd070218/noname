@@ -18,6 +18,7 @@ import { isFast, toggleFast } from "./speed.js";
 import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
 import { isDuel } from "./duel.js";
+import { isSiege, siegeFoes, siegeOn, SIEGE_FOES } from "./siege.js";
 
 let hud = null;
 let pauseLayer = null;
@@ -201,6 +202,10 @@ function modeTitle() {
 	if (mode === "versus") {
 		const sub = _status.mode || lib.config.mode_config?.versus?.versus_mode;
 		return sub === "two" ? "欢乐成双 · 2V2 排位" : "对决模式";
+	}
+	if (mode === "identity" && (isSiege() || (siegeOn() && !game.me?.name1))) {
+		const down = siegeFoes().filter(player => player.isDead()).length;
+		return `一打七 · 已击倒 ${down}/${SIEGE_FOES}`;
 	}
 	if (mode === "identity") {
 		const total = (game.players?.length || 0) + (game.dead?.length || 0) || Number(lib.config.mode_config?.identity?.player_number) || 8;

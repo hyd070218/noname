@@ -72,6 +72,8 @@ const DEFAULT_PROFILE = () => ({
 	featured: "",
 	room: "novice",
 	modes: {},
+	/** 一打七：每名武将打过几局、赢几局、一局最多击倒几名、最多打出多少伤害 */
+	siege: {},
 	achievements: {},
 	history: [],
 });
@@ -94,7 +96,6 @@ export function getProfile() {
 	return cache;
 }
 
-/** 清空档案，恢复初始欢乐豆 */
 /** 清空战绩（看板武将留着）。原地改：大厅一直拿着同一个对象 */
 export function resetProfile() {
 	const { featured } = getProfile();
@@ -164,6 +165,8 @@ export function unlock(id) {
  * @param {boolean} record.mvp
  * @param {number} [record.beanDelta]
  * @param {number} [record.starDelta]
+ * @param {number} [record.downed] - 一打七击倒了几名对手
+ * @param {number} [record.damage] - 一打七打出多少伤害
  */
 export function recordGame(record) {
 	const profile = getProfile();
@@ -182,6 +185,13 @@ export function recordGame(record) {
 	if (record.mvp) profile.mvp++;
 	profile.totalKills += record.kills || 0;
 	profile.bestKills = Math.max(profile.bestKills, record.kills || 0);
+	if (record.mode === "siege") {
+		const one = ((profile.siege ||= {})[record.character] ||= { games: 0, wins: 0, best: 0, damage: 0 });
+		one.games++;
+		if (record.win === true) one.wins++;
+		one.best = Math.max(one.best, record.downed || 0);
+		one.damage = Math.max(one.damage, record.damage || 0);
+	}
 	if (record.beanDelta) profile.beans = Math.max(0, profile.beans + record.beanDelta);
 	if (record.starDelta) profile.stars = Math.max(0, profile.stars + record.starDelta);
 

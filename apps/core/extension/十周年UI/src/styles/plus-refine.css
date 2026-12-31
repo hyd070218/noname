@@ -444,12 +444,12 @@
 }
 
 .plus-mode-ribbon-wrap::before {
-	left: calc(50% - 442px);
+	left: calc(50% - 497px);
 	background: var(--plus-cloud-l) center / contain no-repeat;
 }
 
 .plus-mode-ribbon-wrap::after {
-	right: calc(50% - 442px);
+	right: calc(50% - 497px);
 	background: var(--plus-cloud-r) center / contain no-repeat;
 }
 

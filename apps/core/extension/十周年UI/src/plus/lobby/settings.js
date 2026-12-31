@@ -19,6 +19,7 @@ import { GOLD_BACK, cardBackStyle, noteCardBack } from "../cardFace.js";
 import { playSound } from "../audio.js";
 import { applyFit } from "../fit.js";
 import { resetProfile } from "../store.js";
+import { identityNumber, saveIdentityNumber } from "../siege.js";
 import { openBattleLog, promptRestart, promptSurrender, syncHudControls } from "../hud.js";
 import { onRightLayoutClick } from "../../config/handlers/appearance-handlers.js";
 import { onCardPrettifyClick } from "../../config/handlers/card-handlers.js";
@@ -504,9 +505,9 @@ function pageMode(ctx) {
 				"身份局人数",
 				seg(
 					IDENTITY_NUMBERS.map(n => [n, `${get.cnNumber(Number(n))}人军争`]),
-					String(modeCfg("identity", "player_number", "8")),
+					identityNumber(),
 					v => {
-						game.saveConfig("player_number", v, "identity");
+						saveIdentityNumber(v);
 						changed();
 					}
 				),

@@ -11,6 +11,7 @@
 import { lib, game, ui, get, _status } from "noname";
 import { PLUS_KEYS, LOBBY_SPLASH_ID, plusOn } from "../keys.js";
 import { hideCover, leaveThen, revealTable, showCover } from "./curtain.js";
+import { identityNumber } from "../siege.js";
 
 const GOTO_LOBBY_KEY = "dui-plus-goto-lobby";
 
@@ -23,6 +24,8 @@ export const LOBBY_MODES = {
 	duo: { mode: "versus", name: "欢乐成双" },
 	identity: { mode: "identity", name: "经典身份" },
 	solo: { mode: "single", name: "单挑" },
+	/** 底子是八人身份局，靠 PLUS_KEYS.siege 和经典场分开（siege.js） */
+	siege: { mode: "identity", name: "一打七" },
 };
 
 const safeSession = {
@@ -76,13 +79,13 @@ function wantLobby() {
 }
 
 /** 牌局内刷新（换模式、再来一局）时，遮罩上写的模式名 */
-const modeName = () => Object.values(LOBBY_MODES).find(item => item.mode === lib.config.mode)?.name ?? "";
+const modeName = () => (lib.config.mode === "identity" && lib.config[PLUS_KEYS.siege] ? LOBBY_MODES.siege : Object.values(LOBBY_MODES).find(item => item.mode === lib.config.mode))?.name ?? "";
 
 const coverLobby = () => showCover("lobby", "十周年大厅", "宫门开启中……");
 
 /**
  * 写入模式相关设置，返回是否有改动（牌桌浮层据此判断能否直接关闭大厅）
- * @param {"doudizhu"|"duo"|"identity"|"solo"} key
+ * @param {"doudizhu"|"duo"|"identity"|"solo"|"siege"} key
  * @param {{ players?: number }} [options]
  */
 function applyModeOptions(key, options = {}) {
@@ -95,9 +98,16 @@ function applyModeOptions(key, options = {}) {
 	};
 	if (key === "duo") {
 		set("versus_mode", "two", "versus");
-	} else if (key === "identity") {
+	} else if (key === "identity" || key === "siege") {
+		const on = key === "siege";
+		const before = lib.config[PLUS_KEYS.siege];
+		if (!!before !== on) {
+			// 一打七要占用身份局的人数，经典场原来几个人先记下
+			game.saveConfig(PLUS_KEYS.siege, on && identityNumber());
+			changed = true;
+		}
 		set("identity_mode", "normal", "identity");
-		set("player_number", String(options.players || 8), "identity");
+		set("player_number", on ? "8" : String(options.players || 8), "identity");
 	} else if (key === "doudizhu") {
 		if (options.style) set("doudizhu_mode", options.style, "doudizhu");
 	} else if (key === "solo") {
@@ -110,7 +120,7 @@ function applyModeOptions(key, options = {}) {
 
 /**
  * 从大厅进入模式
- * @param {"doudizhu"|"duo"|"identity"|"solo"} key
+ * @param {"doudizhu"|"duo"|"identity"|"solo"|"siege"} key
  * @param {Object} options
  * @param {{ close: Function }} host
  */
@@ -183,7 +193,7 @@ export function registerLobbySplash() {
 		},
 		preview(node) {
 			node.classList.add("plus-lobby-preview");
-			node.innerHTML = `<div class="plus-lobby-preview-text">十周年大厅<br><small>宫殿月夜 · 四种玩法 · 武将图鉴</small></div>`;
+			node.innerHTML = `<div class="plus-lobby-preview-text">十周年大厅<br><small>宫殿月夜 · 五种玩法 · 武将图鉴</small></div>`;
 		},
 	};
 	if (lobbyEnabled()) {
