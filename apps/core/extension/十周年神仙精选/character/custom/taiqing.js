@@ -420,6 +420,10 @@ export const skill = {
 						await player.chooseToDiscard("h", num, true).set("prompt", `三清：你的回合外，手牌数始终为${SANQING_HAND}，请弃置${get.cnNumber(num)}张手牌`);
 					}
 				},
+				// 拿到神姜维【天任】以后，回合外弃牌会攒标记、又摸两张，标记多时要来回弃几十次；凑手牌的这一下只攒标记、不摸牌
+				hookTrigger: {
+					block: (event, player, name, skill) => skill === "tianren_maxHp" && Boolean(event.getParent("zc_sanqing_hold", true)),
+				},
 				ai: {
 					// 拆他的手牌没有用，他自己出【杀】【闪】也不心疼
 					noh: true,
@@ -705,6 +709,10 @@ export const skill = {
 			// 体力每轮重新猜：先回到 1，不算失去体力
 			player.hp = 1;
 			player.update();
+			// 本体等到摸牌时才洗牌，牌堆剩得太少就先洗，不然没有牌可猜
+			if (ui.cardPile.childNodes.length <= HUANHUA_GUESSES && ui.discardPile.hasChildNodes()) {
+				await game.washCard();
+			}
 			const seen = [peekMiddle([])];
 			if (!seen[0]) {
 				return;
