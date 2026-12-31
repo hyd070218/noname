@@ -13,6 +13,9 @@ const THREE = 3;
 const SLOTS = ["equip1", "equip2", "equip3", "equip4", "equip5"];
 const TREASURE = "equip5";
 
+/** 学来的技能绕成圈时，同一个技能由自己引出来的发动最多几次。有的技能本来就会连着触发（摸到红牌再摸一张），所以留点余地 */
+const LOOP_LIMIT = 5;
+
 /** 看得见的武将技能，不含装备和标记带来的 */
 function isHeroSkill(id) {
 	const info = lib.skill[id];
@@ -30,6 +33,43 @@ const originalsOf = target =>
 
 /** “慈”之后已经濒死过：这个人只能自救 */
 const isAlone = target => target.storage[MERCY]?.dyings > 0;
+
+/** 是不是学来的技能：不是规则，也不是他武将牌上的 */
+const isLearned = (player, skill) => !lib.skill.global.includes(skill) && !game.expandSkills(player.getStockSkills(true, true)).includes(skill);
+
+/**
+ * 学来的技能是不是绕成了圈。它们来自好几个人，凑到一起会互相引发（一个“弃牌就摸牌”，一个“摸牌就弃牌”），
+ * 原主身上碰不到，本体也就没有防着
+ */
+function isLooping(event, player, skill) {
+	const isSame = evt => evt.name === skill && evt.player === player;
+	let first;
+	// 一直找到最外面那一次
+	const seek = evt => {
+		first = isSame(evt) ? evt : first;
+		return false;
+	};
+	event.getParent(seek, true, true);
+	return !!first && game.getGlobalHistory("everything", evt => evt !== first && isSame(evt) && evt.getParent(parent => parent === first, true)).length >= LOOP_LIMIT;
+}
+
+/**
+ * 学来的技能会不会一问“能不能发动”就报错。有的技能认定自己开局就有、标记早就给出去了（TW灵雎【焚心】），
+ * 半路学来时没有这些东西，一报错牌局就停住；这样的当它发动不了
+ */
+function isBroken(event, player, name, skill) {
+	const { filter, getIndex } = lib.skill[skill] ?? {};
+	if (!filter || getIndex) {
+		return false;
+	}
+	try {
+		filter(event, player, name);
+		return false;
+	} catch (error) {
+		console.warn(`【天慈】学来的技能 ${skill} 判断时机时报错，这次不发动`, error);
+		return true;
+	}
+}
 
 /** 立绘上闪一个金字 */
 function flash(target, text) {
@@ -75,6 +115,9 @@ export const tianciSkill = {
 			return event.player !== player && !event.finished && !event.reserveOut && !event.player.storage[MERCY];
 		},
 		logTarget: "player",
+		hookTrigger: {
+			block: (event, player, name, skill) => isLearned(player, skill) && (isLooping(event, player, skill) || isBroken(event, player, name, skill)),
+		},
 		async content(event, trigger, player) {
 			const target = trigger.player;
 			trigger.cancel();
