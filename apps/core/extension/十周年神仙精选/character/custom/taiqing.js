@@ -14,8 +14,6 @@ import { tianciSkill } from "./tianci.js";
 const SANQING_GAIN = 3;
 /** 【三清】的手牌上限，也是回合外的手牌数，始终是这个数，体力和别的技能都改不了 */
 const SANQING_HAND = 3;
-/** 手牌刚凑够又被别的技能改动时，最多再凑几次，防止和“弃牌就摸牌”之类的技能来回不停 */
-const HOLD_TRIES = 20;
 /** 【玄道】令人弃牌的张数、比对的倍数、扣减的体力上限；每濒死几次，令人弃牌时还会扣减体力上限。都是三 */
 const XUANDAO_CYCLE = 3;
 /** 【玄道】经历过这么多次濒死之后，判定换一套，也不用谁点头 */
@@ -74,11 +72,72 @@ function clashButton(card, type, ...rest) {
 /** 本回合用【三清】拼过点的角色 */
 const comparedTargets = player => player.getStorage("zc_sanqing_used");
 
+/** 也要把手牌固定在某个数的技能：回合外以【三清】的三张为准，它们先不动。经典神赵云、高达一号【绝境】是四张 */
+const HAND_KEEPERS = ["boss_juejing2"];
+
+/** player 的这个技能会不会和【三清】的回合外三张手牌对着干 */
+function isHandClash(event, player, skill) {
+	const filling = Boolean(event.getParent("zc_sanqing_hold", true));
+	if (HAND_KEEPERS.includes(skill)) {
+		return filling || isOffTurn(player);
+	}
+	// 神姜维【天任】弃牌攒标记、又摸两张，凑手牌的这一下只攒标记、不摸牌
+	return skill === "tianren_maxHp" && filling;
+}
+
 /** 能不能和 target 拼点：自己的拼点牌取自牌堆底，所以自己没有手牌也行 */
 const canDuel = (player, target) => target !== player && !comparedTargets(player).includes(target) && player.canCompare(target, true);
 
 /** 【三清】现在是不是他的回合外。开局发牌到第一个回合之间不属于任何人的回合，不算；自己的回合一结束就算 */
 const isOffTurn = (player, name) => name === "phaseAfter" || (!!_status.currentPhase && _status.currentPhase !== player);
+
+/** 学来的技能不许弃手牌（李丰【屯储】），这样的牌凑手牌时照样拿得走；别人不许弃的（神庞统【乱锁】）还是听他的 */
+const isSelfLocked = (card, player) => game.expandSkills(player.getSkills(null, false, false)).some(id => !lib.skill[id]?.charlotte && lib.skill[id]?.mod?.cardDiscardable?.(card, player) === false);
+
+/** 【三清】把手牌凑成三张：少了摸，多了弃，别的技能照常响应 */
+async function fillHand(player) {
+	const extra = player.countCards("h") - SANQING_HAND;
+	if (extra < 0) {
+		await player.draw(-extra);
+	}
+	const num = Math.min(extra, player.countDiscardableCards(player, "h"));
+	if (num > 0) {
+		await player.chooseToDiscard("h", num, true).set("prompt", trimPrompt(num));
+	}
+}
+
+/** 【三清】凑完又被别的技能改动时用：直接把牌搬成三张，不算摸牌、弃牌，谁的技能都不响应 */
+async function forceHand(player) {
+	const extra = player.countCards("h") - SANQING_HAND;
+	let moving;
+	if (extra < 0) {
+		moving = player.gain(get.cards(-extra), "draw");
+	} else {
+		// 不许弃的牌先留着，等能弃了再弃
+		const movable = player.getCards("h", card => lib.filter.cardDiscardable(card, player) || isSelfLocked(card, player));
+		const num = Math.min(extra, movable.length);
+		if (!num) {
+			return;
+		}
+		const { cards } = await player
+			.chooseCard("h", num, true, card => get.event().movable.includes(card))
+			.set("movable", movable)
+			.set("prompt", trimPrompt(num))
+			.set("ai", get.unuseful)
+			.forResult();
+		if (!cards?.length) {
+			return;
+		}
+		game.log(player, "将", cards, "置入了弃牌堆");
+		moving = player.lose(cards, ui.discardPile, "visible");
+		moving.type = "loseToDiscardpile";
+		moving.getlx = false;
+	}
+	moving._triggered = null;
+	await moving;
+}
+
+const trimPrompt = num => `三清：你的回合外，手牌数始终为${SANQING_HAND}，请弃置${get.cnNumber(num)}张手牌`;
 
 /** 手里有没有能用在 target 身上的伤害牌，电脑靠它决定想赢还是想输 */
 const hasDamageCardFor = (player, target) => player.hasCard(card => isDamageCard(card, player) && player.canUse(card, target) && get.effect(target, card, player, player) > 0, "hs");
@@ -136,6 +195,19 @@ const isJudging = card => game.players.some(current => current.judging.includes(
 
 const sumOf = points => points.reduce((sum, point) => sum + point, 0);
 const isTriple = point => point > 0 && point % XUANDAO_CYCLE === 0;
+
+/**
+ * 【玄道】令一名角色判定一次，判定被中止时没有结果。
+ * 单独包成一个事件，是因为中止判定的技能（TW皇甫嵩【讨乱】）会把发起判定的整个事件一起停掉，包一层就只作废这一次
+ */
+async function judgeSign(target) {
+	const next = game.createEvent("zc_xuandao_sign", false);
+	next.player = target;
+	next.setContent(async event => {
+		event.result = await target.judge(() => 0).forResult();
+	});
+	return (await next.forResult()) ?? {};
+}
 
 /** 【玄道】弃牌的人要失去体力：点数加起来不是三的倍数。令他濒死的人、他选中的人都这么算 */
 const failsToll = points => !isTriple(sumOf(points));
@@ -400,29 +472,14 @@ export const skill = {
 					return event.getlx !== false && isOffTurn(player, name) && player.countCards("h") !== SANQING_HAND && !event.getParent("zc_sanqing_hold", true);
 				},
 				async content(event, trigger, player) {
-					// 摸牌时被别的技能扣掉的张数（谋许攸【恃傲】会让他少摸），下次多摸这么多补回来
-					let short = 0;
-					for (let i = 0; i < HOLD_TRIES && player.isIn(); i++) {
-						const extra = player.countCards("h") - SANQING_HAND;
-						if (!extra) {
-							return;
-						}
-						if (extra < 0) {
-							await player.draw(short - extra);
-							short += Math.max(0, SANQING_HAND - player.countCards("h"));
-							continue;
-						}
-						// 有的技能不许弃置手牌（神庞统【乱锁】），这时只好先留着，等能弃了再弃
-						const num = Math.min(extra, player.countDiscardableCards(player, "h"));
-						if (!num) {
-							return;
-						}
-						await player.chooseToDiscard("h", num, true).set("prompt", `三清：你的回合外，手牌数始终为${SANQING_HAND}，请弃置${get.cnNumber(num)}张手牌`);
+					await fillHand(player);
+					// 刚凑好又被响应的技能弄乱了（弃牌就摸牌、摸牌数减少……）：第二次谁也不惊动，不然会来回不停
+					if (player.isIn()) {
+						await forceHand(player);
 					}
 				},
-				// 拿到神姜维【天任】以后，回合外弃牌会攒标记、又摸两张，标记多时要来回弃几十次；凑手牌的这一下只攒标记、不摸牌
 				hookTrigger: {
-					block: (event, player, name, skill) => skill === "tianren_maxHp" && Boolean(event.getParent("zc_sanqing_hold", true)),
+					block: (event, player, name, skill) => isHandClash(event, player, skill),
 				},
 				ai: {
 					// 拆他的手牌没有用，他自己出【杀】【闪】也不心疼
@@ -581,7 +638,7 @@ export const skill = {
 				if (!current.isIn()) {
 					continue;
 				}
-				const { card, color, number, suit } = await current.judge(() => 0).forResult();
+				const { card, color, number, suit } = await judgeSign(current);
 				if (card) {
 					signs.push({ color, number, suit, type: get.type2(card) });
 				}
@@ -786,6 +843,7 @@ export const translate = {
 	zc_sanqing_info: "出牌阶段限三次，每名角色每回合限一次，你可以与一名其他角色拼点（你从牌堆底三张牌中选择拼点牌）：若你赢，其下次成为伤害牌的目标时，此牌对其结算三次；若你没赢，你摸三张牌。本回合每发动过一次，结算次数和摸牌数减一。锁定技，你拼点时，双方点数为3的倍数的牌均视为K，点数相同算你赢；你的手牌上限始终为3；你的回合外，你的手牌数始终为3（不足则摸牌，超出则弃牌）。",
 
 	zc_xuandao: "玄道",
+	zc_xuandao_sign: "玄道",
 	zc_xuandao_info: "锁定技。你每次进入濒死状态时，依次执行：①所有角色各判定一次；②令你濒死的其他角色弃置三张手牌（不足则全弃），若点数之和不为3的倍数，其失去1点体力；③若判定结果的颜色和类型均相同，或点数均相同，且该角色以此法弃过牌并愿意，你继续濒死，否则你回复体力至1点；④你脱离濒死后，可以令一名其他角色弃置三张牌（不足则全弃），若点数之和不为3的倍数，其失去1点体力，且若这是你第3、6、9……次濒死，其再扣减3点体力上限（若体力上限小于等于3，则扣减至1）。从你第十次濒死起，③中继续濒死的条件改为：判定结果的点数均为3的倍数，或花色均相同。",
 
 	zc_tianci: "天慈",
