@@ -1,8 +1,9 @@
 /**
- * @fileoverview 武将浏览器：势力栏 + 分类页签 + 品质 + 搜索 + 卡片墙（武将图鉴与自由选将共用）
+ * @fileoverview 武将浏览器：势力栏 + 分类页签 + 筛选 + 搜索 + 卡片墙（武将图鉴与自由选将共用）
  * @description
  * - 页签：收藏、最近、精选（将池名单）与六大系列、全部；一直记着上次停在哪一页；
- * - 一个搜索框什么都能搜（catalog.js）。当前页签里没有时自动去全部武将里找，并写明；
+ * - 筛选条：定位摆在外面一点就筛，体力、技能特点、品质、武将包等在「筛选」面板里（filters.js、filterPanel.js）；
+ * - 一个搜索框什么都能搜（catalog.js）。当前页签里没有符合的时自动去全部武将里找，并写明；
  * - 每张卡右上角都有收藏星标，点一下就收藏；
  * - 两千多个武将只先画一屏，滚到底再接着画，立绘进了视野才读。
  */
@@ -12,7 +13,9 @@ import { fillPrefixedName } from "./names.js";
 import { factionEmblem, rarityBadge } from "./emblem.js";
 import { favoriteIds, favoriteStar, onFavoriteChange } from "./favorites.js";
 import { playSound } from "./audio.js";
-import { byRarity, entryOf, RARITY_FILTERS, recentIds, searchIds } from "./catalog.js";
+import { byRarity, entryOf, recentIds, searchIds, warmCatalog } from "./catalog.js";
+import { createFilterPanel } from "./filterPanel.js";
+import { createFilters } from "./filters.js";
 import { characterInfo, getRoster, allRosterIds } from "./roster.js";
 import { isBanned } from "./scroll.js";
 
@@ -81,8 +84,8 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	const tabs = [FAVORITE, RECENT, PICKED, ...series, EVERY];
 	let tab = [initialTab, lastTab].find(name => tabs.includes(name)) ?? (lists[FAVORITE]().length ? FAVORITE : PICKED);
 	let faction = "all";
-	let rarity = "all";
 	let query = "";
+	const filters = createFilters(all);
 	/** 正在显示的结果，与已经画出来几张 */
 	let results = [];
 	let drawn = 0;
@@ -143,11 +146,12 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	/* ---------------- 骨架 ---------------- */
 	const rail = h("div.plus-faction-rail");
 	const tabBar = h("div.plus-tabs");
-	const chips = h("div.plus-chips");
+	const panel = createFilterPanel({ filters, onChange: () => render() });
 	const count = h("div.plus-browse-count");
 	const grid = h("div.plus-codex-grid");
 	const more = h("div.plus-browse-more");
-	const root = h("div.plus-codex-list", null, [rail, h("div.plus-codex-main", null, [tabBar, h("div.plus-browse-bar", null, [chips, count]), grid])]);
+	const bar = h("div.plus-browse-bar", null, [panel.openKey, panel.roles, panel.conds, count]);
+	const root = h("div.plus-codex-list", null, [rail, h("div.plus-codex-main", null, [tabBar, bar, h("div.plus-browse-stage", null, [grid, panel.root])])]);
 
 	const images = new IntersectionObserver(
 		items => {
@@ -163,19 +167,21 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	tail.observe(more);
 
 	/* ---------------- 筛选 ---------------- */
-	const fitsRarity = id => {
-		const match = RARITY_FILTERS.find(item => item.key === rarity)?.match;
-		return !match || match.includes(entryOf(id)?.rarity);
-	};
+	const inFaction = id => faction === "all" || entryOf(id)?.group === faction;
 
-	/** 搜索与品质都算过、只差势力的结果；当前页签里搜不到就去全部里找。rest：别的页签里还有几名对得上 */
+	/** 条件与搜索都算过、只差势力的结果；当前页签里没有就去全部里找。base：没按条件筛之前是哪些人 */
 	function collect() {
-		const scope = ids => searchIds(ids.filter(fitsRarity), query);
-		const own = scope(lists[tab]());
-		if (!query || tab === EVERY) return { items: own, rest: 0 };
-		const wide = scope(sorted());
-		return own.length ? { items: own, rest: wide.length - own.length } : { items: wide, rest: 0, widened: true };
+		const scope = ids => searchIds(filters.apply(ids), query);
+		const narrowed = !!query || filters.active().length > 0;
+		const base = lists[tab]();
+		const own = scope(base);
+		if (own.length || !narrowed || tab === EVERY) return { items: own, base };
+		const items = scope(sorted());
+		return items.length ? { items, base: sorted(), widened: true } : { items: own, base };
 	}
+
+	/** 当前页签以外还有几名对得上 */
+	const countRest = own => (tab === EVERY || !(query || filters.active().length) ? 0 : searchIds(filters.apply(sorted().filter(inFaction)), query).length - own);
 
 	function pickTab(name) {
 		if (tab === name) return;
@@ -192,24 +198,6 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 					type: "button",
 					html: `${name === FAVORITE ? "<i>★</i>" : ""}${name}<small>${lists[name]().length}</small>`,
 					onclick: () => pickTab(name),
-				})
-			)
-		);
-	}
-
-	function renderChips() {
-		chips.replaceChildren(
-			...RARITY_FILTERS.map(({ key, text }) =>
-				h(`button.plus-chip${key === rarity ? ".on" : ""}`, {
-					type: "button",
-					text,
-					dataset: { rarity: key },
-					onclick: () => {
-						// 再点一下已选的品质等于取消
-						rarity = rarity === key ? "all" : key;
-						playSound("tick");
-						render();
-					},
 				})
 			)
 		);
@@ -288,38 +276,48 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 	function emptyHint() {
 		if (query)
 			return h("div.plus-empty", {
-				html: `没有找到“<b></b>”<br><small>可以试试武将名、拼音首字母、技能名或描述里的词</small>`,
+				html: `没有找到“<b></b>”<br><small>${filters.active().length ? "试试去掉几个筛选条件，或者换个词" : "可以试试武将名、拼音首字母、技能名或描述里的词"}</small>`,
 			});
-		if (faction === "all" && rarity === "all" && tab === FAVORITE)
+		if (filters.active().length)
+			return h("div.plus-empty", {
+				html: "没有同时符合这些条件的武将<br><small>去掉一两个条件再看看</small>",
+			});
+		if (tab === FAVORITE)
 			return h("div.plus-empty", {
 				html: "还没有收藏武将<br><small>点武将卡右上角的 ☆，下次在这里就能直接找到</small>",
 			});
-		if (faction === "all" && rarity === "all" && tab === RECENT)
+		if (tab === RECENT)
 			return h("div.plus-empty", {
 				html: "还没有用过的武将<br><small>打过一局以后，这里会记下最近用的武将</small>",
 			});
 		return h("div.plus-empty", { text: "没有符合条件的武将" });
 	}
 
+	/** 结果说明：一共几名，别的页签里还有几名 */
+	function describe(widened, rest) {
+		const words = [document.createTextNode(widened ? `“${tab}”里没有，在全部武将里找到 ${results.length} 名` : `共 ${results.length} 名`)];
+		if (rest > 0) words.push(h("button.plus-browse-rest", { type: "button", text: `全部武将里还有 ${rest} 名 ›`, onclick: () => pickTab(EVERY) }));
+		return words;
+	}
+
 	function render() {
 		renderTabs();
-		renderChips();
-		const { items, widened, rest } = collect();
+		const { items, base, widened } = collect();
 		renderRail(items);
-		results = faction === "all" ? items : items.filter(item => entryOf(item.id).group === faction);
+		results = items.filter(({ id }) => inFaction(id));
+		if (filters.sort) {
+			const byId = new Map(results.map(item => [item.id, item]));
+			results = filters.order([...byId.keys()]).map(id => byId.get(id));
+		}
+		const rest = widened ? 0 : countRest(results.length);
 		drawn = 0;
 		images.disconnect();
 		grid.replaceChildren(more);
 		grid.scrollTop = 0;
-		count.textContent = widened && results.length ? `“${tab}”里没有，在全部武将里找到 ${results.length} 名` : `共 ${results.length} 名`;
-		if (rest)
-			count.append(
-				h("button.plus-browse-rest", {
-					type: "button",
-					text: `全部武将里还有 ${rest} 名 ›`,
-					onclick: () => pickTab(EVERY),
-				})
-			);
+		count.replaceChildren(...describe(widened, rest));
+		// 只有一句“共几名”时，窄窗口里不写：左边势力栏最上面就是这个数
+		count.classList.toggle("plain", !widened && rest <= 0);
+		panel.update(results.length, describe(widened, rest), () => searchIds(base.filter(inFaction), query).map(({ id }) => id));
 		if (results.length) drawMore();
 		else {
 			const hint = emptyHint();
@@ -328,6 +326,9 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 			more.before(hint);
 		}
 	}
+
+	// 没读完的技能说明趁空闲读好，头一次点筛选不用等
+	warmCatalog();
 
 	const stop = onFavoriteChange(() => {
 		// 在收藏页里取消收藏：卡片留在原处，免得手滑点错了找不回来；数字先改
@@ -343,7 +344,12 @@ export function createBrowser({ universe, onSelect, onActivate, selected = () =>
 		root,
 		searchBox,
 		render,
-		clearSearch: clearQuery,
+		/** 往回退一步：收起筛选面板，或者清空搜索；没有可退的返回 false */
+		back() {
+			if (!panel.isOpen()) return clearQuery();
+			panel.close();
+			return true;
+		},
 		focusSearch: () => input.focus({ preventScroll: true }),
 		/** 选中的武将变了：只改高亮，不重画 */
 		mark() {

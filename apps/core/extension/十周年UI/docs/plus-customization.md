@@ -33,6 +33,8 @@
 | `src/plus/fx/pulse.js`、`fx/tableSounds.js` | 新增（第十期） | 挨打震动发红、勾玉炸开、“你的回合”横幅；发牌、弃牌、得牌、判定、濒死、指定目标的声音 |
 | `src/plus/hint.js`、`speed.js` | 新增（第十期） | 出牌提示（确认条最前面的「提示」，快捷键 H）；顶栏「倍速」 |
 | `src/plus/duel.js` | 新增 | 单挑：一对一的选将流程、开场对阵图、阵亡印章（见第 16 节） |
+| `src/plus/siege.js` | 新增 | 一打七：一名武将对七名反贼的选将、开场、战绩（见第 17 节） |
+| `src/plus/filters.js`、`filterPanel.js`、`traits.js`、`heroRoles.js` | 新增 | 武将筛选：条件与计数、筛选面板、读技能说明归出特点和定位、将池武将的定位表（见第 18 节） |
 | `src/plus/sortie.js` | 新增（第十期） | 指定武将开局：图鉴详情「立即出战」、结算「同将再战」 |
 | `src/plus/heroCard.js`、`seatHover.js` | 新增（第十期重写） | 牌桌上唯一的武将资料卡：悬停看一眼；右键、双击、触屏长按打开细看并暂停 |
 | `src/plus/luckyCard.js`、`trim.js` | 新增（第十期） | 手气卡那一问的说明与按钮字；收走原版留在牌桌上的老入口（右键灰屏暂停、滑动手势、强刷清档） |
@@ -50,7 +52,7 @@
 | `src/plus/perf.js` | 新增（第七期） | 帧率护航：运行时处理录性能轨迹找到的几处耗时（见第 9 节） |
 | `src/plus/assets/cardback.webp` | 新增（第七期） | 自绘的朱漆鎏金卡背 |
 | `src/styles/plus-fonts/*` | 新增 | 两款 SIL OFL 开源字体的子集（思源宋体 SemiBold、马善政毛笔楷书）及许可证，说明见该目录 `README.md` |
-| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-combo.css`、`plus-seat.css`、`plus-polish.css`、`plus-name.css`、`plus-motion.css`、`plus-hero.css`、`plus-deck.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-combo.css` 是连招技键与全屏特写；`plus-seat.css`、`plus-polish.css` 是第九期的武将牌与其余精修；`plus-name.css` 是全应用的武将名竖框（见第 14 节）；`plus-motion.css`、`plus-hero.css` 是第十期的动画与武将资料卡；`plus-deck.css` 是手牌区与矮屏弹窗（见第 15 节）；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
+| `src/styles/plus-theme.css`、`plus.css`、`plus-lobby.css`、`plus-codex.css`、`plus-game.css`、`plus-fx.css`、`plus-official.css`、`plus-refine.css`、`plus-system.css`、`plus-tune.css`、`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-cast.css`、`plus-equip.css`、`plus-picker.css`、`plus-combo.css`、`plus-seat.css`、`plus-polish.css`、`plus-name.css`、`plus-motion.css`、`plus-hero.css`、`plus-deck.css`、`plus-siege.css`、`plus-perf.css` | 新增 | 全部样式（`plus-theme.css` 最先加载，定义字体与 `--plus-serif` / `--plus-brush` 变量；`plus-codex.css` 是武将图鉴、势力徽记、牌匾按钮、技能框、勾玉；`plus-refine.css` 是第五期精修；`plus-system.css` 是设置窗口；`plus-cast.css`、`plus-equip.css`、`plus-picker.css` 是第八期的技能播报、装备区、武将浏览器；`plus-combo.css` 是连招技键与全屏特写；`plus-seat.css`、`plus-polish.css` 是第九期的武将牌与其余精修；`plus-name.css` 是全应用的武将名竖框（见第 14 节）；`plus-motion.css`、`plus-hero.css` 是第十期的动画与武将资料卡；`plus-deck.css` 是手牌区与矮屏弹窗（见第 15 节）；`plus-siege.css` 是一打七（见第 17 节）；`plus-tune.css` 是第六期实机整改；`plus-hand.css`、`plus-guide.css`、`plus-dialogs.css`、`plus-perf.css` 是第七期的手牌、操作引导与座位标记、牌桌弹窗、性能替代规则，最后加载） |
 | `docs/plus-customization.md` | 新增 | 本文档 |
 
 上游的其它文件一个字都没动。接入方式只有三类：往上游的 `config` 对象里追加菜单项、往 `lib.onloadSplashes` / `lib.arenaReady` / `lib.onover` / `lib.hooks.checkEnd` 里推函数、对几个方法做“先调原方法、再追加效果”的包装（`lib.element.Player.prototype` 的 `$damage`、`$damagepop`、`$die`、`addLink`、`logSkill`、`useCard`，以及 `decadeUI.showHandTip`、`game.Jindutiaoplayer`、皮肤文件重新赋值后的 `ui.updateSkillControl`）。第六期另外接了：`lib.hooks.checkEnd` / `lib.hooks.uncheckEnd`（同步取消键与分支选项）、`Player.prototype.$dieflip`（开 HUD 时不再翻转）、`Player.prototype.tryCardAnimate` 与 `popup`（出牌期间不弹牌名，“判定生效”等状态字照常）、十周年UI 的 `ui.cardDialog` 提示条（选项事件时换成“请点选上方的一个选项”），并且不再包装 `game.playAudio`（技能横幅去掉了台词字幕）。第七期另外接了：`decadeUI.layout.updateHand` 与 `decadeUI.layoutHandDraws`（手牌布局与摸牌飞入）、`Player.prototype` 的 `$throw` / `$give` / `$compare` / `$compareMultiple`、`lib.element.card.updateTransform`、`ui.click.cardmouseenter` / `cardmouseleave`、本体的拖拽状态 `_status.mousedragging` 等（拖牌出牌时在本体处理之前先校正）、`lib.hooks.checkEnd` 里的 `_decadeUI_autoSelect`（没点牌之前不替玩家提牌）、`game.linexy`、`skillButtonTooltip` 的 `positionTooltip` / `show` / `hide`、`decadeUI.APNode.prototype.update`、`lib.updateCanvas`、`ui.arena` 的 `offsetWidth` / `offsetHeight`、观星、分牌弹窗换位时的 `game.$elementGoto` / `game.$swapElement`、一格里的牌怎么叠 `lib.hooks.checkOverflow`、双击武将看资料的 `ui.click.avatar` / `avatar2`（选目标时不弹）、弹窗里牌的 `_hoverfunc` / `_nointro`（说明改写在弹窗底部）。第八期另外接了：`Player.prototype.trySkillAnimate`（分清弹出来的是技能名还是别的字）、`ui.create.characterDialog` 与 `ui.cheat2`（自由选将）、`lib.config.favouriteCharacter` / `recentCharacter`（收藏与最近，和本体共用）、`player.node.equips` 里的装备牌与 `_equipSkills`、“是否发动”那一问的 `_trigger`（完整清单见 noname 仓库 `CLAUDE.md` 第 6.4 节）。另外 `names.js` 会就地改写运行时数据里的“新杀”文字（`lib.translate`、`lib.characterTitle`、`lib.duplicatePrefix`、外观菜单的背景名、十周年UI 导出的 `UPDATE_HISTORY`），不改任何文件。
@@ -232,7 +234,7 @@
 
 ### 10. 第八期：自由选将与收藏、装备区、技能播报、设置精简（样式在 `plus-picker.css`、`plus-equip.css`、`plus-cast.css`、`plus-system.css`）
 
-1. **自由选将**改成整屏。上面一排是收藏、最近、精选、武庙、冥、谋、威、乐、神将、全部，左边按势力，再加品质；搜索框认名字、拼音、首字母、称号、技能名和技能说明，多个词用空格隔开（“吴 摸牌”），当前页没有就自动去全部里找。点一下看技能，点「确定出战」或双击直接选定，Esc 先清空搜索、再按返回候选。双将模式先后点两名。
+1. **自由选将**改成整屏。上面一排是收藏、最近、精选、武庙、冥、谋、威、乐、神将、全部，左边按势力，「筛选」里还有定位、体力、技能特点等八栏条件（见第 18 节）；搜索框认名字、拼音、首字母、称号、技能名和技能说明，多个词用空格隔开（“吴 摸牌”），当前页没有就自动去全部里找。点一下看技能，点「确定出战」或双击直接选定，Esc 先清空搜索、再按返回候选。双将模式先后点两名。
    本体原来的窗口一进牌局就把两千多个武将按钮全建好；现在打开时才列，而且滚到哪建到哪，打开约 70 毫秒。只接管身份局、斗地主、欢乐成双。
 2. **收藏**：武将卡右上角的 ☆、技能栏里的「收藏」都能点，图鉴、自由选将、选将框三处通用；用的是本体自己的收藏名单，以前收藏过的还在。选将候选里有收藏过的，角上会有金星。
 3. **技能播报**：谁发动了什么写在牌桌中央上方一行（“威孙策 发动了 猘锋”），最多两行，同一技能连着发动只记次数；发动者卡面亮一圈金框。限定技、觉醒技、使命技是带半身像的宽条。判定、拼点这类字写在座位外沿的小牌上。立绘和打出去的牌都不再被字盖住。
@@ -337,6 +339,27 @@ noname 仓库把整个游戏发布成网页版（见它的 `scripts/custom/web/`
 3. **先后手**：大厅里选「先后随机」「我先手」「我后手」，记在 `extension_十周年UI_plusDuelOrder`，没选过就是随机。借用本体的 `zhu` / `fan` 两个身份（显示成先手、后手）。先手第一回合少摸一张（`_status.first_less`，欢乐成双也是这样）；精选将池里两两全电脑对打 121 局，先手赢 54%（误差约 ±5%），平均 5 轮，没有卡死和报错。
 4. **开场对阵图**：两名武将左右进场，写清谁先手，1.9 秒，点一下跳过。
 5. **阵亡印章**：包装 `$dieAfter`。十周年UI 按身份盖章，会写成「反贼阵亡」，对手倒下换成「敌人阵亡」，自己倒下不盖。
+
+### 17. 一打七（`siege.js` + `plus-siege.css`）
+
+大厅第五块牌匾「一打七」，用来试一名武将到底有多强：自己先手当主公，对面七名全是反贼，身份一开始就亮明，击倒全部七人算赢。
+
+1. **底子是本体的身份局**，只包装 `game.chooseCharacter`：打开标记、又是八人经典身份局时，换成自己的选将流程，其余（主公先手、八人局主公体力上限加 1、击倒反贼摸三张牌、胜负判定）全用本体的。规则一个字没改，所以武将技能在这里和在经典场里表现一样。
+2. **标记** `extension_十周年UI_plusSiege`：开着时记的是经典场原来选的人数（`"8"` / `"5"`），关着是 `false`。一打七要占用身份局的人数，进经典场时按这个还原（`lobby/host.js` 的 `applyModeOptions`）。要读写经典场的人数，用 `identityNumber()` / `saveIdentityNumber()`，不要直接碰 `player_number`。
+3. **对手**：大厅里选「随机七将」或「指定七将」，记在 `extension_十周年UI_plusSiegeFoe`。指定时多一步整屏选将（`picker.js` 的 `pickTeam`），右下角是七个位置，点头像上的叉去掉，「随机补满」补齐剩下的，上次选的七名记在 `extension_十周年UI_plusSiegeTeam`，下回直接带出来。七名的座次每局打乱。
+4. **结算**：身份写「你 / 敌将」，右栏写击倒几名、打出多少伤害、这名武将一共打过几局赢几局。「原班再战」八名武将都不换（`planTeam`，存在 sessionStorage，用一次就清）。
+5. **战绩**：`store.js` 的 `profile.siege`，按武将记 `{ games, wins, best, damage }`。官阶战绩页右栏最上面是「一打七强度榜」，先比胜率，再比一局最多击倒几名，再比一局最多打出多少伤害。认输、托管也算一局。
+6. **难度**：七名对手都从精选将池里抽时，绝大多数武将由电脑操作撑不过第一轮（随机武将快打 50 局，只有武秦始皇赢过一局）。想看差距，用「指定七将」选弱一些的对手。这里不给单挑的一方额外加强。
+
+### 18. 武将筛选（`filters.js`、`filterPanel.js`、`traits.js`、`heroRoles.js`）
+
+图鉴、自由选将、指定对手共用。势力栏和系列页签下面是一条筛选条：「筛选」展开整块面板，旁边一排是定位的快捷钮，选着的条件写在条上，点叉去掉。
+
+1. **八栏条件**：定位（进攻、爆发、防御、控制、辅助、续航、卖血、成长、全能）、体力、技能特点（33 项，分五组）、技能种类（锁定技、限定技……）、品质、性别、武将包、其他（不满血登场、自带护甲、我禁用的），再加五种排序。定位沿用十周年官方武将资料里的说法。
+2. **怎么算符合**：同一栏选几个是“有一个就行”，不同栏之间“都要满足”；只有「技能特点」和「其他」同一栏也要同时具备。每个选项后面写着点下去会剩几名，剩 0 名的变暗。当前页签里一个都没有时，自动到全部武将里找。
+3. **定位和特点从哪来**：`traits.js` 把技能说明切成短句，按“谁对谁做了什么”归出特点，再按特点打分归成定位，每名最多三个。将池里的 124 名在 `heroRoles.js` 里逐个写定，新加将池武将或自创武将时在那里补一行；没写的按规则算。改正则后抽查几十名再提交，“你摸两张牌”和“令其摸两张牌”是两回事。
+4. **读说明要时间**：两千多名全读一遍约半秒，`warmCatalog` 在空闲时分批读好，打开窗口时不卡。
+5. **Esc** 先收起面板，再清空搜索，最后才关窗口。筛选只在这一次打开期间有效，关掉就清空。
 
 ## 三、从原作者拉取更新
 

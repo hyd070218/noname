@@ -11,6 +11,7 @@ import { fillPrefixedName } from "../names.js";
 import { createBrowser } from "../browser.js";
 import { freeIds } from "../catalog.js";
 import { favoriteStar } from "../favorites.js";
+import { heroTags } from "../filterPanel.js";
 import { characterInfo, defaultFeatured } from "../roster.js";
 import { skillScroll, isBanned, markPlaying } from "../scroll.js";
 import { characterLines, dieLines, skillName, playLine } from "../skilltext.js";
@@ -182,10 +183,12 @@ export function openCodex(ctx) {
 			}),
 		]);
 
+		const tags = heroTags(info.id);
 		const modes = POOL_MODES.map(name => h(`span.plus-dp-mode${banned ? "" : ".on"}`, { text: name }));
 		const sheet = h("div.plus-dp-sheet-wrap", null, [
 			h("div.plus-dp-sheet", null, [
-				h("div.plus-dp-headbar", null, [h("span.plus-dp-rec-tag", { text: "排位推荐" }), info.series ? h("span.plus-dp-series", { text: `${info.series}系列` }) : null, h("span.plus-dp-grade", { text: `品质：${RARITY_TEXT[info.rarity] || "史诗"}` }), h("div.plus-dp-modes", null, modes)]),
+				h("div.plus-dp-headbar", null, [tags.roles, info.series ? h("span.plus-dp-series", { text: `${info.series}系列` }) : null, h("span.plus-dp-grade", { text: `品质：${RARITY_TEXT[info.rarity] || "史诗"}` }), h("div.plus-dp-modes", null, modes)]),
+				h("div.plus-dp-traits", null, [tags.traits]),
 				contentArea,
 				h("div.plus-dp-actions", null, [
 					favoriteStar(info.id, { label: true }),
@@ -223,8 +226,8 @@ export function openCodex(ctx) {
 	requestAnimationFrame(() => setTimeout(() => panel.root.isConnected && browser.render()));
 
 	panel.back = () => {
-		// 列表里搜着东西时，Esc 先清空搜索
-		if (panel.root.dataset.view !== "detail") return browser.clearSearch();
+		// 列表里开着筛选面板、搜着东西时，Esc 先收起它们
+		if (panel.root.dataset.view !== "detail") return browser.back();
 		showList();
 		return true;
 	};

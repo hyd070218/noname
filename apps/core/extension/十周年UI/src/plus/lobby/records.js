@@ -7,7 +7,7 @@ import { getProfile, getOfficialRank, getDuoRank, ACHIEVEMENTS, OFFICIAL_RANKS, 
 import { playSound } from "../audio.js";
 import { createPanel } from "./panel.js";
 
-const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", single: "单挑" };
+const MODE_NAMES = { doudizhu: "斗地主", versus: "欢乐成双", identity: "身份局", single: "单挑", siege: "一打七" };
 const rate = (wins, games) => (games ? `${Math.round((wins / games) * 100)}%` : "—");
 
 const heroName = id => plain(lib.translate[id] || id || "");
@@ -98,7 +98,23 @@ export function openRecords(ctx) {
 			]
 		: [];
 
+	// 一打七：哪名武将一个人最能打，胜率高的在前，一样时看一局最多击倒几名、打出多少伤害
+	const trials = Object.entries(profile.siege || {})
+		.filter(([id]) => lib.character[id])
+		.sort(([, a], [, b]) => b.wins / b.games - a.wins / a.games || b.best - a.best || b.damage - a.damage)
+		.slice(0, 8);
+	const siege = trials.length
+		? [
+				h("h3.plus-sub", { text: "一打七强度榜" }),
+				h(
+					"div.plus-rec-siege",
+					null,
+					trials.map(([id, one], i) => h("div.plus-history-row", null, [h("span.res", { text: i + 1 }), heroImage("div.face", id), h("span.who", { text: heroName(id) }), h("span", { text: `${one.games} 局 ${one.wins} 胜` }), h("span.mvp", { text: `胜率 ${rate(one.wins, one.games)}` }), h("small", { text: `击倒 ${one.best}/7 · 伤害 ${one.damage}` })]))
+				),
+			]
+		: [];
+
 	const unlockedCount = ACHIEVEMENTS.filter(a => profile.achievements[a.id]).length;
-	panel.body.append(h("div.plus-rec-col", null, [overview, h("h3.plus-sub", { text: "各模式战绩" }), modes, h("h3.plus-sub", { text: "最近战报" }), history]), h("div.plus-rec-col", null, [h("h3.plus-sub", { text: `战功徽章 ${unlockedCount}/${ACHIEVEMENTS.length}` }), badges, ...usual]));
+	panel.body.append(h("div.plus-rec-col", null, [overview, h("h3.plus-sub", { text: "各模式战绩" }), modes, h("h3.plus-sub", { text: "最近战报" }), history]), h("div.plus-rec-col", null, [...siege, h("h3.plus-sub", { text: `战功徽章 ${unlockedCount}/${ACHIEVEMENTS.length}` }), badges, ...usual]));
 	return panel;
 }
