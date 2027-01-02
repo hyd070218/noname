@@ -18,6 +18,7 @@ import { isFast, toggleFast } from "./speed.js";
 import { decorateSeat, setupSeat, updateSeatScale } from "./seat.js";
 import { getRoom } from "./store.js";
 import { isDuel } from "./duel.js";
+import { rescue } from "./guard/index.js";
 import { isSiege, siegeFoes, siegeOn, SIEGE_FOES } from "./siege.js";
 
 let hud = null;
@@ -162,6 +163,18 @@ export function openPauseOverlay() {
 				openSettings();
 			},
 		}),
+		_status.gameStarted
+			? h("button.plus-pause-btn", {
+					type: "button",
+					text: "牌局不动了",
+					title: "牌局停住时点这里，马上接着打",
+					onclick: () => {
+						playSound("confirm");
+						closePauseOverlay({ resume: true });
+						rescue();
+					},
+				})
+			: null,
 		h("button.plus-pause-btn", {
 			type: "button",
 			text: "重新开局",

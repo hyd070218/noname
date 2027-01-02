@@ -540,6 +540,17 @@ function syncAllPlayers() {
 	for (const p of list) safe(() => syncPlayer(p));
 }
 
+let soonQueued = false;
+/** 攒到下一帧再同步：电脑挑牌时一步要检查好几遍，每遍都量一次位置会逼浏览器反复重排，手牌多时很慢 */
+function syncSoon() {
+	if (soonQueued) return;
+	soonQueued = true;
+	requestAnimationFrame(() => {
+		soonQueued = false;
+		syncAllPlayers();
+	});
+}
+
 /* ---------------- 连招技爆发：全屏立绘特写 + Canvas 剑芒 ---------------- */
 
 function getSparkSprite(color) {
@@ -794,7 +805,7 @@ export function setupCombo() {
 	});
 
 	if (Array.isArray(lib.hooks?.checkEnd)) {
-		lib.hooks.checkEnd.push(() => syncAllPlayers());
+		lib.hooks.checkEnd.push(syncSoon);
 	}
 
 	// 全局 Esc 与外部点击关闭浮卡（WCAG 1.4.13）
