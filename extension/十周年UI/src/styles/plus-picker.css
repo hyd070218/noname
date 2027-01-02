@@ -1,0 +1,897 @@
+/**
+ * 十周年体验增强 - 武将浏览器的筛选条、筛选面板与收藏星标（src/plus/browser.js、filterPanel.js、favorites.js），自由选将整屏面板（picker.js）
+ * 版式沿用武将图鉴（plus-codex.css、plus-official.css 第 3 节），这里只写新增的部分。
+ */
+
+/* ---------------- 搜索框 ---------------- */
+.plus-search-box {
+	display: flex !important;
+	align-items: center;
+}
+
+.plus-panel .plus-search-box .plus-search {
+	width: 316px;
+	box-sizing: border-box;
+	padding: 0 34px 0 34px;
+	background: rgba(20, 13, 8, 0.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8b478' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") 10px center / 17px no-repeat;
+	font-family: var(--plus-main);
+}
+
+.plus-search-box .plus-search::placeholder {
+	color: rgba(236, 214, 172, 0.55);
+}
+
+.plus-search-clear {
+	margin-left: -32px;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(236, 214, 172, 0.16);
+	font-size: 18px;
+	line-height: 24px;
+	color: #f3e0b8;
+}
+
+.plus-search-clear:hover {
+	background: rgba(236, 214, 172, 0.34);
+}
+
+.plus-search-clear[hidden] {
+	visibility: hidden;
+	display: block;
+}
+
+/* ---------------- 页签与筛选条 ---------------- */
+.plus-panel-codex .plus-tab.fav i {
+	margin-right: 4px;
+	font-style: normal;
+	color: #ffcf5e;
+}
+
+.plus-panel-codex .plus-tab.fav.on i {
+	color: #b4331a;
+}
+
+.plus-browse-bar {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	flex: none;
+	gap: 7px 12px;
+	min-height: 30px;
+}
+
+.plus-chip {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid rgba(96, 62, 30, 0.42);
+	border-radius: 15px;
+	background: rgba(255, 249, 234, 0.55);
+	box-shadow: none;
+	font-size: 15px;
+	line-height: 1;
+	white-space: nowrap;
+	color: #553214;
+	transition:
+		background 0.14s,
+		opacity 0.14s;
+}
+
+.plus-chip small {
+	font-size: 12px;
+	color: rgba(85, 50, 20, 0.62);
+	opacity: 1;
+}
+
+.plus-chip:hover {
+	background: rgba(255, 252, 242, 0.95);
+}
+
+.plus-chip.none:not(.on) {
+	opacity: 0.42;
+}
+
+/* 武将包有几十个，点了也没人的不列 */
+[data-group="pack"] .plus-chip.none:not(.on) {
+	display: none;
+}
+
+.plus-chip.on {
+	border-color: #7d3414;
+	background: linear-gradient(180deg, #a5472a, #7b2a14);
+	box-shadow: none;
+	font-weight: normal;
+	color: #ffecc6;
+}
+
+.plus-chip.on small {
+	color: rgba(255, 236, 198, 0.78);
+	opacity: 1;
+}
+
+/* 「筛选」键：金牌子，右边的小红点写着用了几个条件 */
+.plus-filter-open {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 13px 0 11px;
+	border: 1px solid #8a5a1e;
+	border-radius: 4px;
+	background: linear-gradient(180deg, #fbe9b8, #dcab54 60%, #c18a35);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 252, 232, 0.85),
+		0 2px 5px rgba(50, 26, 8, 0.32);
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: 1px;
+	color: #46200a;
+}
+
+.plus-filter-open:hover,
+.plus-filter-open.open {
+	background: linear-gradient(180deg, #fff3cf, #ebc06c 60%, #cf9a42);
+}
+
+.plus-filter-open > i {
+	width: 15px;
+	height: 15px;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2346200a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M3 6h18M6.5 12h11M10 18h4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.plus-filter-open > b {
+	position: absolute;
+	right: -7px;
+	top: -7px;
+	min-width: 18px;
+	height: 18px;
+	box-sizing: border-box;
+	padding: 0 4px;
+	border-radius: 9px;
+	background: #b4301a;
+	font-size: 12px;
+	line-height: 18px;
+	text-align: center;
+	letter-spacing: 0;
+	color: #fff3d6;
+}
+
+.plus-filter-open > b:empty {
+	display: none;
+}
+
+.plus-filter-roles,
+.plus-filter-conds {
+	display: flex !important;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.plus-filter-conds:empty {
+	display: none !important;
+}
+
+/* 正在用的条件，点一下去掉 */
+.plus-cond {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 8px 0 10px;
+	border: 1px solid rgba(125, 52, 20, 0.75);
+	border-radius: 3px;
+	background: rgba(255, 238, 208, 0.72);
+	font-size: 14px;
+	color: #7b2412;
+}
+
+.plus-cond i {
+	font-style: normal;
+	font-size: 16px;
+	line-height: 1;
+	opacity: 0.75;
+}
+
+.plus-cond:hover {
+	background: #fff2d6;
+}
+
+/* 按卡片墙自己的宽度算，不看窗口：自由选将右边还有一栏，手机上只剩五百多 */
+.plus-codex-main {
+	container-type: inline-size;
+}
+
+@container (max-width: 860px) {
+	.plus-browse-bar {
+		column-gap: 10px;
+	}
+
+	.plus-filter-roles {
+		gap: 5px;
+	}
+
+	.plus-filter-roles .plus-chip {
+		padding: 0 9px;
+	}
+}
+
+@container (max-width: 640px) {
+	.plus-filter-open {
+		padding: 0 9px 0 8px;
+	}
+
+	.plus-filter-roles {
+		gap: 4px;
+	}
+
+	.plus-filter-roles .plus-chip {
+		padding: 0 7px;
+	}
+
+	.plus-browse-count.plain {
+		display: none;
+	}
+}
+
+/* ---------------- 筛选面板：盖在卡片墙上，页签和定位仍然点得到 ---------------- */
+.plus-browse-stage {
+	position: relative !important;
+	flex: 1;
+	min-height: 0;
+	display: flex !important;
+	flex-direction: column;
+}
+
+.plus-filter-panel {
+	position: absolute !important;
+	inset: 0;
+	display: flex !important;
+	flex-direction: column;
+	border: 1px solid rgba(140, 94, 42, 0.75);
+	border-radius: 5px;
+	overflow: hidden;
+	background: linear-gradient(180deg, #f6ead0, #ead7b1);
+	box-shadow: 0 8px 22px rgba(40, 20, 6, 0.34);
+	text-shadow: none;
+	z-index: 8;
+	animation: plus-filter-in 0.16s ease-out;
+}
+
+.plus-filter-panel[hidden] {
+	display: none !important;
+}
+
+@keyframes plus-filter-in {
+	from {
+		opacity: 0;
+		translate: 0 -8px;
+	}
+}
+
+.plus-filter-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 2px 16px 10px;
+}
+
+.plus-filter-row {
+	display: flex !important;
+	gap: 14px;
+	padding: 11px 0;
+	border-bottom: 1px solid rgba(112, 72, 34, 0.2);
+}
+
+.plus-filter-row:last-child {
+	border-bottom: 0;
+}
+
+.plus-filter-row > h4 {
+	flex: none;
+	width: 76px;
+	margin: 0;
+	font-family: var(--plus-main);
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 30px;
+	letter-spacing: 1px;
+	text-shadow: none;
+	color: #6d2c10;
+}
+
+.plus-filter-row > h4 small {
+	display: block;
+	font-size: 12.5px;
+	font-weight: normal;
+	line-height: 1.45;
+	letter-spacing: 0;
+	color: rgba(85, 50, 20, 0.75);
+}
+
+.plus-filter-body {
+	flex: 1;
+	min-width: 0;
+	display: flex !important;
+	flex-direction: column;
+	gap: 9px;
+}
+
+.plus-filter-chips {
+	display: flex !important;
+	gap: 10px;
+}
+
+.plus-filter-chips > div {
+	flex: 1;
+	display: flex !important;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.plus-filter-chips > em {
+	flex: none;
+	width: 34px;
+	font-size: 15px;
+	font-style: normal;
+	line-height: 30px;
+	color: rgba(85, 50, 20, 0.78);
+}
+
+.plus-filter-panel .plus-chip {
+	padding: 0 11px;
+	background: rgba(255, 253, 245, 0.8);
+}
+
+.plus-filter-panel .plus-chip.on {
+	background: linear-gradient(180deg, #a5472a, #7b2a14);
+}
+
+.plus-filter-foot {
+	flex: none;
+	display: flex !important;
+	align-items: center;
+	gap: 10px;
+	padding: 9px 14px;
+	border-top: 1px solid rgba(112, 72, 34, 0.35);
+	background: rgba(120, 78, 36, 0.16);
+}
+
+.plus-filter-foot > .plus-browse-count {
+	flex: 1;
+	margin: 0;
+	min-width: 0;
+}
+
+.plus-filter-reset,
+.plus-filter-done {
+	flex: none;
+	height: 38px;
+	padding: 0 18px;
+	border: 1px solid rgba(96, 62, 30, 0.55);
+	border-radius: 4px;
+	background: rgba(255, 253, 245, 0.75);
+	font-size: 16px;
+	color: #553214;
+}
+
+.plus-filter-reset:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.plus-filter-done {
+	min-width: 136px;
+	border-color: #8a5a1e;
+	background: linear-gradient(180deg, #fbe9b8, #dcab54 60%, #c18a35);
+	box-shadow: inset 0 1px 0 rgba(255, 252, 232, 0.85);
+	font-size: 17px;
+	font-weight: 600;
+	color: #46200a;
+}
+
+.plus-filter-done:hover {
+	background: linear-gradient(180deg, #fff3cf, #ebc06c 60%, #cf9a42);
+}
+
+/* 手机横屏：定位在上面那条里已经有了，面板里省掉这一行，多露出一行特点 */
+@media (max-height: 480px) {
+	.plus-filter-row[data-group="role"] {
+		display: none !important;
+	}
+
+	.plus-filter-row {
+		padding: 9px 0;
+	}
+
+	.plus-filter-foot {
+		padding: 6px 12px;
+	}
+}
+
+/* 武将的定位和特点（自由选将右侧、图鉴详情） */
+.plus-hero-roles {
+	display: inline-flex !important;
+	gap: 5px;
+}
+
+.plus-hero-roles b {
+	padding: 2px 8px;
+	border: 1px solid rgba(255, 214, 140, 0.55);
+	border-radius: 3px;
+	background: linear-gradient(180deg, #9c3f24, #6e2411);
+	font-size: 14px;
+	font-weight: normal;
+	line-height: 19px;
+	color: #ffeac0;
+}
+
+.plus-hero-roles b:first-child {
+	border-color: #ffdf94;
+	background: linear-gradient(180deg, #c95a30, #8d2c12);
+}
+
+.plus-hero-traits i {
+	display: inline-block;
+	margin-right: 9px;
+	font-size: 14px;
+	font-style: normal;
+	line-height: 1.6;
+	color: #d3b888;
+}
+
+.plus-pick-tags {
+	display: flex !important;
+	flex-direction: column;
+	gap: 5px;
+	padding: 0 16px 10px;
+}
+
+.plus-dp-traits {
+	flex: none;
+	padding: 6px 16px 5px;
+	border-bottom: 1px solid rgba(216, 182, 122, 0.22);
+	background: rgba(38, 24, 14, 0.62);
+}
+
+.plus-dp-traits:not(:has(i)) {
+	display: none !important;
+}
+
+.plus-browse-count {
+	margin-left: auto;
+	font-size: 15px;
+	white-space: nowrap;
+	color: rgba(58, 35, 16, 0.86);
+	text-shadow: none;
+}
+
+.plus-browse-rest {
+	margin-left: 12px;
+	padding: 0;
+	border: 0;
+	border-bottom: 1px solid currentcolor;
+	background: none;
+	font-size: 15px;
+	color: #92300f;
+}
+
+.plus-browse-rest:hover {
+	color: #c4481c;
+}
+
+.plus-tab.fav small.bump {
+	display: inline-block;
+	animation: plus-fav-bump 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes plus-fav-bump {
+	40% {
+		scale: 1.7;
+	}
+}
+
+.plus-panel-codex .plus-card.on.on {
+	box-shadow:
+		0 0 0 3px #ffd45e,
+		0 0 0 4px #6b3a10,
+		0 0 20px rgba(255, 196, 70, 0.9) !important;
+}
+
+.plus-panel-codex .plus-codex-main {
+	gap: 10px !important;
+}
+
+.plus-browse-more {
+	grid-column: 1 / -1;
+	height: 1px;
+}
+
+.plus-codex-grid > .plus-empty {
+	grid-column: 1 / -1;
+	padding-top: 90px;
+	line-height: 1.9;
+}
+
+.plus-codex-grid > .plus-empty b {
+	color: #92300f;
+}
+
+.plus-codex-grid > .plus-empty small {
+	font-size: 15px;
+	opacity: 0.8;
+}
+
+/* 搜索是凭哪个技能、称号对上的 */
+.plus-card-why {
+	position: absolute !important;
+	left: 24px;
+	right: 3px;
+	bottom: 42px;
+	padding: 1px 2px;
+	border-radius: 2px;
+	overflow: hidden;
+	background: rgba(120, 32, 12, 0.88);
+	font-size: 13px;
+	line-height: 18px;
+	text-align: center;
+	white-space: nowrap;
+	color: #ffe6b4;
+	z-index: 3;
+}
+
+/* ---------------- 收藏星标 ---------------- */
+.plus-fav {
+	padding: 0;
+	border: 0;
+	background: none;
+	font-family: "Segoe UI Symbol", "Noto Sans Symbols2", Arial, sans-serif;
+	color: rgba(255, 240, 208, 0.86);
+	cursor: pointer;
+}
+
+.plus-fav.on {
+	color: #ffcb3d;
+}
+
+.plus-card > .plus-fav {
+	position: absolute;
+	right: 2px;
+	top: 2px;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	font-size: 19px;
+	line-height: 27px;
+	text-align: center;
+	text-shadow:
+		0 0 3px #000,
+		0 1px 3px rgba(0, 0, 0, 0.95);
+	z-index: 5;
+	transition: scale 0.14s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.plus-card > .plus-fav.on {
+	background: rgba(40, 20, 6, 0.62);
+}
+
+.plus-card > .plus-fav:hover {
+	scale: 1.22;
+	color: #ffe08a;
+}
+
+.plus-fav.wide {
+	display: inline-flex;
+	flex: none;
+	white-space: nowrap;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	height: 40px;
+	padding: 0 18px;
+	border: 1px solid rgba(226, 190, 124, 0.62);
+	border-radius: 4px;
+	background: linear-gradient(180deg, rgba(92, 62, 36, 0.92), rgba(58, 37, 21, 0.95));
+	font-family: var(--plus-main);
+	font-size: 17px;
+	letter-spacing: 1px;
+	color: #f3e2bd;
+}
+
+.plus-fav.wide i {
+	font-family: "Segoe UI Symbol", "Noto Sans Symbols2", Arial, sans-serif;
+	font-style: normal;
+	font-size: 20px;
+}
+
+.plus-fav.wide.on i {
+	color: #ffcb3d;
+}
+
+.plus-fav.wide:hover {
+	border-color: #ffe09a;
+	color: #fff2d0;
+}
+
+/* ---------------- 自由选将整屏面板 ---------------- */
+.dialog.plus-pick-shell {
+	display: none !important;
+}
+
+.plus-picker-layer {
+	pointer-events: auto;
+	background: rgba(8, 5, 3, 0.55);
+}
+
+.plus-panel-picker.plus-panel {
+	inset: 12px 16px;
+}
+
+.plus-panel-picker .plus-codex-list {
+	right: 316px !important;
+	width: auto !important;
+}
+
+.plus-panel-picker .plus-faction-rail {
+	width: 120px !important;
+}
+
+.plus-panel-picker .plus-rail-btn {
+	padding: 0 6px 0 9px !important;
+	gap: 6px !important;
+}
+
+.plus-panel-picker .plus-rail-label {
+	letter-spacing: 0 !important;
+}
+
+.plus-panel-picker .plus-codex-main {
+	padding: 12px 16px 10px !important;
+}
+
+.plus-panel-picker .plus-tabs {
+	gap: 5px !important;
+}
+
+.plus-panel-picker .plus-tab {
+	flex: 1 1 auto;
+	padding: 0 6px !important;
+	font-size: 16px !important;
+	letter-spacing: 1px;
+}
+
+.plus-panel-picker .plus-tab small {
+	margin-left: 3px;
+	font-size: 12px !important;
+}
+
+.plus-pick-side {
+	position: absolute !important;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	width: 316px;
+	display: flex !important;
+	flex-direction: column;
+	border-left: 1px solid rgba(214, 178, 120, 0.4);
+	background: linear-gradient(180deg, rgba(46, 30, 19, 0.97), rgba(24, 15, 9, 0.98));
+}
+
+.plus-pick-info {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	--fc: 120, 120, 130;
+}
+
+.plus-pick-hint {
+	padding-top: 46%;
+	text-align: center;
+	font-size: 17px;
+	line-height: 1.9;
+	color: rgba(243, 230, 200, 0.6);
+}
+
+.plus-pick-hero {
+	height: 236px;
+	overflow: hidden;
+}
+
+.plus-pick-img {
+	position: absolute !important;
+	inset: 0;
+	background-size: cover !important;
+	background-position: center 8% !important;
+	-webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+	mask-image: linear-gradient(180deg, #000 62%, transparent);
+	animation: plus-pick-in 0.28s ease-out;
+}
+
+.plus-pick-name {
+	position: absolute !important;
+	left: 14px;
+	right: 12px;
+	bottom: 6px;
+	display: flex !important;
+	align-items: center;
+	gap: 9px;
+}
+
+.plus-pick-name b {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--plus-brush);
+	font-size: 31px;
+	font-weight: normal;
+	line-height: 1.15;
+	letter-spacing: 2px;
+	color: #ffe6a6;
+	text-shadow:
+		0 2px 3px #000,
+		0 0 10px rgba(0, 0, 0, 0.85);
+}
+
+.plus-pick-meta {
+	display: flex !important;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 4px 16px 8px;
+	font-size: 14.5px;
+	color: #d9bd8a;
+}
+
+.plus-pick-meta .plus-hp {
+	flex: none;
+	margin: 0;
+}
+
+.plus-pick-info .plus-scroll {
+	padding: 0 14px 16px;
+}
+
+.plus-pick-foot {
+	flex: none;
+	padding: 12px 14px 14px;
+	border-top: 1px solid rgba(214, 178, 120, 0.3);
+	background: rgba(18, 11, 6, 0.6);
+}
+
+.plus-pick-slots {
+	display: flex !important;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.plus-pick-slots span {
+	flex: 1;
+	height: 32px;
+	border: 1px dashed rgba(214, 178, 120, 0.5);
+	border-radius: 4px;
+	font-size: 15px;
+	line-height: 30px;
+	text-align: center;
+	color: rgba(243, 230, 200, 0.5);
+}
+
+.plus-pick-slots span.on {
+	border-style: solid;
+	color: #ffe6a6;
+}
+
+.plus-pick-keys {
+	display: flex !important;
+	gap: 10px;
+}
+
+.plus-pick-keys .plus-fav.wide {
+	flex: none;
+	height: 46px;
+	padding: 0 14px;
+}
+
+.plus-pick-go {
+	flex: 1;
+	height: 46px;
+	border: 1px solid #ffe3a0;
+	border-radius: 4px;
+	background: linear-gradient(180deg, #f8dd97 0%, #dba648 55%, #b97a24 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 252, 232, 0.8),
+		0 2px 8px rgba(0, 0, 0, 0.5);
+	font-size: 20px;
+	font-weight: 600;
+	letter-spacing: 4px;
+	color: #46200a;
+}
+
+.plus-pick-go:not(:disabled):hover {
+	background: linear-gradient(180deg, #ffeab2 0%, #e8b85c 55%, #c78a30 100%);
+}
+
+.plus-pick-go:not(:disabled):active {
+	scale: 0.97;
+}
+
+.plus-pick-go:disabled {
+	border-color: rgba(214, 178, 120, 0.35);
+	background: rgba(70, 50, 32, 0.8);
+	box-shadow: none;
+	color: rgba(243, 230, 200, 0.4);
+	cursor: default;
+}
+
+@keyframes plus-pick-in {
+	from {
+		opacity: 0;
+		translate: 10px 0;
+	}
+}
+
+/* ---------------- 开局候选：已收藏的角上有颗星，卷轴里能收藏 ---------------- */
+.plus-choose-dialog .button.character[data-plus-fav]::before {
+	content: "★";
+	position: absolute;
+	right: 6px;
+	top: 4px;
+	left: auto;
+	bottom: auto;
+	width: auto;
+	height: auto;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	font-size: 20px;
+	line-height: 1;
+	color: #ffcb3d;
+	text-shadow: 0 0 4px #000;
+	opacity: 1;
+	z-index: 6;
+}
+
+.plus-choose-scroll > .plus-fav.wide {
+	width: 100%;
+	height: 34px;
+	margin: 2px 0 10px;
+	font-size: 15.5px;
+}
+
+/* 窗口窄时页签一排放不下，只留名字 */
+@media (max-width: 1240px) {
+	.plus-panel-picker .plus-tab small {
+		display: none;
+	}
+}
+
+/* 平板、小屏手机（画布窄）：页签带着人数也要放得下 */
+@media (max-width: 760px), (max-width: 1180px) and (min-height: 561px) {
+	.plus-panel-codex .plus-tabs {
+		gap: 5px !important;
+	}
+
+	.plus-panel-codex .plus-tab {
+		padding: 0 4px !important;
+		font-size: 16px !important;
+		letter-spacing: 1px;
+	}
+
+	.plus-panel-codex .plus-tab small {
+		margin-left: 2px;
+		font-size: 12px !important;
+	}
+}
+
+/* 手机横屏：立绘矮一点，技能不用滚就能看到 */
+@media (max-height: 480px) {
+	.plus-pick-hero {
+		height: 158px;
+	}
+}

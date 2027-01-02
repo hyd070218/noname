@@ -1,0 +1,1065 @@
+/**
+ * 十周年体验增强 - 局内 HUD、座次卡、手牌区、龙纹选将、叫分牌匾、战绩结算大屏
+ * 动画只用 transform / opacity（合成层），不使用 filter: blur，不读布局。
+ */
+
+/* 复位本体全局 div 规则（见 plus-lobby.css） */
+:where(.plus-hud, .plus-result, .plus-choose-scroll) div,
+.plus-seat-fx {
+	position: relative;
+	display: block;
+	transition: none;
+}
+
+/* ============ 收纳本体顶栏、白色悬浮圆钮与左下角无用装饰键 ============ */
+body.dui-plus-hud #window > #system {
+	opacity: 0 !important;
+	pointer-events: none !important;
+}
+/* 本体白色悬浮圆形菜单钮：功能已收进右上角「设置」（含对局记录与原版菜单），不再漂在牌桌上挡队友明牌 */
+body.dui-plus-hud #window > #roundmenu,
+body.dui-plus-hud #roundmenu {
+	display: none !important;
+	pointer-events: none !important;
+}
+/* 十周年UI 皮肤自带的圆形「菜单」「?」按钮：设置、托管、返回大厅都在顶栏上了 */
+body.dui-plus-hud > .plus-native-hidden {
+	display: none !important;
+}
+/* 十周年UI 触屏布局左下角四个单机无效按钮（笑脸/玫瑰/聊天/换肤）：隐藏以释放左侧空间，避免把装备栏挤进手牌区 */
+body.dui-plus-hud #arena > :is(.xiaolianButton_new, .xiaolianButton_new1, .meiguiButton_new, .meiguiButton_new1, .jiluButton_new, .jiluButton_new1, .huanfuButton_new, .huanfuButton_new1) {
+	display: none !important;
+	pointer-events: none !important;
+}
+
+/* ============ 座次自适应（窄屏时整体缩小，顶排不重叠）============ */
+/* 缩放用独立的 scale 属性，与十周年UI 自身的 transform 动画叠加互不干扰；缩放基点取各座位贴边的一侧 */
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player {
+	scale: var(--plus-seat-scale, 1);
+	transform-origin: 50% 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player[data-position="1"] {
+	transform-origin: 100% 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="8"] > .player[data-position="7"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="7"] > .player[data-position="6"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="6"] > .player[data-position="5"],
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-number="5"] > .player[data-position="4"] {
+	transform-origin: 0 0;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"] > .player[data-position="0"] {
+	transform-origin: 0 100%;
+}
+body.dui-plus-hud #arena.plus-seat-scaled[data-layout="nova"][data-right-layout="on"] > .player[data-position="0"] {
+	transform-origin: 100% 100%;
+}
+/* 自己的座位下方还有座次序号牌，十周年UI 只留 1% 底边会被窗口裁掉一截，这里抬高到至少 16px */
+body.dui-plus-hud #arena[data-layout="nova"] > .player[data-position="0"] {
+	bottom: max(1%, 16px) !important;
+}
+
+.plus-hud {
+	position: absolute;
+	top: 8px;
+	right: 12px;
+	z-index: 6;
+	display: flex;
+	gap: 8px;
+	font-family: var(--plus-serif);
+	transition: none;
+}
+body:not(.dui-plus-hud) .plus-hud {
+	display: none;
+}
+.plus-hud-chip {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	padding: 0 12px 0 3px;
+	border-radius: 15px;
+	border: 1px solid rgba(232, 194, 114, 0.7);
+	background: linear-gradient(180deg, rgba(48, 28, 16, 0.94), rgba(16, 9, 5, 0.94));
+	color: #f0d9a0;
+	font-family: inherit;
+	font-size: 14px;
+	letter-spacing: 1px;
+	cursor: pointer;
+	box-shadow:
+		0 3px 8px rgba(0, 0, 0, 0.55),
+		inset 0 1px 0 rgba(255, 230, 170, 0.15);
+	transition:
+		transform 0.15s,
+		box-shadow 0.2s;
+}
+.plus-hud-chip[hidden] {
+	display: none;
+}
+.plus-hud-chip:hover {
+	transform: translateY(-1px);
+	box-shadow:
+		0 3px 8px rgba(0, 0, 0, 0.55),
+		0 0 10px rgba(255, 210, 110, 0.45);
+}
+.plus-hud-chip i {
+	width: 24px;
+	height: 24px;
+	line-height: 24px;
+	text-align: center;
+	border-radius: 50%;
+	font-style: normal;
+	font-family: var(--plus-brush);
+	font-size: 14px;
+	color: #3a1f05;
+	background: radial-gradient(circle at 35% 30%, #fff1c2, #e8b84e 55%, #9a6418);
+}
+.plus-hud-auto.on {
+	color: #fff4d0;
+	border-color: #ffd779;
+	background: linear-gradient(180deg, #a8701c, #5a3208);
+	box-shadow: 0 0 12px rgba(255, 200, 80, 0.7);
+}
+.plus-hud-lobby {
+	border-color: #ffb199;
+	background: linear-gradient(180deg, #8e2a1c, #4a0c07);
+	color: #ffe7c0;
+}
+.plus-hud-lobby i {
+	background: radial-gradient(circle at 35% 30%, #fff1c2, #f2c14e 55%, #b67b1c);
+}
+body.dui-plus-hud .dui-plus-fps {
+	top: 8px;
+	left: 50%;
+	right: auto;
+	transform: translateX(-50%);
+}
+
+/* ============ 座次卡 ============ */
+.plus-seat-fx {
+	position: absolute;
+	inset: 0;
+	/* 与 .player 相同；写 inherit 会让武将框每次变化都连带重算全部子元素 */
+	border-radius: 8px;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 1;
+	--seat-group: 214, 168, 86;
+}
+body:not(.dui-plus-hud) .plus-seat-fx {
+	display: none;
+}
+/* 势力金属内边：读取十周年UI自己的 .camp-wrap[data-camp]，换势力自动跟随 */
+.camp-wrap[data-camp="wei"] ~ .plus-seat-fx {
+	--seat-group: 70, 130, 235;
+}
+.camp-wrap[data-camp="shu"] ~ .plus-seat-fx {
+	--seat-group: 225, 60, 45;
+}
+.camp-wrap[data-camp="wu"] ~ .plus-seat-fx {
+	--seat-group: 60, 185, 100;
+}
+.camp-wrap[data-camp="qun"] ~ .plus-seat-fx {
+	--seat-group: 150, 150, 160;
+}
+.camp-wrap[data-camp="shen"] ~ .plus-seat-fx {
+	--seat-group: 255, 205, 90;
+}
+.camp-wrap[data-camp="ming"] ~ .plus-seat-fx {
+	--seat-group: 150, 70, 255;
+}
+.camp-wrap[data-camp="jin"] ~ .plus-seat-fx {
+	--seat-group: 110, 80, 200;
+}
+.plus-seat-fx {
+	box-shadow:
+		inset 0 0 0 1px rgba(var(--seat-group), 0.85),
+		inset 0 0 14px rgba(var(--seat-group), 0.35);
+}
+/* 稀有度斜扫流光：传说金、史诗紫、稀有蓝 */
+.player[data-plus-rarity="legend"] > .plus-seat-fx::before,
+.player[data-plus-rarity="epic"] > .plus-seat-fx::before,
+.player[data-plus-rarity="rare"] > .plus-seat-fx::before {
+	content: "";
+	position: absolute;
+	top: -20%;
+	bottom: -20%;
+	left: 0;
+	width: 45%;
+	background: linear-gradient(105deg, transparent, rgba(255, 228, 150, 0.32) 50%, transparent);
+	transform: translateX(-140%) skewX(-16deg);
+	animation: plus-seat-sweep 6s ease-in-out infinite;
+}
+.player[data-plus-rarity="epic"] > .plus-seat-fx::before {
+	background: linear-gradient(105deg, transparent, rgba(210, 160, 255, 0.3) 50%, transparent);
+	animation-delay: 1.5s;
+}
+.player[data-plus-rarity="rare"] > .plus-seat-fx::before {
+	background: linear-gradient(105deg, transparent, rgba(160, 210, 255, 0.26) 50%, transparent);
+	animation-duration: 8s;
+	animation-delay: 3s;
+}
+@keyframes plus-seat-sweep {
+	0%,
+	70% {
+		transform: translateX(-140%) skewX(-16deg);
+	}
+	90%,
+	100% {
+		transform: translateX(330%) skewX(-16deg);
+	}
+}
+/* 当前行动角色：底部金色燃烧倒计时条 + 立绘微呼吸 */
+.player.glow_phase > .plus-seat-fx::after {
+	content: "";
+	position: absolute;
+	left: 8%;
+	right: 8%;
+	bottom: 3px;
+	height: 4px;
+	border-radius: 2px;
+	background: linear-gradient(90deg, #8a4a0c, #ffb43a 40%, #fff2b8 50%, #ffb43a 60%, #8a4a0c);
+	box-shadow:
+		0 0 6px rgba(255, 170, 40, 0.9),
+		0 0 14px rgba(255, 120, 20, 0.6);
+	transform-origin: left center;
+	animation: plus-burn 15s linear forwards;
+}
+@keyframes plus-burn {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0.04);
+	}
+}
+body.dui-plus-hud .player.glow_phase > .primary-avatar {
+	animation: plus-seat-breathe 2.6s ease-in-out infinite;
+}
+@keyframes plus-seat-breathe {
+	50% {
+		transform: scale(1.018);
+	}
+}
+/* 立绘裁切偏上，露出头像 */
+body.dui-plus-hud #arena .player > .primary-avatar,
+body.dui-plus-hud #arena .player > .deputy-avatar {
+	background-position-y: 15% !important;
+}
+
+/* ============ 手牌区 ============ */
+body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selectable:not(.selected) {
+	box-shadow:
+		0 0 0 2px rgba(255, 215, 120, 0.95),
+		0 0 14px 3px rgba(255, 185, 60, 0.6);
+}
+body.dui-plus-hud #arena.selecting:not(.video) .handcards > .card.selected {
+	box-shadow:
+		0 0 0 2px #fff2b8,
+		0 0 18px 5px rgba(255, 200, 80, 0.8);
+}
+
+/* ============ 结算大屏 ============ */
+.plus-result {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	font-family: var(--plus-serif);
+	color: #f3e6c8;
+	background: radial-gradient(ellipse at 50% 30%, rgba(60, 14, 8, 0.94), rgba(5, 2, 1, 0.97) 70%);
+	opacity: 0;
+	transition: opacity 0.45s;
+}
+.plus-result.lose {
+	background: radial-gradient(ellipse at 50% 30%, rgba(30, 34, 42, 0.95), rgba(3, 3, 5, 0.97) 70%);
+}
+.plus-result.shown {
+	opacity: 1;
+}
+.plus-result.hidden-away {
+	opacity: 0;
+	pointer-events: none;
+}
+.plus-result button {
+	font-family: inherit;
+}
+.plus-result-rays {
+	position: absolute;
+	left: 50%;
+	top: 22%;
+	width: 1200px;
+	height: 1200px;
+	margin: -600px 0 0 -600px;
+	background: repeating-conic-gradient(from 0deg, rgba(255, 200, 90, 0.12) 0deg 6deg, transparent 6deg 18deg);
+	-webkit-mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+	mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+	animation: plus-rays 30s linear infinite;
+	pointer-events: none;
+}
+.plus-result.lose .plus-result-rays {
+	background: repeating-conic-gradient(from 0deg, rgba(180, 190, 210, 0.07) 0deg 6deg, transparent 6deg 18deg);
+}
+@keyframes plus-rays {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.plus-result-main {
+	position: relative;
+	width: min(1080px, 94%);
+	/* 再多的徽章、再矮的屏幕，标题和底下几个键都要露全：多出来的在中间两栏里滚 */
+	max-height: calc(100% - 16px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+.plus-result-main > :not(.plus-result-body) {
+	flex: none;
+}
+.plus-result-seal {
+	position: relative;
+	padding: 6px 34px 10px;
+	animation: plus-seal-stamp 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.15s both;
+}
+.plus-result-seal span {
+	display: block;
+	font-family: var(--plus-brush);
+	font-size: 76px;
+	line-height: 1.05;
+	letter-spacing: 10px;
+	color: #ffd65a;
+	text-shadow:
+		0 -2px 0 #fff4c8,
+		0 3px 0 #a0300f,
+		0 6px 0 #5a1206,
+		0 0 30px rgba(255, 120, 30, 0.75);
+}
+.plus-result.lose .plus-result-seal span {
+	color: #d7dde6;
+	text-shadow:
+		0 -2px 0 #ffffff,
+		0 3px 0 #4a5260,
+		0 6px 0 #1a1e26,
+		0 0 26px rgba(150, 170, 200, 0.45);
+}
+.plus-result.tie .plus-result-seal span {
+	color: #f3e2bb;
+}
+.plus-result-seal::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 3px solid rgba(220, 60, 40, 0.85);
+	border-radius: 10px;
+	transform: rotate(-3deg);
+	box-shadow: inset 0 0 0 2px rgba(220, 60, 40, 0.4);
+}
+.plus-result.lose .plus-result-seal::before {
+	border-color: rgba(170, 180, 195, 0.6);
+	box-shadow: none;
+}
+@keyframes plus-seal-stamp {
+	0% {
+		opacity: 0;
+		transform: scale(2.6) rotate(-8deg);
+	}
+	55% {
+		opacity: 1;
+		transform: scale(0.94) rotate(1deg);
+	}
+	75% {
+		transform: scale(1.04);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+	}
+}
+.plus-result-sub {
+	font-size: 17px;
+	letter-spacing: 2px;
+	color: #e9d6aa;
+	opacity: 0;
+	animation: plus-fade-up 0.4s 0.7s forwards;
+}
+.plus-result-body {
+	flex: 0 1 auto;
+	min-height: 0;
+	display: flex;
+	gap: 16px;
+	width: 100%;
+	opacity: 0;
+	animation: plus-fade-up 0.45s 0.9s forwards;
+}
+@keyframes plus-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.plus-res-table {
+	flex: 1.7;
+	border-radius: 10px;
+	border: 1px solid rgba(232, 194, 114, 0.5);
+	background: rgba(10, 6, 4, 0.75);
+	padding: 6px 10px;
+	max-height: 320px;
+	overflow-y: auto;
+}
+.plus-res-row {
+	display: grid;
+	grid-template-columns: 2.2fr 1fr 0.8fr 0.8fr 0.8fr 0.8fr 0.9fr;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 4px;
+	border-bottom: 1px solid rgba(232, 194, 114, 0.12);
+	font-size: 15px;
+	text-align: center;
+}
+.plus-res-row.head {
+	color: #f2c14e;
+	font-size: 14px;
+}
+.plus-res-row.me {
+	background: linear-gradient(90deg, rgba(232, 194, 114, 0.2), transparent);
+}
+.plus-res-row.mvp {
+	color: #ffe7a8;
+}
+.plus-res-who {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	text-align: left;
+}
+.plus-res-who b {
+	font-weight: normal;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.plus-res-avatar {
+	flex: none;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	background-size: cover;
+	background-position: center 12% !important;
+	border: 1px solid rgba(232, 194, 114, 0.8);
+}
+.plus-mvp {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 3px;
+	font-style: normal;
+	font-size: 13px;
+	color: #3a1f05;
+	background: linear-gradient(180deg, #fff1c2, #f2c14e 50%, #b8822a);
+	box-shadow: 0 0 10px rgba(255, 200, 80, 0.7);
+	animation: plus-pulse 1.4s ease-in-out infinite;
+}
+.plus-result-side {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow-y: auto;
+}
+.plus-result-side > * {
+	flex: none;
+}
+.plus-res-reward {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 14px;
+	border-radius: 10px;
+	border: 1px solid rgba(232, 194, 114, 0.5);
+	background: radial-gradient(ellipse at 50% 0%, rgba(232, 194, 114, 0.18), rgba(10, 6, 4, 0.8) 70%);
+}
+.plus-res-reward-title {
+	font-size: 15px;
+	color: #e9d6aa;
+	letter-spacing: 1px;
+}
+.plus-res-mult {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+}
+.plus-res-mult span {
+	padding: 1px 8px;
+	border-radius: 3px;
+	border: 1px solid rgba(232, 194, 114, 0.5);
+}
+.plus-res-total {
+	font-family: var(--plus-brush);
+	font-size: 34px;
+	font-weight: normal;
+	color: #ff8a3d;
+	text-shadow:
+		0 2px 0 #5a1206,
+		0 0 12px rgba(255, 120, 30, 0.8);
+	animation: plus-seal-stamp 0.6s 1.2s both;
+}
+.plus-res-beans {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.plus-res-beans-num {
+	font-size: 30px;
+	font-weight: normal;
+	color: #ffe08a;
+	min-width: 120px;
+}
+.plus-res-delta {
+	font-size: 17px;
+	color: #7dff8f;
+}
+.plus-res-reward.down .plus-res-delta {
+	color: #ff7a6a;
+}
+.plus-res-reward .plus-duo-stars i.flip {
+	animation: plus-star-flip 0.7s ease both;
+}
+@keyframes plus-star-flip {
+	0% {
+		transform: scale(2.4) rotate(-40deg);
+		opacity: 0;
+	}
+	100% {
+		transform: none;
+		opacity: 1;
+	}
+}
+.plus-res-achv {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	gap: 8px;
+}
+.plus-badge.pop {
+	animation: plus-seal-stamp 0.6s both;
+}
+.plus-result-btns {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	margin-top: 10px;
+	opacity: 0;
+	animation: plus-fade-up 0.4s 1.2s forwards;
+}
+/* 与牌桌上的「确定 / 回合结束」同一种六角牌：外层是描边色，::before 是牌面 */
+.plus-result-btns > .plus-btn {
+	--edge: #b98a45;
+	--face: linear-gradient(180deg, #5c3820, #351c0f 58%, #28140a);
+	position: relative;
+	isolation: isolate;
+	min-width: 168px;
+	height: 46px;
+	padding: 0 26px;
+	border: 0;
+	border-radius: 0;
+	background: var(--edge);
+	box-shadow: none;
+	color: #f6e2b8;
+	font-size: 20px;
+	letter-spacing: 4px;
+	text-indent: 4px;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+	clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%);
+}
+.plus-result-btns > .plus-btn::before {
+	content: "";
+	position: absolute;
+	inset: 2px;
+	z-index: -1;
+	background: var(--face);
+	clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+	transition: opacity 0.15s;
+}
+.plus-result-btns > .plus-btn.gold {
+	--edge: #7d4c17;
+	--face: linear-gradient(180deg, #fff0c4 0, #f7d27c 46%, #e6ad4a);
+	color: #4a210b;
+	text-shadow: 0 1px 0 rgba(255, 244, 214, 0.7);
+}
+.plus-result-btns > .plus-btn.ghost {
+	--edge: rgba(200, 158, 92, 0.75);
+	--face: linear-gradient(180deg, #21150c, #150d07);
+	color: #dcc394;
+	font-size: 17px;
+	letter-spacing: 2px;
+	text-indent: 2px;
+}
+.plus-result-btns > .plus-btn:hover {
+	transform: none;
+	box-shadow: none;
+	--edge: #ffe2a0;
+}
+.plus-result-reopen {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 51;
+	height: 36px;
+	padding: 0 16px;
+	border-radius: 18px;
+	border: 1px solid #5a3a12;
+	color: #3a1f05;
+	font-family: var(--plus-serif);
+	font-size: 15px;
+	background: linear-gradient(180deg, #fff0c4 0, #f7d27c 46%, #e6ad4a);
+	cursor: pointer;
+}
+.plus-result-reopen[hidden] {
+	display: none;
+}
+
+/* ============ 龙纹选将弹窗 ============ */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog {
+	background: radial-gradient(ellipse at 50% 0%, rgba(150, 70, 20, 0.35), transparent 60%), linear-gradient(180deg, rgba(34, 18, 10, 0.96), rgba(12, 7, 4, 0.97)) !important;
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	border-radius: 14px;
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.55),
+		0 22px 50px rgba(0, 0, 0, 0.75),
+		inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+/* 选将阶段：选将窗在牌桌上水平、垂直居中（与右侧技能卷轴作为一组，偏移量由 choose.js 按实际尺寸算出），
+   并用一圈超大阴影当作半透明遮罩，把座次、装备栏、手牌数等牌桌元素压暗到弹窗之下 */
+body.dui-plus-choose.plus-choosing #arena > .dialog.plus-choose-dialog {
+	top: calc(50% - var(--plus-choose-lift, 24px)) !important;
+	translate: var(--plus-choose-shift, 0px) -50%;
+}
+/* 十周年UI 给 .dialog.scroll1/.scroll2 写了 box-shadow: none !important（1 个 id + 5 个类），这里叠类名压过它 */
+body.dui-plus-choose.plus-choosing #arena.decadeUI > .dialog.plus-choose-dialog.plus-choose-dialog,
+body.dui-plus-choose #arena.decadeUI > .dialog.plus-group-dialog.plus-group-dialog {
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.55),
+		0 22px 50px rgba(0, 0, 0, 0.75),
+		inset 0 0 40px rgba(0, 0, 0, 0.6),
+		0 0 0 200vmax rgba(6, 3, 1, 0.6) !important;
+}
+/* 遮罩之上只留底部一排选将按钮；手牌数牌子与按钮重叠，选将时先藏起来 */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls {
+	z-index: 9;
+}
+body.dui-plus-choose.plus-choosing #arena > .handcardNumber,
+body.dui-plus-choose.plus-choosing #arena > .handcardNumber1 {
+	opacity: 0;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption {
+	font-family: var(--plus-brush) !important;
+	font-size: 26px !important;
+	letter-spacing: 6px;
+	color: #ffe08a !important;
+	text-shadow:
+		0 2px 0 #6b3a0a,
+		0 0 10px rgba(255, 180, 60, 0.5) !important;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption::before,
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption::after {
+	content: "";
+	display: inline-block;
+	vertical-align: middle;
+	width: 58px;
+	height: 24px;
+	margin: 0 10px;
+	background: url("../../image/ui/frame/long_gold2.png") center / contain no-repeat;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .caption::after {
+	transform: scaleX(-1);
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.decadeUI {
+	border-radius: 10px;
+	box-shadow:
+		0 0 0 1px rgba(232, 194, 114, 0.6),
+		0 6px 14px rgba(0, 0, 0, 0.6);
+	transition:
+		translate 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+		box-shadow 0.2s;
+	--rar: 200, 200, 200;
+}
+/* 5 名以内用大竖卡，6～8 名收成中卡；更多时保持十周年UI原尺寸，只保留光带与选中效果 */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="l"] .buttons > .button.character.decadeUI {
+	width: 112px;
+	height: 156px;
+	margin: 8px 7px 10px;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog[data-plus-size="m"] .buttons > .button.character.decadeUI {
+	width: 84px;
+	height: 117px;
+	margin: 5px 4px 7px;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="legend"] {
+	--rar: 255, 196, 64;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="epic"] {
+	--rar: 200, 120, 255;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character[data-plus-rarity="rare"] {
+	--rar: 90, 170, 255;
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character > .character {
+	background-position: center 12%;
+}
+/* 稀有度顶部光带（复用十周年UI隐藏掉的 ::after） */
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character::after {
+	display: block;
+	content: "";
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	top: -2px;
+	height: 4px;
+	border-radius: 2px;
+	opacity: 1;
+	background: linear-gradient(90deg, transparent, rgb(var(--rar)), transparent);
+	box-shadow: 0 0 10px rgb(var(--rar));
+	z-index: 4;
+	pointer-events: none;
+}
+@media (hover: hover) {
+	body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.selectable:hover {
+		translate: 0 -6px;
+		box-shadow:
+			0 0 0 2px #ffd779,
+			0 10px 20px rgba(0, 0, 0, 0.6),
+			0 0 16px rgba(var(--rar), 0.6);
+	}
+}
+body.dui-plus-choose #arena > .dialog.plus-choose-dialog .buttons > .button.character.selected {
+	translate: 0 -8px;
+	box-shadow:
+		0 0 0 2px #fff2b8,
+		0 0 22px rgba(255, 200, 80, 0.85);
+}
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary > span {
+	font-size: 0;
+}
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary > span::after {
+	content: "确定出战";
+	font-size: 24px;
+	/* 还没选将时：羊皮底 + 深棕字，清楚但不抢眼 */
+	color: #4a2c0c;
+	-webkit-text-stroke: 0;
+	text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+}
+/* 选好武将后：换成朱漆底 + 金边，字是亮金芯深描边，并带呼吸金光，和羊皮底的「取消」一眼区分开 */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled) {
+	filter: none;
+	-webkit-filter: none;
+	opacity: 1;
+	border-radius: 8px;
+	background-image: linear-gradient(180deg, rgba(255, 226, 150, 0.28), transparent 42%), linear-gradient(180deg, #a3321a, #641609 55%, #3d0a04);
+	box-shadow:
+		inset 0 0 0 1.5px #f2d48a,
+		inset 0 -6px 12px rgba(0, 0, 0, 0.35),
+		0 0 0 2px #ffe08a,
+		0 0 18px rgba(255, 196, 80, 0.75);
+	position: relative;
+}
+/* 呼吸金光单独放一层，只动 opacity（合成层动画，不逐帧重绘阴影） */
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled)::before {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 10px;
+	pointer-events: none;
+	box-shadow:
+		0 0 0 2px #fff1c2,
+		0 0 28px rgba(255, 214, 110, 0.95);
+	opacity: 0;
+	animation: plus-confirm-glow 1.6s ease-in-out infinite;
+}
+body.dui-plus-choose.plus-choosing #arena > #dui-controls .lbtn-confirm .control.primary:not(.disabled) > span::after {
+	color: #ffe9a6;
+	-webkit-text-stroke: 0.6px #3a1204;
+	text-shadow:
+		0 1px 0 #2a0a02,
+		0 0 8px rgba(255, 205, 100, 0.75);
+}
+@keyframes plus-confirm-glow {
+	50% {
+		opacity: 1;
+	}
+}
+
+/* 技能卷轴侧栏 */
+.plus-choose-scroll {
+	position: fixed;
+	right: 14px;
+	top: 120px;
+	z-index: 20;
+	width: 300px;
+	max-height: calc(100% - 210px);
+	overflow-y: auto;
+	padding: 12px 12px 14px;
+	border-radius: 12px;
+	border: 2px solid rgba(232, 194, 114, 0.8);
+	background: radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.35), transparent 60%), linear-gradient(180deg, rgba(28, 15, 9, 0.96), rgba(12, 7, 4, 0.96));
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+	color: #f3e6c8;
+	font-family: var(--plus-serif);
+	opacity: 0;
+	transform: translateX(20px);
+	transition:
+		opacity 0.3s,
+		transform 0.3s;
+}
+.plus-choose-scroll.shown {
+	opacity: 1;
+	transform: none;
+}
+.plus-choose-scroll button {
+	font-family: inherit;
+}
+.plus-choose-hint {
+	padding: 24px 0;
+	text-align: center;
+	font-size: 15px;
+	line-height: 1.8;
+	color: rgba(243, 230, 200, 0.65);
+}
+.plus-choose-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-left: 38px;
+	min-height: 36px;
+}
+.plus-choose-head b {
+	font-family: var(--plus-brush);
+	font-size: 26px;
+	font-weight: normal;
+	color: #ffe08a;
+	text-shadow: 0 2px 0 #6b3a0a;
+}
+.plus-choose-title {
+	margin: 2px 0 6px;
+	font-size: 13px;
+	color: #e5cf9c;
+}
+.plus-choose-scroll .plus-hp {
+	margin-bottom: 8px;
+}
+@media (max-width: 1100px) {
+	body.dui-plus-choose.plus-choosing {
+		--plus-choose-shift: -110px;
+	}
+	.plus-choose-scroll {
+		width: 230px;
+	}
+}
+
+/* ============ 斗地主叫分倍率牌匾 ============ */
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid,
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid > div {
+	font-family: var(--plus-brush);
+}
+body.dui-plus-choose #arena > #dui-controls > .control.plus-bid {
+	box-shadow:
+		0 0 0 2px #e8c272,
+		0 0 16px rgba(255, 190, 70, 0.6);
+	border-radius: 8px;
+	animation: plus-plaque-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes plus-plaque-in {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.85);
+	}
+}
+
+/* ============ 二级弹窗暗金皮肤 ============ */
+/* 神将/双势力开局「请选择你的势力」：与龙纹选将同款居中暗金模态，势力牌一行排开，势力名改成牌底横排金字，不再压住书法大字 */
+body.dui-plus-choose #arena > .dialog.plus-group-dialog {
+	top: calc(50% - 24px) !important;
+	bottom: auto !important;
+	translate: 0 -50%;
+	background: radial-gradient(ellipse at 50% 0%, rgba(150, 70, 20, 0.35), transparent 60%), linear-gradient(180deg, rgba(34, 18, 10, 0.96), rgba(12, 7, 4, 0.97)) !important;
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	border-radius: 14px;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .caption {
+	padding-top: 6px;
+	font-family: var(--plus-brush) !important;
+	font-size: 24px !important;
+	letter-spacing: 6px;
+	white-space: nowrap;
+	color: #ffe08a !important;
+	text-shadow:
+		0 2px 0 #6b3a0a,
+		0 0 10px rgba(255, 180, 60, 0.5) !important;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons {
+	display: flex !important;
+	flex-wrap: nowrap;
+	justify-content: center;
+	gap: 14px;
+	width: 100%;
+	padding: 8px 10px 10px;
+	box-sizing: border-box;
+	overflow-x: auto;
+	white-space: nowrap;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button {
+	position: relative;
+	flex: none;
+	margin: 0 !important;
+	border-radius: 8px;
+	box-shadow:
+		0 0 0 1px rgba(232, 194, 114, 0.55),
+		0 6px 14px rgba(0, 0, 0, 0.6);
+	transition:
+		translate 0.18s ease-out,
+		box-shadow 0.18s;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button:hover {
+	translate: 0 -3px;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button.selected {
+	translate: 0 -6px;
+	box-shadow:
+		0 0 0 2px #ffd56a,
+		0 0 18px rgba(255, 200, 80, 0.85),
+		0 8px 16px rgba(0, 0, 0, 0.6) !important;
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button > .top-name {
+	left: 50%;
+	top: auto;
+	bottom: 7px;
+	width: auto;
+	translate: -50% 0;
+	padding: 0 14px;
+	font-family: var(--plus-serif) !important;
+	font-size: 15px;
+	line-height: 21px;
+	white-space: nowrap;
+	color: #ffe8a8;
+	text-shadow: 0 1px 2px #000;
+	background: linear-gradient(90deg, transparent, rgba(70, 36, 12, 0.95) 22%, rgba(70, 36, 12, 0.95) 78%, transparent);
+}
+body.dui-plus-choose #arena > .dialog.plus-group-dialog .buttons > .card.button.selected > .top-name {
+	color: #fff4c8;
+}
+
+/* 记牌器：暗金面板，限高并在每一列内部平滑滚动（滚动条见 plus-lobby.css 的暗金滚动条），盖在技能横幅之上 */
+body.dui-plus-hud .popupContainer.deckMonitor {
+	z-index: 40;
+	background: rgba(6, 3, 1, 0.62);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor {
+	--bgColor: transparent;
+	width: min(1040px, 94%);
+	height: min(78%, 600px);
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	border-radius: 14px;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 50% 0%, rgba(150, 70, 20, 0.32), transparent 60%), linear-gradient(180deg, rgba(34, 18, 10, 0.97), rgba(12, 7, 4, 0.98));
+	box-shadow:
+		0 0 0 4px rgba(0, 0, 0, 0.55),
+		0 22px 50px rgba(0, 0, 0, 0.75),
+		inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title {
+	height: 54px;
+	gap: 12px;
+	font-family: var(--plus-brush);
+	font-size: 26px;
+	letter-spacing: 2px;
+	white-space: nowrap;
+	color: #ffe08a;
+	text-shadow: 0 2px 0 #6b3a0a !important;
+	border-bottom: 1px solid rgba(201, 160, 82, 0.45);
+	cursor: pointer;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .title span {
+	padding: 2px 12px;
+	border: 1px solid rgba(232, 194, 114, 0.7);
+	border-radius: 12px;
+	font-family: var(--plus-serif);
+	font-size: 14px;
+	letter-spacing: 0;
+	text-decoration: none;
+	color: #f2d48a;
+	background: rgba(60, 30, 10, 0.8);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .deckMonitor .contentContainer {
+	height: calc(100% - 54px);
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 10px 12px 12px;
+	border: 0;
+	background: transparent;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer {
+	margin: 0;
+	padding: 4px 4px 6px;
+	border: 1px solid rgba(201, 160, 82, 0.45);
+	border-radius: 10px;
+	background: linear-gradient(180deg, rgba(255, 225, 160, 0.08), rgba(255, 225, 160, 0.03));
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .subtitle {
+	height: 34px;
+	overflow: hidden;
+	white-space: nowrap;
+	font-family: var(--plus-serif);
+	font-size: 17px;
+	color: #ffe08a;
+	border-bottom: 1px solid rgba(201, 160, 82, 0.35);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer {
+	min-height: 0;
+	padding: 0 3px 4px 0;
+	overflow: hidden auto;
+	scroll-behavior: smooth;
+	overscroll-behavior: contain;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item {
+	flex: none;
+	background: rgba(20, 10, 5, 0.75);
+	border: 1px solid rgba(201, 160, 82, 0.3);
+	border-radius: 6px;
+	transition:
+		box-shadow 0.15s,
+		border-color 0.15s;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item:hover {
+	border-color: #f2d48a;
+	box-shadow: 0 0 8px rgba(255, 200, 90, 0.5);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemName {
+	flex: 1 1 0;
+	min-width: 0;
+	letter-spacing: 0;
+	white-space: nowrap;
+	color: #3a1f05;
+	border-radius: 4px;
+	background: linear-gradient(180deg, #f6e3b4, #d9b46a);
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .itemCount {
+	flex: none;
+	min-width: 30px;
+	color: #f2d48a;
+}
+body.dui-plus-hud .popupContainer.deckMonitor .contentContainer .columnContainer .itemContainer .item .tip {
+	color: #f6e3b4;
+	background: #1d120a;
+	border: 1px solid #c9a052;
+	border-radius: 6px;
+}

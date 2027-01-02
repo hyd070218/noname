@@ -1,0 +1,1127 @@
+/**
+ * 十周年体验增强 - 主大厅、武将图鉴、战绩战功、通用控件
+ * 动画只用 transform / opacity（合成层），不使用 filter: blur。
+ */
+
+/* 本体全局规则 div { position: absolute; display: inline-block; transition: all 0.5s } 会打乱大厅布局，
+   这里用零特异性的 :where() 在自己的容器内复位，不影响本体其他元素 */
+:where(.plus-lobby, .plus-panel-layer, .plus-toast-layer, .plus-confirm-mask) div {
+	position: relative;
+	display: block;
+	transition: none;
+}
+
+/* ============ 宿主 ============ */
+#splash.plus-lobby-splash,
+.plus-lobby-overlay {
+	position: fixed !important;
+	left: 0 !important;
+	top: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	transform: none !important;
+	z-index: 40;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	background: #0b0705;
+	display: block !important;
+	opacity: 1;
+	transition: opacity 0.38s ease;
+}
+#splash.plus-lobby-splash.leaving {
+	opacity: 0;
+}
+.plus-lobby-overlay.closing {
+	opacity: 0;
+	pointer-events: none;
+}
+.plus-lobby-preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: radial-gradient(ellipse at 70% 20%, rgba(255, 220, 150, 0.35), transparent 40%), linear-gradient(160deg, #2b1410, #0b0705);
+}
+.plus-lobby-preview-text {
+	font-family: var(--plus-brush);
+	font-size: 28px;
+	color: #f3d58c;
+	text-align: center;
+	text-shadow: 0 2px 6px #000;
+}
+.plus-lobby-preview-text small {
+	font-family: var(--plus-serif);
+	font-size: 13px;
+	color: #d8c49a;
+}
+
+/* ============ 大厅骨架 ============ */
+.plus-lobby {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	color: #f3e6c8;
+	font-family: var(--plus-serif);
+	opacity: 0;
+	transition: opacity 0.5s ease;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.plus-lobby.shown {
+	opacity: 1;
+}
+.plus-lobby button {
+	font-family: inherit;
+	cursor: pointer;
+}
+.plus-lobby-bg {
+	position: absolute;
+	inset: -3%;
+	background-size: cover;
+	background-position: center;
+	animation: plus-bg-drift 48s ease-in-out infinite alternate;
+	will-change: transform;
+}
+@keyframes plus-bg-drift {
+	from {
+		transform: scale(1.06) translate3d(-1%, 0, 0);
+	}
+	to {
+		transform: scale(1.1) translate3d(1%, -1%, 0);
+	}
+}
+.plus-lobby-moon {
+	position: absolute;
+	right: 6%;
+	top: 3%;
+	width: 34vmin;
+	height: 34vmin;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 244, 214, 0.55) 0%, rgba(255, 222, 160, 0.18) 35%, transparent 68%);
+	animation: plus-moon 7s ease-in-out infinite;
+	pointer-events: none;
+}
+@keyframes plus-moon {
+	50% {
+		opacity: 0.65;
+		transform: scale(1.05);
+	}
+}
+.plus-lobby-vignette {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(to bottom, rgba(6, 3, 2, 0.75) 0%, transparent 18%, transparent 72%, rgba(6, 3, 2, 0.9) 100%), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(5, 2, 1, 0.72) 100%);
+	pointer-events: none;
+}
+/* 面板打开时背后的大厅动画全部暂停（面板几乎盖满全屏，看不到也不必算） */
+.plus-lobby.plus-panel-open :is(.plus-lobby-bg, .plus-lobby-moon, .plus-hero-glow, .plus-hero-img, .plus-hero-shine, .plus-relief) {
+	animation-play-state: paused;
+}
+.plus-lobby-particles {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* ============ 顶部状态栏 ============ */
+.plus-lobby-top {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 60px;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0 18px;
+	/* 横向木纹顶栏 + 底部双金线压边 */
+	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.03) 0 1px, transparent 1px 4px), linear-gradient(180deg, rgba(50, 30, 17, 0.97), rgba(28, 17, 10, 0.95));
+	box-shadow:
+		inset 0 -1px 0 #c9a063,
+		inset 0 -3px 0 rgba(20, 10, 4, 0.9),
+		inset 0 -4px 0 rgba(201, 160, 99, 0.4),
+		0 6px 16px rgba(0, 0, 0, 0.5);
+	z-index: 3;
+}
+.plus-profile {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 220px;
+}
+.plus-avatar {
+	position: relative;
+	width: 48px;
+	height: 48px;
+	flex: none;
+}
+.plus-avatar-img {
+	position: absolute;
+	inset: 3px;
+	border-radius: 50%;
+	background-size: cover;
+	background-position: center 12% !important;
+}
+.plus-avatar-ring {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	border: 2px solid #e0b766;
+	box-shadow:
+		0 0 0 1px #2a1606,
+		0 0 0 3px #8a6538,
+		0 0 0 4px rgba(0, 0, 0, 0.7),
+		inset 0 0 6px rgba(0, 0, 0, 0.8);
+}
+.plus-id {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+.plus-nick {
+	font-size: 17px;
+	color: #fff2d6;
+	text-shadow: 0 1px 3px #000;
+}
+.plus-official {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 20px;
+	padding: 0 8px 0 2px;
+	border-radius: 3px;
+	background: linear-gradient(90deg, #6b1a12, #3a0d09);
+	border: 1px solid var(--rank-color, #d9a441);
+	color: var(--rank-color, #d9a441);
+	font-size: 13px;
+	width: max-content;
+}
+.plus-official-seal {
+	width: 16px;
+	height: 16px;
+	line-height: 16px;
+	text-align: center;
+	background: #c0392b;
+	color: #ffe7b0;
+	border-radius: 2px;
+	font-size: 11px;
+}
+.plus-beans,
+.plus-duo {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 10px 0 4px;
+	border-radius: 16px;
+	background: linear-gradient(180deg, rgba(40, 22, 12, 0.92), rgba(18, 10, 6, 0.92));
+	border: 1px solid rgba(232, 194, 114, 0.6);
+	box-shadow: inset 0 1px 0 rgba(255, 230, 170, 0.15);
+}
+.plus-bean-icon {
+	width: 24px;
+	height: 24px;
+	line-height: 24px;
+	text-align: center;
+	border-radius: 50%;
+	font-size: 13px;
+	color: #5a3208;
+	background: radial-gradient(circle at 35% 30%, #fff1b8, #f2c14e 45%, #b67b1c 100%);
+	box-shadow: 0 0 6px rgba(242, 193, 78, 0.6);
+	flex: none;
+}
+.plus-bean-num {
+	font-size: 17px;
+	color: #ffe08a;
+	letter-spacing: 0.5px;
+	min-width: 60px;
+}
+.plus-relief {
+	height: 22px;
+	padding: 0 8px;
+	border-radius: 11px;
+	border: 1px solid #ffb199;
+	background: linear-gradient(#d9442f, #8e1d12);
+	color: #fff;
+	font-size: 12px;
+	animation: plus-pulse 1.4s ease-in-out infinite;
+}
+@keyframes plus-pulse {
+	50% {
+		transform: scale(1.08);
+	}
+}
+.plus-duo-gem {
+	width: 18px;
+	height: 18px;
+	transform: rotate(45deg);
+	border-radius: 3px;
+	background: linear-gradient(135deg, #fff, var(--tier-color, #f2c14e) 45%, rgba(0, 0, 0, 0.6));
+	box-shadow: 0 0 8px var(--tier-color, #f2c14e);
+	margin: 0 4px;
+	flex: none;
+}
+.plus-duo-name {
+	color: var(--tier-color, #f2c14e);
+	font-size: 15px;
+}
+.plus-duo-stars {
+	display: flex;
+	gap: 1px;
+}
+.plus-duo-stars i {
+	font-style: normal;
+	font-size: 13px;
+	/* 未点亮的星：深色星芯 + 亮金描边，一眼能和点亮的星分开 */
+	color: rgba(40, 24, 10, 0.9);
+	-webkit-text-stroke: 1px rgba(240, 200, 120, 0.95);
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.plus-duo-stars i.on {
+	-webkit-text-stroke: 0;
+	color: #ffd34d;
+	text-shadow: 0 0 6px rgba(255, 200, 60, 0.8);
+}
+
+/* ============ 看板大将 ============ */
+.plus-hero {
+	position: absolute;
+	left: 1.5%;
+	top: 60px;
+	bottom: 64px;
+	width: 42%;
+	z-index: 2;
+	--group: 214, 168, 86;
+}
+.plus-hero[data-group="wei"] {
+	--group: 80, 140, 235;
+}
+.plus-hero[data-group="shu"] {
+	--group: 230, 70, 55;
+}
+.plus-hero[data-group="wu"] {
+	--group: 70, 190, 110;
+}
+.plus-hero[data-group="qun"] {
+	--group: 170, 170, 180;
+}
+.plus-hero[data-group="shen"] {
+	--group: 255, 205, 90;
+}
+.plus-hero[data-group="ming"] {
+	--group: 150, 80, 255;
+}
+.plus-hero[data-group="jin"] {
+	--group: 120, 90, 200;
+}
+.plus-hero-glow {
+	position: absolute;
+	left: 10%;
+	right: 0;
+	bottom: -6%;
+	height: 78%;
+	background: radial-gradient(ellipse at 50% 70%, rgba(var(--group), 0.55) 0%, rgba(var(--group), 0.18) 40%, transparent 70%);
+	animation: plus-glow-pulse 4.5s ease-in-out infinite;
+	pointer-events: none;
+}
+@keyframes plus-glow-pulse {
+	50% {
+		opacity: 0.55;
+		transform: scale(1.04);
+	}
+}
+.plus-hero-stage {
+	position: absolute;
+	/* 按原画 350×464 的比例显示，最多放大到约 1.15 倍，避免低分辨率原画被拉糊 */
+	left: 57%;
+	translate: -50% 0;
+	top: 3%;
+	height: min(95%, 535px);
+	aspect-ratio: 350 / 464;
+	cursor: pointer;
+	overflow: hidden;
+	-webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent 100%);
+	mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent 100%);
+}
+.plus-hero-img {
+	position: absolute;
+	inset: 0;
+	background-size: cover;
+	background-position: center 15% !important;
+	transform-origin: 50% 85%;
+	animation: plus-breathe 5.5s ease-in-out infinite;
+	will-change: transform;
+}
+@keyframes plus-breathe {
+	50% {
+		transform: scale(1.025) translateY(-0.6%);
+	}
+}
+.plus-hero-shine {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 35%;
+	left: 0;
+	background: linear-gradient(100deg, transparent, rgba(255, 240, 200, 0.22) 50%, transparent);
+	transform: translateX(-120%) skewX(-12deg);
+	animation: plus-sweep 7s ease-in-out infinite;
+	pointer-events: none;
+}
+@keyframes plus-sweep {
+	0%,
+	62% {
+		transform: translateX(-120%) skewX(-12deg);
+	}
+	82%,
+	100% {
+		transform: translateX(320%) skewX(-12deg);
+	}
+}
+.plus-hero-seal {
+	position: absolute;
+	left: 3%;
+	top: 6%;
+	display: flex;
+	flex-direction: row-reverse;
+	gap: 6px;
+	padding: 14px 8px;
+	background: linear-gradient(180deg, rgba(110, 22, 14, 0.92), rgba(58, 10, 6, 0.92));
+	border: 2px solid #d9a441;
+	box-shadow:
+		0 0 0 3px rgba(0, 0, 0, 0.6),
+		0 8px 24px rgba(0, 0, 0, 0.6),
+		inset 0 0 12px rgba(0, 0, 0, 0.6);
+	border-radius: 4px;
+	z-index: 2;
+	pointer-events: none;
+}
+.plus-hero-name {
+	writing-mode: vertical-rl;
+	font-family: var(--plus-brush);
+	font-size: 42px;
+	line-height: 1;
+	letter-spacing: 4px;
+	color: #ffe08a;
+	text-shadow:
+		0 -1px 0 #fff6d0,
+		0 2px 0 #8a5412,
+		0 3px 0 #4a2a06,
+		0 5px 10px rgba(0, 0, 0, 0.9);
+}
+.plus-hero-title {
+	writing-mode: vertical-rl;
+	font-size: 15px;
+	letter-spacing: 3px;
+	color: #f3d9a4;
+	opacity: 0.9;
+	padding-top: 4px;
+}
+/* 看板将左下角：官方式势力徽记 + 系列红签 + 品质徽章 */
+.plus-hero-tags {
+	position: absolute;
+	left: 3%;
+	bottom: 8%;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	z-index: 2;
+	pointer-events: none;
+}
+.plus-hero-plates {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.plus-hero-series {
+	height: 28px;
+	line-height: 28px;
+	padding: 0 22px 0 14px;
+	font-size: 15px;
+	letter-spacing: 3px;
+	white-space: nowrap;
+	color: #fbe9c4;
+	background: linear-gradient(180deg, #9a2a1a, #5e1208);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 190, 150, 0.35),
+		inset 0 0 0 1px rgba(224, 183, 102, 0.7);
+	text-shadow: 0 1px 2px #000;
+	/* 燕尾签：右端剪出一个缺口 */
+	clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+}
+.plus-hero-bubble {
+	position: absolute;
+	right: 0;
+	top: 8%;
+	max-width: 46%;
+	padding: 12px 16px;
+	font-family: var(--plus-brush);
+	font-size: 18px;
+	line-height: 1.5;
+	color: #2a1a0e;
+	background: radial-gradient(ellipse at 30% 20%, #fffaf0, #efe2c4 70%, #d9c59c);
+	border-radius: 18px 18px 18px 4px;
+	box-shadow:
+		0 0 0 2px rgba(40, 24, 10, 0.85),
+		0 10px 24px rgba(0, 0, 0, 0.55);
+	opacity: 0;
+	transform: translateY(10px) scale(0.92);
+	transform-origin: 0 100%;
+	transition:
+		opacity 0.3s,
+		transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+	pointer-events: none;
+	z-index: 3;
+}
+.plus-hero-bubble::before {
+	content: "“";
+	position: absolute;
+	left: 6px;
+	top: -14px;
+	font-size: 40px;
+	color: #8e1d12;
+}
+.plus-hero-bubble.show {
+	opacity: 1;
+	transform: none;
+}
+
+/* ============ 三大模式卡 ============ */
+.plus-duo-big {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 22px;
+	color: var(--tier-color);
+	text-shadow: 0 2px 3px #000;
+}
+.plus-duo-big .plus-duo-gem {
+	width: 26px;
+	height: 26px;
+}
+.plus-duo-stars.big i {
+	font-size: 20px;
+}
+.plus-chip {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	height: 30px;
+	padding: 0 10px;
+	border-radius: 2px;
+	border: 0;
+	background: linear-gradient(180deg, rgba(42, 25, 14, 0.9), rgba(20, 12, 7, 0.9));
+	box-shadow: inset 0 0 0 1px rgba(201, 160, 99, 0.5);
+	color: #e2cc9c;
+	font-size: 14px;
+	transition: background 0.2s;
+}
+.plus-chip small {
+	font-size: 11px;
+	opacity: 0.8;
+	white-space: nowrap;
+}
+/* 选中：官方米黄牌匾 */
+.plus-chip.on {
+	color: #4a2a10;
+	font-weight: 600;
+	background: linear-gradient(180deg, #fbefcf, #e4c68b 55%, #c9a062);
+	box-shadow:
+		0 0 0 1px #5c3a1a,
+		0 0 10px rgba(255, 206, 110, 0.35),
+		inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.plus-chip.on small {
+	font-weight: normal;
+	opacity: 0.75;
+}
+.plus-chip.locked {
+	opacity: 0.45;
+}
+/* 「进入」：官方米黄牌匾（样式主体见 plus-codex.css 的 .plus-plaque） */
+
+/* ============ 底部导航 ============ */
+/* 官方式木纹底栏：金环圆章图标 + 下方文字 */
+.plus-lobby-nav {
+	position: absolute;
+	left: 50%;
+	bottom: 10px;
+	transform: translateX(-50%);
+	display: flex;
+	flex-wrap: nowrap;
+	width: max-content;
+	white-space: nowrap;
+	gap: 22px;
+	padding: 6px 28px 5px;
+	border-radius: 6px;
+	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.03) 0 1px, transparent 1px 4px), linear-gradient(180deg, rgba(54, 33, 18, 0.95), rgba(24, 14, 8, 0.96));
+	box-shadow:
+		0 0 0 1px #c9a063,
+		0 0 0 4px #2c1a0d,
+		0 0 0 5px #7c5832,
+		0 10px 26px rgba(0, 0, 0, 0.6);
+	z-index: 3;
+}
+.plus-nav-btn {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 3px;
+	padding: 0 4px;
+	border: 0;
+	background: transparent;
+	color: #f0dcb0;
+	transition: transform 0.15s;
+}
+.plus-nav-btn:hover {
+	transform: translateY(-2px);
+}
+.plus-nav-text {
+	font-size: 13px;
+	line-height: 16px;
+	letter-spacing: 2px;
+	text-shadow: 0 1px 2px #000;
+}
+
+/* ============ 面板外壳 ============ */
+.plus-panel-layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 5;
+}
+.plus-ingame-layer {
+	position: fixed;
+	z-index: 60;
+}
+.plus-panel {
+	position: absolute;
+	inset: 3.5% 4%;
+	display: flex;
+	flex-direction: column;
+	pointer-events: auto;
+	/* 官方木纹面板：深色木底 + 竖向细木纹，外圈金线 + 木框 + 外描边 */
+	background: repeating-linear-gradient(90deg, rgba(255, 232, 196, 0.018) 0 2px, transparent 2px 7px, rgba(0, 0, 0, 0.05) 7px 8px, transparent 8px 13px), radial-gradient(ellipse at 50% 0%, rgba(120, 62, 22, 0.3), transparent 60%), linear-gradient(180deg, #24160d, #140b07);
+	border-radius: 6px;
+	box-shadow:
+		0 0 0 1px #c9a063,
+		0 0 0 6px #3a2313,
+		0 0 0 7px #7c5832,
+		0 0 0 9px rgba(0, 0, 0, 0.72),
+		0 24px 60px rgba(0, 0, 0, 0.8),
+		inset 0 0 60px rgba(0, 0, 0, 0.55);
+	opacity: 0;
+	transform: scale(0.96) translateY(10px);
+	transition:
+		opacity 0.3s,
+		transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+	color: #f3e6c8;
+	font-family: var(--plus-serif);
+	overflow: hidden;
+}
+.plus-panel.shown {
+	opacity: 1;
+	transform: none;
+}
+.plus-panel button {
+	font-family: inherit;
+	cursor: pointer;
+}
+.plus-panel-head {
+	position: relative;
+	flex: none;
+	height: 56px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/* 横向木纹抬头 + 底部金线压边 */
+	background: repeating-linear-gradient(0deg, rgba(255, 232, 196, 0.03) 0 1px, transparent 1px 4px), linear-gradient(180deg, #3a2414, #24150c);
+	box-shadow:
+		inset 0 -1px 0 #c9a063,
+		inset 0 -3px 0 #1a0e07,
+		inset 0 -4px 0 rgba(201, 160, 99, 0.45);
+}
+.plus-panel-extras {
+	position: absolute;
+	left: 18px;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.plus-panel-close {
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	border: 0;
+	background: radial-gradient(circle at 50% 35%, #a8341f, #5a1208 78%);
+	box-shadow:
+		0 0 0 2px #e0b766,
+		0 0 0 3px #3a1e0a,
+		0 3px 6px rgba(0, 0, 0, 0.6),
+		inset 0 1px 0 rgba(255, 200, 170, 0.45);
+	color: #ffe9c0;
+	font-size: 16px;
+}
+.plus-panel-body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	gap: 16px;
+	padding: 14px 18px 16px;
+}
+.plus-search {
+	width: 220px;
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 16px;
+	border: 1px solid rgba(232, 194, 114, 0.6);
+	background: rgba(0, 0, 0, 0.5);
+	color: #f3e6c8;
+	font-family: inherit;
+	font-size: 14px;
+	outline: none;
+}
+.plus-search:focus {
+	border-color: #ffd779;
+	box-shadow: 0 0 8px rgba(255, 210, 110, 0.4);
+}
+.plus-empty {
+	padding: 40px;
+	text-align: center;
+	color: rgba(243, 230, 200, 0.55);
+	font-size: 15px;
+	width: 100%;
+}
+.plus-sub {
+	margin: 14px 0 8px;
+	font-size: 17px;
+	font-weight: normal;
+	color: #f2c14e;
+	letter-spacing: 2px;
+	border-left: 3px solid #f2c14e;
+	padding-left: 8px;
+}
+
+/* ============ 通用按钮 ============ */
+.plus-btn {
+	height: 34px;
+	padding: 0 18px;
+	border-radius: 17px;
+	border: 1px solid rgba(232, 194, 114, 0.7);
+	background: linear-gradient(180deg, #3c2416, #1a0d07);
+	color: #f3e2bb;
+	font-family: var(--plus-serif);
+	font-size: 15px;
+	letter-spacing: 1px;
+	cursor: pointer;
+	transition:
+		transform 0.15s,
+		box-shadow 0.2s;
+}
+.plus-btn:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 0 10px rgba(255, 210, 110, 0.35);
+}
+.plus-btn.gold {
+	color: #3a1f05;
+	border-color: #5a3a12;
+	background: linear-gradient(180deg, #fff0c4 0, #f7d27c 46%, #e6ad4a);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.plus-btn.red {
+	color: #fff0e0;
+	border-color: #ff9d85;
+	background: linear-gradient(180deg, #c8402c, #7a170d);
+}
+.plus-btn.ghost {
+	background: transparent;
+	border-color: rgba(232, 194, 114, 0.4);
+}
+.plus-btn.big {
+	height: 44px;
+	padding: 0 32px;
+	font-size: 19px;
+	border-radius: 22px;
+	letter-spacing: 4px;
+}
+.plus-btn.disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+
+/* ============ 武将图鉴 ============ */
+/* 图鉴列表页、详情页、势力徽记、技能卷轴、体力勾玉见 plus-codex.css */
+
+/* 暗金细滚动条。本体用 :not(select) 把所有滚动条都隐藏了（scrollbar-width: none + ::-webkit-scrollbar display: none），
+   这里在需要滚动的容器上恢复。能自己画的浏览器（Chrome、Safari）走 ::-webkit-scrollbar：标准属性画出来的在安卓、Windows 上
+   带上下箭头，又宽又旧；只有认不得它的（Firefox）才用 scrollbar-width / scrollbar-color */
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer) {
+	--sb-thumb: linear-gradient(180deg, #f2d48a, #b8862e);
+	--sb-track: rgba(18, 10, 5, 0.75);
+	scrollbar-width: thin;
+	scrollbar-color: #c9a052 rgba(18, 10, 5, 0.75);
+}
+.plus-sys-page {
+	--sb-thumb: #a8743a;
+	--sb-track: rgba(120, 76, 28, 0.16);
+}
+@supports selector(::-webkit-scrollbar) {
+	body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer) {
+		scrollbar-width: auto;
+		scrollbar-color: auto;
+	}
+}
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer)::-webkit-scrollbar {
+	display: block;
+	width: 7px;
+	height: 7px;
+	background: var(--sb-track);
+	border-radius: 4px;
+}
+body :is(.plus-scroll-gold, .plus-codex-grid, .plus-dp-skills, .plus-dp-voices, .plus-choose-scroll, .plus-rec-col, .plus-panel-body, .plus-res-table, .plus-result-side, .plus-sys-page, .plus-hc-body, .popupContainer.deckMonitor .contentContainer, .popupContainer.deckMonitor .itemContainer)::-webkit-scrollbar-thumb {
+	background: var(--sb-thumb);
+	border-radius: 4px;
+}
+.plus-kw {
+	font-weight: bold;
+}
+.plus-kw-lock {
+	color: #ff6b5b;
+}
+.plus-kw-limit {
+	color: #ffcf4d;
+}
+.plus-kw-awaken {
+	color: #c58bff;
+}
+.plus-kw-switch {
+	color: #4fd6c9;
+}
+.plus-kw-duty {
+	color: #ff9f43;
+}
+.plus-kw-lord {
+	color: #ffd36b;
+}
+.plus-kw-keep,
+.plus-kw-phase {
+	color: #7fc8ff;
+}
+.plus-kw-charge {
+	color: #ffb3d9;
+}
+.plus-kw-hidden {
+	color: #a9b3bb;
+}
+.plus-kw-domain {
+	color: #c08bff;
+	text-shadow: 0 0 6px rgba(150, 80, 255, 0.8);
+}
+.plus-kw-yang {
+	color: #ffd66b;
+}
+.plus-kw-yin {
+	color: #8fb8ff;
+}
+
+/* ============ 战绩与战功 ============ */
+.plus-rec-col {
+	flex: 1;
+	min-width: 0;
+	overflow-y: auto;
+	padding-right: 6px;
+}
+.plus-rec-overview {
+	display: flex;
+	gap: 14px;
+}
+.plus-rec-rank {
+	flex: none;
+	width: 200px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 12px;
+	border-radius: 8px;
+	border: 1px solid rgba(232, 194, 114, 0.4);
+	background: rgba(0, 0, 0, 0.35);
+}
+.plus-rec-rank small,
+.plus-rec-ladder {
+	font-size: 12px;
+	color: rgba(243, 230, 200, 0.7);
+	text-align: center;
+}
+.plus-rec-seal {
+	padding: 6px 18px;
+	font-family: var(--plus-brush);
+	font-size: 30px;
+	color: #ffe7a8;
+	background: linear-gradient(180deg, #8e1d12, #4a0c07);
+	border: 2px solid var(--rank-color, #d9a441);
+	border-radius: 4px;
+	box-shadow: 0 0 14px rgba(217, 164, 65, 0.45);
+}
+.plus-rec-progress {
+	width: 100%;
+	height: 6px;
+	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.12);
+	overflow: hidden;
+}
+.plus-rec-progress i {
+	display: block;
+	height: 100%;
+	background: linear-gradient(90deg, #b67b1c, #ffd779);
+	transform-origin: left;
+}
+.plus-rec-ladder {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px;
+}
+.plus-rec-ladder span.on {
+	color: #ffd779;
+}
+.plus-rec-stats {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 8px;
+}
+.plus-stat {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	padding: 8px 4px;
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.35);
+	border: 1px solid rgba(232, 194, 114, 0.25);
+}
+.plus-stat b {
+	font-size: 22px;
+	color: #ffd779;
+	font-weight: normal;
+}
+.plus-stat span {
+	font-size: 13px;
+	color: #e9d6aa;
+}
+.plus-stat small {
+	font-size: 11px;
+	color: rgba(243, 230, 200, 0.55);
+}
+.plus-rec-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+}
+.plus-rec-table th {
+	color: #f2c14e;
+	font-weight: normal;
+	padding: 6px;
+	border-bottom: 1px solid rgba(232, 194, 114, 0.4);
+}
+.plus-rec-table td {
+	text-align: center;
+	padding: 6px;
+	border-bottom: 1px solid rgba(232, 194, 114, 0.12);
+}
+.plus-rec-history {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.plus-history-row {
+	display: grid;
+	grid-template-columns: 30px 70px 1fr 60px 40px 90px;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.3);
+	font-size: 13px;
+}
+.plus-history-row .res {
+	text-align: center;
+	border-radius: 3px;
+	color: #fff;
+}
+.plus-history-row.win .res {
+	background: #b8322a;
+}
+.plus-history-row.lose .res {
+	background: #4d5560;
+}
+.plus-history-row.tie .res {
+	background: #8a6a2a;
+}
+.plus-history-row .mvp {
+	color: #ffd779;
+	font-size: 12px;
+}
+.plus-history-row small {
+	color: rgba(243, 230, 200, 0.5);
+	text-align: right;
+}
+.plus-badges {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+}
+.plus-badge {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 12px 8px;
+	border-radius: 8px;
+	background: rgba(0, 0, 0, 0.35);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	text-align: center;
+	opacity: 0.55;
+}
+.plus-badge.on {
+	opacity: 1;
+	border-color: rgba(232, 194, 114, 0.6);
+	background: radial-gradient(ellipse at 50% 0%, rgba(232, 194, 114, 0.22), rgba(0, 0, 0, 0.35) 70%);
+}
+.plus-badge-medal {
+	width: 46px;
+	height: 46px;
+	line-height: 46px;
+	border-radius: 50%;
+	font-family: var(--plus-brush);
+	font-size: 24px;
+	color: #555;
+	background: radial-gradient(circle at 35% 30%, #666, #2a2a2a 70%);
+	border: 2px solid #444;
+}
+.plus-badge.on .plus-badge-medal {
+	color: #5a2a06;
+	background: radial-gradient(circle at 35% 30%, #fff4c8, #f2c14e 55%, #a8701c);
+	border-color: #fff0b8;
+	box-shadow: 0 0 14px rgba(255, 200, 80, 0.6);
+}
+.plus-badge b {
+	font-weight: normal;
+	font-size: 15px;
+	color: #ffe0a0;
+}
+.plus-badge small {
+	font-size: 11px;
+	color: rgba(243, 230, 200, 0.65);
+	text-wrap: balance;
+}
+
+/* ============ 提示条 / 确认框 ============ */
+.plus-toast-layer {
+	position: fixed;
+	left: 50%;
+	top: 76px;
+	transform: translateX(-50%);
+	z-index: 100;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	pointer-events: none;
+	transition: none;
+}
+.plus-toast {
+	padding: 8px 22px;
+	border-radius: 20px;
+	font-family: var(--plus-serif);
+	font-size: 15px;
+	color: #f3e6c8;
+	background: linear-gradient(180deg, rgba(40, 22, 12, 0.95), rgba(18, 10, 6, 0.95));
+	border: 1px solid rgba(232, 194, 114, 0.7);
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+	opacity: 0;
+	transform: translateY(-10px);
+	transition:
+		opacity 0.3s,
+		transform 0.3s;
+}
+.plus-toast.show {
+	opacity: 1;
+	transform: none;
+}
+.plus-toast.gold b {
+	color: #ffd779;
+}
+.plus-toast.warn {
+	border-color: #ff9d85;
+}
+.plus-confirm-mask {
+	position: fixed;
+	inset: 0;
+	z-index: 110;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.55);
+	opacity: 0;
+	transition: opacity 0.25s;
+}
+.plus-confirm-mask.show {
+	opacity: 1;
+}
+.plus-confirm {
+	min-width: 340px;
+	padding: 24px 28px 20px;
+	border-radius: 12px;
+	text-align: center;
+	color: #f3e6c8;
+	font-family: var(--plus-serif);
+	background: radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.4), transparent 70%), linear-gradient(180deg, #241209, #0f0805);
+	border: 2px solid rgba(232, 194, 114, 0.85);
+	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+	transform: scale(0.92);
+	transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.plus-confirm-mask.show .plus-confirm {
+	transform: none;
+}
+.plus-confirm-text {
+	font-size: 18px;
+	line-height: 1.6;
+}
+.plus-confirm-text b {
+	color: #ffd779;
+}
+.plus-confirm-text small {
+	font-size: 13px;
+	color: rgba(243, 230, 200, 0.6);
+}
+.plus-confirm-btns {
+	display: flex;
+	justify-content: center;
+	gap: 16px;
+	margin-top: 18px;
+}
+
+/* 窄屏（手机横屏）适配 */
+@media (max-height: 520px) {
+	.plus-lobby-top {
+		height: 52px;
+	}
+	.plus-hero-name {
+		font-size: 32px;
+	}
+	.plus-nav-btn {
+		height: 34px;
+		font-size: 14px;
+	}
+}

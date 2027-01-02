@@ -1,0 +1,343 @@
+/**
+ * 十周年体验增强 · 手牌手感（src/plus/hand/）
+ * 横向让位由 hand.js 用合成线程动画播放；这里只负责“点中才上提”、受光边、拖拽中的牌、大牌预览和指向线。
+ * 全部规则挂在 body.dui-plus-hand 下，关掉「涟漪手牌」即恢复十周年UI 原样。
+ */
+
+:root {
+	/* 选中上提高度，与 hand.js 的 LIFT 一致 */
+	--plus-hand-lift: 26px;
+	/* 提牌 / 放回：起步利落、稳稳停住，不回弹 */
+	--plus-hand-pull: cubic-bezier(0.2, 0.82, 0.28, 1);
+}
+
+/* ===================== 1. 手牌 ===================== */
+
+/* transform 不走 CSS 过渡：位移由弹簧轨迹接管，过渡会把它拖慢半拍 */
+body.dui-plus-hand #arena .handcards > .card {
+	translate: 0 0;
+	transition-property: translate, opacity !important;
+	transition-duration: 160ms, 140ms !important;
+	transition-timing-function: var(--plus-hand-pull), ease-out !important;
+	transition-delay: 0s !important;
+	animation: none;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+body.dui-plus-hand #arena .handcards > .card::before,
+body.dui-plus-hand #arena .handcards > .card > .card-mask {
+	transition: opacity 110ms ease-out !important;
+}
+
+/* 只有点中的牌才上提 */
+body.dui-plus-hand #arena .handcards > .card.selected {
+	translate: 0 calc(var(--plus-hand-lift) * -1);
+	transition-duration: 190ms, 140ms !important;
+}
+
+/* 上提后牌底空出来的一截仍算这张牌的点击范围，点牌底也能放回 */
+body.dui-plus-hand #arena .handcards > .card.selected::after {
+	display: block !important;
+	content: "" !important;
+	position: absolute !important;
+	left: 0 !important;
+	right: -9px !important;
+	top: 0 !important;
+	bottom: -32px !important;
+	height: auto !important;
+	z-index: -1;
+	background: transparent !important;
+	box-shadow: none !important;
+	pointer-events: auto !important;
+}
+
+/* 拖到手牌区外的牌不挡指针（见 hand/aim.js） */
+body.dui-plus-hand #arena .handcards > .card.plus-hand-aim,
+body.dui-plus-hand #arena .handcards > .card.plus-hand-aim::after {
+	pointer-events: none !important;
+}
+
+/* 选中金框比牌面大 7px，会抢走左边那张牌的点击；指着的牌与右邻之间的缝也算这张牌 */
+body.dui-plus-hand #arena .handcards > .card::before {
+	pointer-events: none;
+}
+
+body.dui-plus-hand #arena .handcards > .card.plus-hand-focus:not(.selected)::after {
+	display: block !important;
+	content: "" !important;
+	position: absolute !important;
+	left: 0 !important;
+	right: -9px !important;
+	top: 0 !important;
+	bottom: 0 !important;
+	height: auto !important;
+	z-index: -1;
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+/* 指着的牌：不抬高，只加一圈受光边；不可出的牌也临时提亮，方便看清牌面 */
+body.dui-plus-hand #arena .handcards > .card.plus-hand-focus:not(.selected) {
+	box-shadow:
+		0 0 0 1.5px rgba(255, 233, 176, 0.95),
+		0 0 13px rgba(255, 214, 120, 0.42),
+		0 5px 14px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-hand #arena .handcards > .card.plus-hand-focus > .card-mask {
+	opacity: 0.16 !important;
+}
+
+body.dui-plus-hand #arena.selecting:not(.video) .handcards > .card:not(.selectable):not(.selected):not(.plus-switchable) {
+	cursor: default !important;
+}
+
+/* 拖拽整理中的牌：浮在最上层，影子拉开 */
+body.dui-plus-hand #arena .handcards > .card.plus-hand-drag {
+	z-index: 120 !important;
+	cursor: grabbing !important;
+	transition-duration: 0s, 140ms !important;
+	box-shadow:
+		0 0 0 1.5px rgba(255, 233, 176, 0.95),
+		0 18px 26px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dui-plus-hand #arena .handcards > .card.plus-hand-drag > .card-mask {
+	opacity: 0 !important;
+}
+
+/* 点了不能出的牌：左右轻晃一下 */
+body.dui-plus-hand #arena .handcards > .card.plus-hand-refuse {
+	animation: plus-hand-refuse 0.3s ease-in-out;
+}
+
+@keyframes plus-hand-refuse {
+	20% {
+		translate: -4px 0;
+	}
+	45% {
+		translate: 4px 0;
+	}
+	70% {
+		translate: -2px 0;
+	}
+	100% {
+		translate: 0 0;
+	}
+}
+
+/* ===================== 2. 悬停看大牌 ===================== */
+
+.plus-card-info {
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: 40;
+	display: flex;
+	align-items: stretch;
+	gap: 14px;
+	width: 392px;
+	max-width: calc(100vw - 20px);
+	box-sizing: border-box;
+	padding: 11px 14px 11px 11px;
+	border: 1px solid rgba(214, 174, 102, 0.54);
+	border-radius: 6px;
+	/* 与技能说明、武将说明同样约五成通透；字靠描边看清，压到提示文字时靠挪位置（preview.js） */
+	background: linear-gradient(180deg, rgba(255, 236, 198, 0.05) 0%, transparent 26%), linear-gradient(180deg, rgba(40, 27, 17, 0.54) 0%, rgba(20, 12, 7, 0.52) 100%);
+	box-shadow:
+		0 10px 26px rgba(0, 0, 0, 0.48),
+		inset 0 1px 0 rgba(255, 236, 190, 0.16);
+	color: #f3e7cd;
+	text-shadow:
+		0 1px 2px rgba(0, 0, 0, 0.95),
+		0 0 4px rgba(0, 0, 0, 0.85);
+	font-family: var(--plus-main);
+	text-align: left;
+	pointer-events: none;
+	opacity: 0;
+	transform: translateY(8px);
+	transition:
+		opacity 0.13s ease-out,
+		transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1) !important;
+}
+
+.plus-card-info.show {
+	opacity: 1;
+	transform: none;
+}
+
+.plus-card-info.warm {
+	transition: none !important;
+}
+
+.plus-card-info > div,
+.plus-card-info-main div,
+.plus-card-info-main span {
+	position: static;
+	transition: none;
+}
+
+.plus-card-info-face {
+	position: relative !important;
+	flex: none;
+	width: 130px;
+	height: 180px;
+}
+
+/* 牌面克隆：保持十周年UI 原尺寸排版，再整体放大 */
+.plus-card-info-face > .card {
+	position: absolute !important;
+	left: 0 !important;
+	top: 0 !important;
+	width: 108px !important;
+	height: 150px !important;
+	margin: 0 !important;
+	translate: none !important;
+	transform: scale(1.2) !important;
+	transform-origin: 0 0 !important;
+	opacity: 1 !important;
+	animation: none !important;
+	pointer-events: none !important;
+	box-shadow: 0 3px 9px rgba(0, 0, 0, 0.6) !important;
+	text-shadow: none;
+}
+
+.plus-card-info-face > .card::before,
+.plus-card-info-face > .card > .card-mask {
+	display: none !important;
+}
+
+.plus-card-info-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.plus-card-info-name {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	padding-bottom: 6px;
+	border-bottom: 1px solid rgba(190, 144, 76, 0.45);
+}
+
+.plus-card-info-name b {
+	font-size: 22px;
+	font-weight: normal;
+	letter-spacing: 2px;
+	color: #ffe3a4;
+}
+
+.plus-card-info-suit {
+	flex: none;
+	padding: 1px 8px;
+	border-radius: 3px;
+	background: #efe3c8;
+	font-size: 16px;
+	line-height: 1.35;
+	text-shadow: none;
+}
+
+.plus-card-info-suit.red {
+	color: #b3231a;
+}
+
+.plus-card-info-suit.black {
+	color: #1c1712;
+}
+
+.plus-card-info-sub {
+	margin-top: 7px;
+	font-size: 13px;
+	color: #ecc27c;
+}
+
+.plus-card-info-text {
+	margin-top: 6px;
+	font-size: 15px;
+	line-height: 1.62;
+	color: #f3e7cd;
+	overflow-wrap: anywhere;
+}
+
+.plus-card-info-text .text {
+	padding: 0;
+	margin: 0;
+	text-align: left;
+	font-family: inherit;
+}
+
+/* ===================== 3. 鎏金指向线 ===================== */
+
+.plus-aim-line {
+	position: fixed;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 30;
+	overflow: visible;
+	pointer-events: none;
+	visibility: hidden;
+	--aim: #ffcf6b;
+	--aim-deep: #a86518;
+}
+
+.plus-aim-line.show {
+	visibility: visible;
+}
+
+.plus-aim-line.locked {
+	--aim: #ff8d4e;
+	--aim-deep: #a02712;
+}
+
+/* 指着不能选的人：松手不会打出 */
+.plus-aim-line.refused {
+	--aim: #b8ad98;
+	--aim-deep: #4a4238;
+}
+
+.plus-aim-line.refused .plus-aim-flow {
+	visibility: hidden;
+}
+
+.plus-aim-line path {
+	fill: none;
+	stroke-linecap: round;
+}
+
+.plus-aim-glow {
+	stroke: var(--aim-deep);
+	stroke-width: 11;
+	opacity: 0.42;
+}
+
+.plus-aim-core {
+	stroke: var(--aim);
+	stroke-width: 4;
+}
+
+.plus-aim-flow {
+	stroke: #fffbe6;
+	stroke-width: 2;
+	stroke-dasharray: 16 26;
+	animation: plus-aim-flow 0.55s linear infinite;
+}
+
+.plus-aim-line .plus-aim-head {
+	fill: var(--aim);
+	stroke: var(--aim-deep);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+@keyframes plus-aim-flow {
+	to {
+		stroke-dashoffset: -42;
+	}
+}

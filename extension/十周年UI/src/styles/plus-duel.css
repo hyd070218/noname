@@ -1,0 +1,156 @@
+/*
+ * 单挑开场：两名武将从左右对冲进场，中间落「单挑」二字。
+ * 只动 transform / opacity；挂在 body 下，跟着牌桌等比缩放。
+ */
+
+.plus-duel-intro {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	overflow: hidden;
+	background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(40, 20, 10, 0.55), rgba(12, 6, 3, 0.9));
+	cursor: pointer;
+	animation: plus-duel-in 0.2s ease-out both;
+}
+
+.plus-duel-intro.leaving {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.24s ease-in;
+}
+
+.plus-duel-side {
+	--duel-c: #b98a3e;
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 54%;
+}
+
+.plus-duel-side[data-group="wei"] {
+	--duel-c: #3f6fb5;
+}
+.plus-duel-side[data-group="shu"] {
+	--duel-c: #c2452d;
+}
+.plus-duel-side[data-group="wu"] {
+	--duel-c: #3d9a5c;
+}
+.plus-duel-side[data-group="qun"] {
+	--duel-c: #8d8172;
+}
+
+/* 斜切成两半，中缝留一线金边 */
+.plus-duel-side.left {
+	left: 0;
+	clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+	background: linear-gradient(100deg, rgba(10, 6, 3, 0.4), var(--duel-c));
+	animation: plus-duel-left 0.42s cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.plus-duel-side.right {
+	right: 0;
+	clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+	background: linear-gradient(-80deg, rgba(10, 6, 3, 0.4), var(--duel-c));
+	animation: plus-duel-right 0.42s cubic-bezier(0.16, 0.9, 0.3, 1) both;
+}
+
+.plus-duel-img {
+	position: absolute;
+	inset: 0;
+	background-size: cover;
+	background-position: center 18%;
+	background-repeat: no-repeat;
+}
+
+.plus-duel-img::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(0deg, rgba(14, 7, 3, 0.88) 0%, rgba(14, 7, 3, 0.1) 46%, transparent 70%);
+}
+
+.plus-duel-name {
+	position: absolute;
+	bottom: 9%;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	color: #ffe9b4;
+	text-shadow:
+		0 2px 0 #5a2a08,
+		0 4px 12px rgba(0, 0, 0, 0.8);
+}
+
+.plus-duel-side.left .plus-duel-name {
+	left: 7%;
+}
+
+.plus-duel-side.right .plus-duel-name {
+	right: 7%;
+	align-items: flex-end;
+}
+
+.plus-duel-name b {
+	font-family: var(--plus-brush);
+	font-size: 46px;
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: 4px;
+}
+
+.plus-duel-name small {
+	font-family: var(--plus-serif);
+	font-size: 19px;
+	letter-spacing: 2px;
+	color: #f6e4bd;
+}
+
+.plus-duel-mark {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 240px;
+	margin: -62px 0 0 -120px;
+	font-family: var(--plus-brush);
+	font-size: 92px;
+	line-height: 124px;
+	letter-spacing: 6px;
+	text-indent: 6px;
+	text-align: center;
+	color: #ffe08a;
+	text-shadow:
+		0 3px 0 #7a1f0c,
+		0 6px 18px rgba(0, 0, 0, 0.9);
+	animation: plus-duel-mark 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.3s both;
+}
+
+@keyframes plus-duel-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes plus-duel-left {
+	from {
+		transform: translateX(-70%);
+	}
+}
+
+@keyframes plus-duel-right {
+	from {
+		transform: translateX(70%);
+	}
+}
+
+@keyframes plus-duel-mark {
+	from {
+		opacity: 0;
+		transform: scale(2.1);
+	}
+}
+
+/* 给对手选将时，确定键不再写「确定出战」 */
+body.dui-plus-choose.plus-choosing.plus-duel-foe #arena > #dui-controls .lbtn-confirm .control.primary > span::after {
+	content: "就选这名";
+}

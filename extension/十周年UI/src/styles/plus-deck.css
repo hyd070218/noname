@@ -1,0 +1,278 @@
+/**
+ * 十周年体验增强 - 自己这一片（src/plus/deck.js）
+ * 手牌、技能键、「整理」、手牌数、装备栏、按钮条的大小和位置。数字全由 deck.js 按牌桌大小算好，写在 #arena 的 --deck-* 上，
+ * 这里只负责摆。手机横屏（画布矮于 600）另有 #arena.plus-short。
+ */
+
+/* ===================== 1. 手牌区与装备栏 ===================== */
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.hand-wrap, .hand-back) {
+	bottom: var(--deck-bottom) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > :is(.hand-wrap, .hand-back) {
+	left: calc(var(--deck-gear-left) + var(--deck-gear) + 14px) !important;
+	right: calc(var(--deck-side) + var(--deck-col) + 10px) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]):not([data-alone-equip="off"]) > :is(.hand-wrap, .hand-back) {
+	left: calc(var(--deck-side) + var(--deck-col) + 10px) !important;
+	right: calc(var(--deck-gear-left) + var(--deck-gear) + 14px) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-equips #arena.decadeUI > .equips-wrap {
+	width: var(--deck-gear);
+	bottom: var(--deck-bottom);
+	height: calc(100% - var(--deck-bottom));
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-equips #arena.decadeUI[data-right-layout="on"]:not([data-alone-equip="off"]) > .equips-wrap {
+	left: var(--deck-gear-left) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-equips #arena.decadeUI:not([data-right-layout="on"]):not([data-alone-equip="off"]) > .equips-wrap {
+	right: var(--deck-gear-left) !important;
+}
+
+/* ===================== 2. 技能键 ===================== */
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) {
+	width: var(--deck-col) !important;
+	max-width: none !important;
+	bottom: calc(var(--deck-bottom) + var(--deck-row) + 6px) !important;
+	gap: 5px !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > .gskill-control {
+	/* 紧接在自己的技能列上面，--plus-own-skills 由 skillDress.js 按实际高度写入 */
+	bottom: calc(var(--deck-bottom) + var(--deck-row) + 6px + var(--plus-own-skills, 96px)) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI[data-right-layout="on"] > :is(.skill-control, .gskill-control) {
+	left: auto !important;
+	right: var(--deck-side) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > :is(.skill-control, .skill-controlzuoshou, .gskill-control) {
+	left: var(--deck-side) !important;
+	right: auto !important;
+}
+
+/* 两个一排，单数时最后一个占满一排（原来是 flex，容器自带的伪元素会多占一条缝，末尾那个就短一截） */
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) {
+	display: grid !important;
+	grid-template-columns: 1fr 1fr;
+	gap: 5px !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger):empty {
+	display: none !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger)::before,
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger)::after {
+	content: none !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > :last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > :is(.skillitem, .zhuanhuanji, .xiandingji, .locked) {
+	width: auto !important;
+	min-width: 0 !important;
+	max-width: none !important;
+	height: var(--deck-key) !important;
+	padding: 0 4px !important;
+	line-height: calc(var(--deck-key) - 2px) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI.plus-short > :is(.skill-control, .skill-controlzuoshou, .gskill-control) > :is(.enable, .trigger) > :is(.skillitem, .zhuanhuanji, .xiandingji, .locked) {
+	font-size: 17px !important;
+}
+
+/* ===================== 3. 「整理」与手牌数：技能列底下的一行，左右各半 ===================== */
+
+body.plus-deck > img[src*="uibutton/zhengli"] {
+	display: none !important;
+}
+
+#arena > .plus-sort,
+body.plus-deck.plus-choosing.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > .plus-sort {
+	display: none;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > :is(.handcardNumber, .handcardNumber1, .plus-sort) {
+	position: absolute;
+	top: auto !important;
+	bottom: var(--deck-bottom) !important;
+	width: calc((var(--deck-col) - 5px) / 2) !important;
+	min-width: 0 !important;
+	height: var(--deck-row) !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	box-sizing: border-box;
+	border: 1px solid transparent !important;
+	border-radius: 4px !important;
+	background:
+		linear-gradient(180deg, rgba(255, 236, 198, 0.12), transparent 45%) padding-box,
+		linear-gradient(180deg, rgba(48, 32, 20, 0.94), rgba(24, 16, 10, 0.96)) padding-box,
+		linear-gradient(180deg, rgba(240, 208, 140, 0.85), rgba(120, 82, 36, 0.55)) border-box !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI[data-right-layout="on"] > :is(.handcardNumber, .handcardNumber1) {
+	left: auto !important;
+	right: var(--deck-side) !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI:not([data-right-layout="on"]) > :is(.handcardNumber, .handcardNumber1) {
+	left: var(--deck-side) !important;
+	right: auto !important;
+}
+
+body.plus-deck.dui-plus-hud.dui-plus-theme[data-style="on"] #arena.decadeUI > .plus-sort {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	z-index: 7;
+	box-shadow:
+		inset 0 1px 0 rgba(255, 236, 198, 0.18),
+		0 3px 10px rgba(0, 0, 0, 0.48);
+	font-family: var(--plus-main);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 1px;
+	white-space: nowrap;
+	color: #f8e6c2;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+	cursor: pointer;
+	transition:
+		scale 0.08s,
+		opacity 0.2s;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+}
+
+body.plus-deck #arena.decadeUI[data-right-layout="on"] > .plus-sort {
+	right: calc(var(--deck-side) + (var(--deck-col) + 5px) / 2);
+}
+
+body.plus-deck #arena.decadeUI:not([data-right-layout="on"]) > .plus-sort {
+	left: calc(var(--deck-side) + (var(--deck-col) + 5px) / 2);
+}
+
+#arena > .plus-sort > :is(i, span) {
+	position: static;
+	display: block;
+	flex: none;
+}
+
+/* 三张错开的牌 */
+#arena > .plus-sort > i {
+	width: 15px;
+	height: 15px;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3d9a0' stroke-width='1.4' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='5.6' height='9.6' rx='1' fill='%23140c07'/%3E%3Crect x='5.2' y='3' width='5.6' height='9.6' rx='1' fill='%23140c07'/%3E%3Crect x='1.4' y='3' width='5.6' height='9.6' rx='1' fill='%23140c07'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* 看着这么大，指头能点的范围四周多出一圈 */
+#arena > .plus-sort::after {
+	content: "";
+	position: absolute;
+	inset: -4px -2px -8px;
+}
+
+#arena > .plus-sort:active {
+	scale: 0.94;
+}
+
+#arena > .plus-sort.off {
+	opacity: 0.45;
+	cursor: default;
+}
+
+@media (hover: hover) {
+	#arena > .plus-sort:not(.off):hover {
+		color: #fff4d6;
+		filter: brightness(1.18);
+	}
+}
+
+/* ===================== 4. 按钮条、提示条、打出去的牌 ===================== */
+
+body.plus-deck.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI:not(.dui-mobile) > #dui-controls {
+	bottom: var(--deck-controls) !important;
+	min-height: var(--deck-button) !important;
+}
+
+body.plus-deck.dui-plus-theme[data-style="on"]:not(.plus-choosing) #arena.decadeUI.plus-short:not(.dui-mobile) > #dui-controls > .control:not(.plus-bid) > div:is(*, .primary, .primary2) {
+	height: 40px !important;
+	line-height: 38px !important;
+}
+
+body.plus-deck.dui-plus-theme[data-style="on"] #arena.decadeUI.plus-short:not(.dui-mobile) > .hand-tip.plus-tip-filled,
+body.plus-deck.dui-plus-theme[data-style="on"] #arena.decadeUI.plus-short:not(.dui-mobile) > .hand-tip.plus-tip-filled span {
+	height: var(--deck-tip) !important;
+	line-height: var(--deck-tip) !important;
+}
+
+/* 用独立的 translate，和十周年UI 写在 transform 里的飞牌动画互不干扰 */
+body.plus-deck #arena.decadeUI > .card.thrown:not(.drawingcard) {
+	translate: 0 calc(var(--deck-up) * -1);
+}
+
+/* 阵亡以后没有手牌了，三个键摆在原来手牌的位置上方 */
+body.plus-deck #arena > .plus-out-bar {
+	bottom: calc(var(--deck-controls) - 4px);
+}
+
+/* ===================== 5. 手机横屏上的弹窗：边距收紧，高度留给牌 ===================== */
+
+#window #arena.plus-short > .dialog.plus-fit {
+	padding: 7px 0 8px !important;
+}
+
+#window #arena.plus-short > .dialog.plus-fit > .content-container {
+	padding: 0 18px 3px !important;
+}
+
+#window #arena.plus-short > .dialog.plus-fit .content > .caption:first-child {
+	margin-bottom: 4px !important;
+}
+
+#window #arena.plus-short > .dialog .plus-info {
+	--plus-info-lines: 2;
+	margin-top: 2px;
+	padding-top: 5px;
+}
+
+#window #arena.decadeUI.plus-short > .dialog.plus-zone-dialog:not(.prompt) {
+	padding: 6px 16px 8px !important;
+}
+
+#arena.plus-short .plus-zones {
+	padding-top: 2px;
+}
+
+#arena.plus-short .dialog .plus-zone > .buttons {
+	padding: 5px 0 2px !important;
+}
+
+/* 观星、分牌：格子不比牌高出多少，两三行也放得下大一点的牌 */
+#window #arena.plus-short > .dialog.plus-fit-move > .content-container > .content {
+	gap: 5px 7px;
+}
+
+#window #arena.plus-short > .dialog.plus-fit-move .content > .buttons.guanxing {
+	min-height: 156px;
+}
+
+#window #arena.plus-short > .dialog.plus-fit-move .content > .caption.choosetomove:not(:last-child) {
+	padding: 2px 4px !important;
+}
+
+#window #arena.plus-short > .dialog.plus-fit-move .content > .caption.choosetomove:not(:last-child) > .text {
+	max-height: 76px;
+	letter-spacing: 1px;
+}
